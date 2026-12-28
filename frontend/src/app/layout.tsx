@@ -3,9 +3,10 @@ import { Geist, Geist_Mono, Figtree } from "next/font/google";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 import { AppProviders } from "@/providers/app-providers";
+
 const figtree = Figtree({
   subsets: ["latin"],
-  variable: "--font-sans",
+  variable: "--font-figtree",
 });
 
 const geistSans = Geist({
@@ -19,6 +20,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
+  ),
   title: {
     default: "FoodOrderSystem | Order Fresh Food Online",
     template: "%s | FoodOrderSystem",
@@ -32,6 +36,13 @@ export const metadata: Metadata = {
     "food delivery",
     "order food online",
   ],
+  openGraph: {
+    type: "website",
+    siteName: "FoodOrderSystem",
+    title: "FoodOrderSystem | Order Fresh Food Online",
+    description:
+      "Discover local cloud kitchens and order fresh meals online.",
+  },
   robots: {
     index: true,
     follow: true,
