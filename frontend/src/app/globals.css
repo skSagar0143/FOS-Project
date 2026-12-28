@@ -212,3 +212,17 @@
 .smooth-transition {
   transition: all 200ms ease-in-out;
 }
+
+/* Application settings */
+
+html {
+  font-size: var(--app-font-size, 16px);
+}
+
+[data-spacing="compact"] {
+  --app-spacing: 0.75rem;
+}
+
+[data-spacing="comfortable"] {
+  --app-spacing: 1rem;
+}
