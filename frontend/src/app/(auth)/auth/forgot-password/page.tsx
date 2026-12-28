@@ -1,0 +1,8 @@
+import type { Metadata } from "next";
+import { AuthShell, ForgotPasswordForm } from "@/components/auth";
+
+export const metadata: Metadata = { title: "Forgot password", robots: { index: false, follow: false } };
+
+export default function ForgotPasswordPage() {
+  return <AuthShell eyebrow="Account recovery" title="Forgot your password?" description="Enter the email address linked to your account. We'll help you get back in."><ForgotPasswordForm /></AuthShell>;
+}
