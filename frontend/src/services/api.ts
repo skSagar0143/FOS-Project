@@ -4,6 +4,10 @@ import axios, {
 } from "axios";
 import { env } from "@/config/env";
 
+/**
+ * Shared Axios client for all FoodOrderSystem backend requests.
+ * Keep the backend base URL in NEXT_PUBLIC_API_BASE_URL.
+ */
 export const apiClient = axios.create({
   baseURL: env.apiBaseUrl,
   timeout: 20_000,
