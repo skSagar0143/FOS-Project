@@ -12,6 +12,10 @@ export interface RegisterRequest {
   password: string;
 }
 
+export interface RefreshTokenRequest {
+  refreshToken: string;
+}
+
 export interface ForgotPasswordRequest {
   email: string;
 }
@@ -53,10 +57,10 @@ export const authApi = {
     );
   },
 
-  refresh<TResponse = unknown, TPayload = unknown>(
-    payload?: TPayload,
+  refresh<TResponse = unknown>(
+    payload: RefreshTokenRequest,
   ): Promise<TResponse> {
-    return postApi<TResponse, TPayload>(
+    return postApi<TResponse, RefreshTokenRequest>(
       AUTH_API_ENDPOINTS.refresh,
       payload,
     );
