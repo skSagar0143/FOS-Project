@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Download, Filter, Search, SlidersHorizontal, ArrowUpRight, ChevronDown, FileText, Plus, RefreshCw } from "lucide-react";
+import { Download, Filter, Search, SlidersHorizontal, ArrowUpRight, ChevronDown, FileText, RefreshCw } from "lucide-react";
 import { GlassCard } from "@/components/common/glass-card";
 import { SectionHeading } from "@/components/common/section-heading";
 import { sectionConfigs, type AdminRecord, type AdminSection } from "@/components/admin/admin-data";
@@ -39,7 +39,11 @@ export function AdminWorkspace({ section }: { section: string }) {
   const filteredRecords = useMemo(() => config.records.filter((record) => {
     const searchText = `${record.id} ${record.primary} ${record.secondary} ${record.status}`.toLowerCase();
     const matchesSearch = searchText.includes(search.toLowerCase());
-    const matchesFilter = filter === config.filters[0] || record.status.toLowerCase() === filter.toLowerCase();
+    const matchesFilter = section === "reports"
+      ? true
+      : section === "settings"
+        ? filter === config.filters[0] || record.date.toLowerCase() === filter.toLowerCase()
+        : filter === config.filters[0] || record.status.toLowerCase() === filter.toLowerCase();
     return matchesSearch && matchesFilter;
   }), [config, filter, search]);
 
@@ -64,7 +68,7 @@ export function AdminWorkspace({ section }: { section: string }) {
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-left">
-            <thead><tr className="bg-black/[0.025] text-[10px] font-bold uppercase tracking-wider text-muted-foreground dark:bg-white/[0.03]">{config.columns.map((column)=><th key={column} className="px-5 py-4 first:pl-6">{column}</th>)}</tr></thead>
+            <thead><tr className="bg-black/[0.025] text-[10px] font-bold uppercase tracking-wider text-muted-foreground dark:bg-white/[0.03]">{["Reference", "Details", "Status", "Value", "Updated", "Action"].map((column)=><th key={column} className="px-5 py-4 first:pl-6">{column}</th>)}</tr></thead>
             <tbody>
               {filteredRecords.map((record)=> <tr key={record.id} className="border-t border-border text-xs transition hover:bg-white/30 dark:hover:bg-white/[0.025]">
                 <td className="px-5 py-4 pl-6"><span className="font-extrabold text-foreground">{record.id}</span><span className="mt-1 block text-[10px] text-muted-foreground">{record.primary}</span></td>

@@ -6,7 +6,7 @@ import { useState, type ReactNode } from "react";
 import {
   Activity, Bell, ChevronDown, ChevronLeft, CircleHelp, CreditCard,
   LayoutDashboard, Menu, MessageSquare, Package, Settings, ShieldCheck,
-  Store, Truck, Users, Wallet, X,
+  Store, Truck, Users, X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 

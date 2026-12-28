@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowDownRight, ArrowRight, ArrowUpRight, Banknote, Clock3, PackageCheck, Plus, Store, Users, Wallet } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Banknote, Clock3, PackageCheck, Plus, Store, Users, Wallet } from "lucide-react";
 import { GlassCard } from "@/components/common/glass-card";
 import { SectionHeading } from "@/components/common/section-heading";
 import { dashboardMetrics, recentOrders } from "@/components/admin/admin-data";
