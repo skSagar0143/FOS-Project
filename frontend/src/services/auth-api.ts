@@ -1,4 +1,4 @@
-import { postApi } from "@/services/api";
+import { getApi, postApi } from "@/services/api";
 
 export interface LoginRequest {
   email: string;
@@ -23,15 +23,17 @@ export interface ResetPasswordRequest {
 }
 
 /**
- * Keep endpoint paths in one place. The base URL already contains /api.
- * Confirm these paths and payload fields against the Spring Boot Swagger
- * contract before enabling the forms in production.
+ * The configured base URL already ends in /api, so these paths must not
+ * repeat the /api prefix.
  */
 export const AUTH_API_ENDPOINTS = {
-  login: "/auth/login",
   register: "/auth/register",
-  forgotPassword: "/auth/forgot-password",
-  resetPassword: "/auth/reset-password",
+  refresh: "/auth/refresh",
+  logout: "/auth/logout",
+  login: "/auth/login",
+  me: "/auth/me",
+  resetPassword: "/auth/password/reset",
+  forgotPassword: "/auth/password/forgot",
 } as const;
 
 export const authApi = {
@@ -49,6 +51,28 @@ export const authApi = {
       AUTH_API_ENDPOINTS.register,
       payload,
     );
+  },
+
+  refresh<TResponse = unknown, TPayload = unknown>(
+    payload?: TPayload,
+  ): Promise<TResponse> {
+    return postApi<TResponse, TPayload>(
+      AUTH_API_ENDPOINTS.refresh,
+      payload,
+    );
+  },
+
+  logout<TResponse = unknown, TPayload = unknown>(
+    payload?: TPayload,
+  ): Promise<TResponse> {
+    return postApi<TResponse, TPayload>(
+      AUTH_API_ENDPOINTS.logout,
+      payload,
+    );
+  },
+
+  getCurrentUser<TResponse = unknown>(): Promise<TResponse> {
+    return getApi<TResponse>(AUTH_API_ENDPOINTS.me);
   },
 
   forgotPassword<TResponse = unknown>(
