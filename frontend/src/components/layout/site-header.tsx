@@ -2,7 +2,11 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowRight, Menu, ShoppingBag, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ArrowRight, LogOut, Menu, ShoppingBag, UserRound, X, LoaderCircle } from "lucide-react";
+import { authApi } from "@/services/auth-api";
+import { getStoredRefreshToken, useAuthStore } from "@/stores/auth-store";
+import { useToast } from "@/providers/toast-provider";
 
 const links = [
   { href: "/kitchens", label: "Explore kitchens" },
@@ -12,6 +16,28 @@ const links = [
 
 export function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const router = useRouter();
+  const user = useAuthStore((state) => state.user);
+  const clearSession = useAuthStore((state) => state.clearSession);
+  const { toast } = useToast();
+
+  const handleLogout = async () => {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      const refreshToken = getStoredRefreshToken();
+      if (refreshToken) await authApi.logout({ refreshToken });
+      toast("success", "Signed out", "You have been signed out successfully.");
+    } catch {
+      toast("info", "Signed out locally", "The server could not confirm token revocation. Please sign in again.");
+    } finally {
+      clearSession();
+      setMenuOpen(false);
+      router.replace("/");
+      router.refresh();
+    }
+  };
 
   return (
     <header className="sticky top-0 z-50 border-b border-border/70 bg-background/90 backdrop-blur-2xl">
@@ -27,29 +53,37 @@ export function SiteHeader() {
 
         <nav aria-label="Main navigation" className="hidden items-center gap-8 md:flex">
           {links.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="text-sm font-semibold text-foreground/80 transition hover:text-primary"
-            >
+            <Link key={link.href} href={link.href} className="text-sm font-semibold text-foreground/80 transition hover:text-primary">
               {link.label}
             </Link>
           ))}
         </nav>
 
         <div className="hidden items-center gap-2 md:flex">
-          <Link
-            href="/auth/login"
-            className="rounded-full px-5 py-2.5 text-sm font-bold text-foreground transition hover:bg-muted"
-          >
-            Log in
-          </Link>
-          <Link
-            href="/auth/register"
-            className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground shadow-md shadow-primary/20 transition hover:-translate-y-0.5 hover:brightness-95"
-          >
-            Get started <ArrowRight className="size-4" />
-          </Link>
+          {user ? (
+            <>
+              <span className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-2 text-xs font-semibold text-foreground">
+                <UserRound className="size-4 text-primary" />
+                <span className="max-w-36 truncate">{user.fullName}</span>
+              </span>
+              <button
+                type="button"
+                onClick={handleLogout}
+                disabled={loggingOut}
+                className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2.5 text-sm font-bold text-foreground transition hover:border-destructive/30 hover:bg-destructive/5 hover:text-destructive disabled:opacity-60"
+              >
+                {loggingOut ? <LoaderCircle className="size-4 animate-spin" /> : <LogOut className="size-4" />}
+                {loggingOut ? "Signing out..." : "Sign out"}
+              </button>
+            </>
+          ) : (
+            <>
+              <Link href="/auth/login" className="rounded-full px-5 py-2.5 text-sm font-bold text-foreground transition hover:bg-muted">Log in</Link>
+              <Link href="/auth/register" className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground shadow-md shadow-primary/20 transition hover:-translate-y-0.5 hover:brightness-95">
+                Get started <ArrowRight className="size-4" />
+              </Link>
+            </>
+          )}
         </div>
 
         <button
@@ -65,37 +99,33 @@ export function SiteHeader() {
       </div>
 
       {menuOpen && (
-        <nav
-          id="mobile-navigation"
-          aria-label="Mobile navigation"
-          className="border-t border-border bg-background px-5 py-4 shadow-lg md:hidden"
-        >
+        <nav id="mobile-navigation" aria-label="Mobile navigation" className="border-t border-border bg-background px-5 py-4 shadow-lg md:hidden">
           <div className="mx-auto flex max-w-7xl flex-col gap-1">
             {links.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                onClick={() => setMenuOpen(false)}
-                className="rounded-xl px-4 py-3 text-sm font-semibold text-foreground transition hover:bg-muted"
-              >
+              <Link key={link.href} href={link.href} onClick={() => setMenuOpen(false)} className="rounded-xl px-4 py-3 text-sm font-semibold text-foreground transition hover:bg-muted">
                 {link.label}
               </Link>
             ))}
-            <div className="mt-2 grid grid-cols-2 gap-2 border-t border-border pt-3">
-              <Link
-                href="/auth/login"
-                onClick={() => setMenuOpen(false)}
-                className="rounded-full border border-border px-4 py-3 text-center text-sm font-bold text-foreground"
-              >
-                Log in
-              </Link>
-              <Link
-                href="/auth/register"
-                onClick={() => setMenuOpen(false)}
-                className="rounded-full bg-primary px-4 py-3 text-center text-sm font-bold text-primary-foreground"
-              >
-                Get started
-              </Link>
+            <div className="mt-2 border-t border-border pt-3">
+              {user ? (
+                <div className="space-y-3">
+                  <p className="px-3 text-sm font-semibold text-foreground">Signed in as {user.fullName}</p>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    disabled={loggingOut}
+                    className="flex w-full items-center justify-center gap-2 rounded-full border border-border px-4 py-3 text-sm font-bold text-foreground disabled:opacity-60"
+                  >
+                    {loggingOut ? <LoaderCircle className="size-4 animate-spin" /> : <LogOut className="size-4" />}
+                    {loggingOut ? "Signing out..." : "Sign out"}
+                  </button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-2">
+                  <Link href="/auth/login" onClick={() => setMenuOpen(false)} className="rounded-full border border-border px-4 py-3 text-center text-sm font-bold text-foreground">Log in</Link>
+                  <Link href="/auth/register" onClick={() => setMenuOpen(false)} className="rounded-full bg-primary px-4 py-3 text-center text-sm font-bold text-primary-foreground">Get started</Link>
+                </div>
+              )}
             </div>
           </div>
         </nav>
