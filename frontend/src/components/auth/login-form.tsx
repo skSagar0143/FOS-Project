@@ -13,7 +13,12 @@ import { useAuthStore } from "@/stores/auth-store";
 import { useToast } from "@/providers/toast-provider";
 
 const loginSchema = z.object({
-  email: z.email("Enter a valid email address."),
+  identifier: z.string().trim()
+    .min(1, "Enter your email address or mobile number.")
+    .refine(
+      (value) => z.email().safeParse(value).success || /^[6-9]\d{9}$/.test(value),
+      "Enter a valid email address or 10-digit Indian mobile number.",
+    ),
   password: z.string().min(1, "Password is required."),
 });
 type LoginValues = z.infer<typeof loginSchema>;
@@ -31,7 +36,7 @@ function getErrorMessage(error: unknown): string {
         if (typeof candidate === "string" && candidate.trim()) return candidate;
       }
     }
-    if (error.response?.status === 401) return "Invalid email or password.";
+    if (error.response?.status === 401) return "Invalid email/mobile number or password.";
     if (error.code === "ERR_NETWORK") {
       return "Cannot connect to the server. Check that the backend is running and the API URL is correct.";
     }
@@ -46,13 +51,13 @@ export function LoginForm() {
   const setSession = useAuthStore((state) => state.setSession);
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: "", password: "" },
+    defaultValues: { identifier: "", password: "" },
   });
 
   async function onSubmit(values: LoginValues) {
     try {
       const response = await authApi.login({
-        email: values.email.trim(),
+        identifier: values.identifier.trim(),
         password: values.password,
       });
       if (!response.accessToken || !response.refreshToken || !response.user) {
@@ -78,12 +83,12 @@ export function LoginForm() {
   return (
     <form className="space-y-5" onSubmit={handleSubmit(onSubmit)} noValidate>
       <div>
-        <label className={labelClass} htmlFor="login-email">Email address</label>
+        <label className={labelClass} htmlFor="login-identifier">Email or mobile number</label>
         <div className="relative">
           <Mail className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <input id="login-email" type="email" autoComplete="email" placeholder="you@example.com" className={fieldClass + " pl-11"} {...register("email")} />
+          <input id="login-identifier" type="text" autoComplete="username" placeholder="you@example.com or 9876543210" className={fieldClass + " pl-11"} {...register("identifier")} />
         </div>
-        {errors.email && <p className={errorClass}>{errors.email.message}</p>}
+        {errors.identifier && <p className={errorClass}>{errors.identifier.message}</p>}
       </div>
 
       <div>
