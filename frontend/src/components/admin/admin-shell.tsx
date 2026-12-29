@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { authApi } from "@/services/auth-api";
-import { useAuthStore } from "@/stores/auth-store";
+import { getStoredRefreshToken, useAuthStore } from "@/stores/auth-store";
 import { useToast } from "@/providers/toast-provider";
 
 const navigation = [
@@ -41,9 +41,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const handleLogout = async () => {
     if (loggingOut) return;
     setLoggingOut(true);
-    const refreshToken = typeof window !== "undefined"
-      ? window.sessionStorage.getItem("fos.refresh-token")
-      : null;
+    const refreshToken = getStoredRefreshToken();
 
     try {
       if (refreshToken) {
