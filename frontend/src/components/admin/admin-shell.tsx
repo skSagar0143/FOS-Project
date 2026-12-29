@@ -1,14 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import {
   Activity, Bell, ChevronDown, ChevronLeft, CircleHelp, CreditCard,
-  LayoutDashboard, Menu, MessageSquare, Package, Settings, ShieldCheck,
-  Store, Truck, Users, X,
+  LayoutDashboard, LogOut, Menu, MessageSquare, Package, Settings, ShieldCheck,
+  Store, Truck, Users, X, LoaderCircle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { authApi } from "@/services/auth-api";
+import { useAuthStore } from "@/stores/auth-store";
+import { useToast } from "@/providers/toast-provider";
 
 const navigation = [
   { label: "Overview", href: "/admin", icon: LayoutDashboard },
@@ -27,8 +30,42 @@ const utilityNavigation = [
 
 export function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const user = useAuthStore((state) => state.user);
+  const clearSession = useAuthStore((state) => state.clearSession);
+  const { toast } = useToast();
+
+  const handleLogout = async () => {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    const refreshToken = typeof window !== "undefined"
+      ? window.sessionStorage.getItem("fos.refresh-token")
+      : null;
+
+    try {
+      if (refreshToken) {
+        await authApi.logout({ refreshToken });
+      }
+      toast("success", "Signed out", "Your session has been securely closed.");
+    } catch {
+      toast("info", "Signed out locally", "The server could not confirm token revocation. Please sign in again.");
+    } finally {
+      clearSession();
+      router.replace("/auth/login");
+      router.refresh();
+    }
+  };
+
+  const displayName = user?.fullName?.trim() || "Administrator";
+  const initials = displayName
+    .split(/\\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("") || "AD";
 
   const sidebar = (
     <aside className={cn(
@@ -78,10 +115,23 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
       <div className={cn("mt-5 rounded-2xl border border-[#eaded4] bg-white/70 p-3 dark:border-white/10 dark:bg-white/5", collapsed && "p-2")}>
         <div className={cn("flex items-center gap-2", collapsed && "justify-center")}>
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#e4eee2] text-xs font-extrabold text-[#416d47] dark:bg-[#2d4932] dark:text-[#b7dfbd]">SA</span>
-          {!collapsed && <span className="min-w-0 flex-1"><span className="block truncate text-xs font-bold">Platform Admin</span><span className="block text-[10px] text-[#88776d]">Administrator</span></span>}
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#e4eee2] text-xs font-extrabold text-[#416d47] dark:bg-[#2d4932] dark:text-[#b7dfbd]">{initials}</span>
+          {!collapsed && <span className="min-w-0 flex-1"><span className="block truncate text-xs font-bold">{displayName}</span><span className="block text-[10px] text-[#88776d]">Super administrator</span></span>}
           {!collapsed && <ChevronDown size={15} className="text-[#88776d]" />}
         </div>
+        <button
+          type="button"
+          onClick={handleLogout}
+          disabled={loggingOut}
+          className={cn(
+            "mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-[#f0d7cf] bg-[#fff4ef] px-3 py-2.5 text-xs font-bold text-[#a63f30] transition hover:bg-[#fce4dc] disabled:cursor-not-allowed disabled:opacity-60 dark:border-[#684236] dark:bg-[#35231e] dark:text-[#ffad9a] dark:hover:bg-[#4b2b25]",
+            collapsed && "px-2",
+          )}
+          title={collapsed ? "Sign out" : undefined}
+        >
+          {loggingOut ? <LoaderCircle size={15} className="animate-spin" /> : <LogOut size={15} />}
+          {!collapsed && (loggingOut ? "Signing out..." : "Sign out")}
+        </button>
       </div>
       {collapsed && <button onClick={() => setCollapsed(false)} className="mt-3 rounded-xl p-3 text-[#8a786d] hover:bg-[#f3e8df] dark:hover:bg-white/10" aria-label="Expand sidebar"><Menu size={18} /></button>}
     </aside>
