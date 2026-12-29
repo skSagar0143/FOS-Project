@@ -2,7 +2,7 @@ import { getApi, postApi } from "@/services/api";
 import type { AuthResponse } from "@/stores/auth-store";
 
 export interface LoginRequest {
-  email: string;
+  identifier: string;
   password: string;
 }
 
@@ -51,9 +51,11 @@ export const AUTH_API_ENDPOINTS = {
 
 export const authApi = {
   login(payload: LoginRequest): Promise<AuthResponse> {
-    return postApi<AuthResponse, LoginRequest>(
+    // The current backend LoginRequest DTO names this field "email".
+    // It can carry either an email address or a mobile number.
+    return postApi<AuthResponse, { email: string; password: string }>(
       AUTH_API_ENDPOINTS.login,
-      payload,
+      { email: payload.identifier, password: payload.password },
     );
   },
 
