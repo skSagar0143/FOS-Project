@@ -1,4 +1,8 @@
+"use client";
+
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import { useAuthStore } from "@/stores/auth-store";
 import { ArrowRight, ArrowUpRight, Banknote, Clock3, PackageCheck, Plus, Store, Users, Wallet } from "lucide-react";
 import { GlassCard } from "@/components/common/glass-card";
 import { SectionHeading } from "@/components/common/section-heading";
@@ -18,10 +22,27 @@ function StatusPill({ status }: { status: string }) {
 }
 
 export function AdminDashboard() {
+  const user = useAuthStore((state) => state.user);
+  const [todayLabel, setTodayLabel] = useState("");
+  const [greeting, setGreeting] = useState("Welcome");
+
+  useEffect(() => {
+    const now = new Date();
+    setTodayLabel(new Intl.DateTimeFormat("en-IN", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    }).format(now));
+
+    const hour = now.getHours();
+    setGreeting(hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening");
+  }, []);
+
   return (
     <div className="space-y-7">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <SectionHeading eyebrow="Tuesday, 29 December 2026" title="Good evening, Admin" description="Here’s what’s happening across your food delivery platform today." />
+        <SectionHeading eyebrow={todayLabel || "Platform overview"} title={`${greeting}, ${user?.fullName?.split(" ")[0] || "Admin"}`} description="Here’s your platform operations overview for today." />
         <Link href="/admin/reports" className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#f05a43] px-4 py-3 text-xs font-bold text-white shadow-lg shadow-[#f05a43]/20 transition hover:bg-[#dc4b36]"><Plus size={16} /> View platform reports</Link>
       </div>
 
