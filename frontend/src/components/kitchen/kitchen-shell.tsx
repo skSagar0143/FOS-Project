@@ -6,9 +6,9 @@ import { useState, type ReactNode } from "react";
 import { useTheme } from "next-themes";
 import {
   Activity, Bell, ChefHat, ChevronDown, ChevronLeft, ClipboardList, LayoutDashboard,
-  LogOut, Menu, MessageSquare, Package, Settings, ShoppingBasket, Star, Truck,
+  LogOut, Menu, MessageSquare, Settings, ShoppingBasket, Star, Truck,
   Users, Wallet, X, LoaderCircle, Tags, Utensils, UserRound, Palette, Sun, Moon,
-  Monitor, PanelLeft, PanelTop, RotateCcw, Check, SlidersHorizontal, Minus, Plus,
+  Monitor, PanelLeft, PanelTop, RotateCcw, Check, SlidersHorizontal,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { authApi } from "@/services/auth-api";
@@ -199,14 +199,14 @@ export function KitchenShell({ children }: { children: ReactNode }) {
     <div className="min-h-screen text-foreground">
       {!isTopNavigation && !isMobileDrawer && <div className="fixed inset-y-0 left-0 z-30 hidden lg:block">{sidebar}</div>}
       {isMobileDrawer && <div className="fixed inset-y-0 left-0 z-30 hidden lg:block">{mobileOpen && sidebar}</div>}
-      {mobileOpen && <div className="fixed inset-0 z-50 lg:hidden"><button className="absolute inset-0 bg-black/50 backdrop-blur-sm" aria-label="Close navigation" onClick={() => setMobileOpen(false)}/><div className="relative h-full w-[min(86vw,300px)]">{sidebar}<button onClick={() => setMobileOpen(false)} className="absolute right-3 top-4 rounded-lg p-2 text-[var(--color-text-tertiary)]" aria-label="Close menu"><X size={18}/></button></div></div>}
+      {mobileOpen && <div className={cn("fixed inset-0 z-50", !isMobileDrawer && "lg:hidden")}><button className="absolute inset-0 bg-black/50 backdrop-blur-sm" aria-label="Close navigation" onClick={() => setMobileOpen(false)}/><div className="relative h-full w-[min(86vw,300px)]">{sidebar}<button onClick={() => setMobileOpen(false)} className="absolute right-3 top-4 rounded-lg p-2 text-[var(--color-text-tertiary)]" aria-label="Close menu"><X size={18}/></button></div></div>}
       <div className={cn("min-h-screen transition-[padding] duration-200",!isTopNavigation && !isMobileDrawer && (sidebarCollapsed ? "lg:pl-[88px]" : "lg:pl-[264px]"))}>
         <header className="glass-topbar sticky top-0 z-40 flex min-h-[76px] items-center justify-between gap-3 border-b px-4 py-3 sm:px-7">
           <div className="flex min-w-0 items-center gap-3">
-            <button onClick={() => setMobileOpen(true)} className="rounded-xl border border-[var(--color-glass-border)] bg-[var(--color-surface-raised)] p-2.5 text-[var(--color-text-secondary)] lg:hidden" aria-label="Open navigation"><Menu size={19}/></button>
+            <button onClick={() => setMobileOpen(true)} className={cn("rounded-xl border border-[var(--color-glass-border)] bg-[var(--color-surface-raised)] p-2.5 text-[var(--color-text-secondary)]", !isMobileDrawer && "lg:hidden")} aria-label="Open navigation"><Menu size={19}/></button>
             <div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--color-text-tertiary)]">Kitchen workspace</p><p className="truncate text-sm font-bold text-[var(--color-text-primary)]">Operations & management</p></div>
           </div>
-          {isTopNavigation && <nav className="hidden min-w-0 flex-1 items-center justify-center gap-1 overflow-x-auto px-3 xl:flex" aria-label="Top navigation">{navLinks.map(({label,href,icon:Icon}) => <Link key={href} href={href} title={label} className={cn("flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-2 text-[11px] font-semibold",isActive(href) ? "bg-[var(--color-accent)]/15 text-[var(--color-accent)]" : "text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-active)]")}><Icon size={14}/>{label}</Link>)}</nav>}
+          {isTopNavigation && <nav className="hidden min-w-0 flex-1 items-center justify-center gap-1 overflow-x-auto px-3 lg:flex" aria-label="Top navigation">{navLinks.map(({label,href,icon:Icon}) => <Link key={href} href={href} title={label} className={cn("flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-2 text-[11px] font-semibold",isActive(href) ? "bg-[var(--color-accent)]/15 text-[var(--color-accent)]" : "text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-active)]")}><Icon size={14}/>{label}</Link>)}</nav>}
           <div className="flex shrink-0 items-center gap-2">
             <span className="hidden rounded-full border border-[var(--color-glass-border)] bg-[var(--color-surface-raised)] px-3 py-1.5 text-[10px] font-bold capitalize text-[var(--color-text-secondary)] xl:inline-flex">{roleLabel}</span>
             <button className="relative rounded-xl border border-[var(--color-glass-border)] bg-[var(--color-surface-raised)] p-2.5 text-[var(--color-text-secondary)] hover:text-[var(--color-accent)]" aria-label="Notifications"><Bell size={18}/></button>
@@ -220,7 +220,7 @@ export function KitchenShell({ children }: { children: ReactNode }) {
               </button>
               {profileOpen && <div className="glass-overlay absolute right-0 top-[calc(100%+12px)] z-[60] w-64 overflow-hidden rounded-2xl">
                 <div className="border-b border-[var(--color-glass-border)] p-4"><p className="truncate text-sm font-bold text-[var(--color-text-primary)]">{displayName}</p><p className="mt-1 truncate text-[11px] text-[var(--color-text-tertiary)]">{user?.email || user?.phone || "Kitchen account"}</p><span className="mt-2 inline-flex rounded-full bg-[var(--color-accent)]/15 px-2 py-1 text-[9px] font-bold capitalize text-[var(--color-accent)]">{roleLabel}</span></div>
-                <div className="p-2"><Link href="/kitchen/profile" onClick={() => setProfileOpen(false)} className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-active)]"><UserRound size={15}/>Account profile</Link><button onClick={handleLogout} disabled={loggingOut} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-bold text-red-500 hover:bg-red-500/10 disabled:opacity-60">{loggingOut ? <LoaderCircle size={15} className="animate-spin"/> : <LogOut size={15}/ >}{loggingOut ? "Signing out..." : "Sign out"}</button></div>
+                <div className="p-2"><Link href="/kitchen/profile" onClick={() => setProfileOpen(false)} className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-active)]"><UserRound size={15}/>Account profile</Link><button onClick={handleLogout} disabled={loggingOut} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-bold text-red-500 hover:bg-red-500/10 disabled:opacity-60">{loggingOut ? <LoaderCircle size={15} className="animate-spin"/> : <LogOut size={15}/>}{loggingOut ? "Signing out..." : "Sign out"}</button></div>
               </div>}
             </div>
           </div>
