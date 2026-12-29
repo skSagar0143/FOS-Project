@@ -3,14 +3,22 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
+import { useTheme } from "next-themes";
 import {
   Activity, Bell, ChefHat, ChevronDown, ChevronLeft, ClipboardList, LayoutDashboard,
   LogOut, Menu, MessageSquare, Package, Settings, ShoppingBasket, Star, Truck,
-  Users, Wallet, X, LoaderCircle, Tags, Utensils,
+  Users, Wallet, X, LoaderCircle, Tags, Utensils, UserRound, Palette, Sun, Moon,
+  Monitor, PanelLeft, PanelTop, RotateCcw, Check, SlidersHorizontal, Minus, Plus,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { authApi } from "@/services/auth-api";
 import { getStoredRefreshToken, useAuthStore } from "@/stores/auth-store";
+import {
+  useSettingsStore,
+  type VisualTheme,
+  type BackgroundPreset,
+  type NavigationLayout,
+} from "@/stores/settings-store";
 import { useToast } from "@/providers/toast-provider";
 
 const navigation = [
@@ -33,14 +41,99 @@ const settingsNavigation = [
   { label: "Operating settings", href: "/kitchen/settings", icon: Settings },
 ];
 
+const themeOptions: { value: VisualTheme; label: string; colors: string[] }[] = [
+  { value: "aurora", label: "Aurora", colors: ["#00d4ff", "#ff2d92", "#ffb347"] },
+  { value: "cyber", label: "Cyber", colors: ["#a855f7", "#ec4899", "#38bdf8"] },
+  { value: "sunset", label: "Sunset", colors: ["#ff8a4c", "#ff5d8f", "#ffb347"] },
+  { value: "forest", label: "Forest", colors: ["#10b981", "#14b8a6", "#84cc16"] },
+  { value: "scholar", label: "Scholar", colors: ["#6366f1", "#0ea5e9", "#a78bfa"] },
+];
+
+const backgroundOptions: { value: BackgroundPreset; label: string; color: string }[] = [
+  { value: "peach-vanilla", label: "Peach vanilla", color: "#f3dfd1" },
+  { value: "cream-sage", label: "Cream sage", color: "#dce9d9" },
+  { value: "blush-ivory", label: "Blush ivory", color: "#f0dce4" },
+  { value: "lemon-peach", label: "Lemon peach", color: "#f2e9bf" },
+  { value: "sky-lavender", label: "Sky lavender", color: "#dce3f4" },
+];
+
+const layoutOptions: { value: NavigationLayout; label: string; description: string; icon: typeof PanelLeft }[] = [
+  { value: "collapsible-sidebar", label: "Collapsible sidebar", description: "Expand or shrink the side menu", icon: PanelLeft },
+  { value: "expanded-sidebar", label: "Expanded sidebar", description: "Keep the full sidebar open", icon: PanelLeft },
+  { value: "compact-navigation", label: "Compact sidebar", description: "Icons only, more workspace", icon: SlidersHorizontal },
+  { value: "top-navigation", label: "Top navigation", description: "Move menu links to the navbar", icon: PanelTop },
+  { value: "mobile-drawer", label: "Mobile drawer", description: "Open the menu from the menu button", icon: Menu },
+];
+
+function AppearanceSettings({ onClose }: { onClose: () => void }) {
+  const { theme, setTheme } = useTheme();
+  const settings = useSettingsStore();
+  const [activeTab, setActiveTab] = useState<"appearance" | "layout">("appearance");
+
+  const selectClass = "w-full rounded-xl border border-[var(--color-glass-border)] bg-[var(--color-surface-raised)] px-3 py-2 text-xs font-semibold text-[var(--color-text-primary)] outline-none focus:ring-2 focus:ring-[var(--color-accent)]/40";
+
+  return (
+    <div className="glass-overlay absolute right-0 top-[calc(100%+12px)] z-[60] w-[min(92vw,390px)] overflow-hidden rounded-2xl text-[var(--color-text-primary)]">
+      <div className="flex items-center justify-between border-b border-[var(--color-glass-border)] px-4 py-3.5">
+        <div className="flex items-center gap-2"><span className="rounded-lg bg-[var(--color-accent)]/15 p-2 text-[var(--color-accent)]"><SlidersHorizontal size={16}/></span><div><p className="text-sm font-bold">Workspace settings</p><p className="text-[10px] text-[var(--color-text-tertiary)]">Personalize your kitchen workspace</p></div></div>
+        <button onClick={onClose} aria-label="Close settings" className="rounded-lg p-2 text-[var(--color-text-tertiary)] hover:bg-[var(--color-surface-active)]"><X size={16}/></button>
+      </div>
+      <div className="grid grid-cols-2 gap-1 border-b border-[var(--color-glass-border)] p-2">
+        <button onClick={() => setActiveTab("appearance")} className={cn("rounded-lg px-3 py-2 text-xs font-bold",activeTab==="appearance" ? "bg-[var(--color-accent)]/15 text-[var(--color-accent)]" : "text-[var(--color-text-tertiary)] hover:bg-[var(--color-surface-active)]")}><Palette size={14} className="mr-2 inline"/>Appearance</button>
+        <button onClick={() => setActiveTab("layout")} className={cn("rounded-lg px-3 py-2 text-xs font-bold",activeTab==="layout" ? "bg-[var(--color-accent)]/15 text-[var(--color-accent)]" : "text-[var(--color-text-tertiary)] hover:bg-[var(--color-surface-active)]")}><PanelLeft size={14} className="mr-2 inline"/>Navigation</button>
+      </div>
+      <div className="max-h-[min(68vh,580px)] space-y-5 overflow-y-auto p-4">
+        {activeTab === "appearance" ? <>
+          <section>
+            <div className="mb-2 flex items-center justify-between"><p className="text-xs font-bold">Color mode</p><span className="text-[10px] text-[var(--color-text-tertiary)]">Display</span></div>
+            <div className="grid grid-cols-3 gap-2">
+              {[{value:"light",label:"Light",icon:Sun},{value:"dark",label:"Dark",icon:Moon},{value:"system",label:"System",icon:Monitor}].map(({value,label,icon:Icon}) => <button key={value} onClick={() => setTheme(value)} className={cn("flex flex-col items-center gap-1.5 rounded-xl border px-2 py-3 text-[11px] font-semibold",theme===value ? "border-[var(--color-accent)] bg-[var(--color-accent)]/10 text-[var(--color-accent)]" : "border-[var(--color-glass-border)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-active)]")}><Icon size={17}/>{label}</button>)}
+            </div>
+          </section>
+          <section>
+            <p className="mb-2 text-xs font-bold">Accent theme</p>
+            <div className="grid grid-cols-5 gap-2">
+              {themeOptions.map((option) => <button key={option.value} onClick={() => settings.setVisualTheme(option.value)} title={option.label} aria-label={option.label} className={cn("relative flex flex-col items-center gap-1.5 rounded-xl border p-2",settings.visualTheme===option.value ? "border-[var(--color-accent)] bg-[var(--color-surface-active)]" : "border-[var(--color-glass-border)] hover:bg-[var(--color-surface-active)]")}><span className="flex size-7 items-center justify-center gap-0.5 rounded-full">{option.colors.map((color) => <i key={color} className="size-2 rounded-full" style={{backgroundColor:color}}/>)}</span><span className="text-[9px] font-semibold text-[var(--color-text-secondary)]">{option.label}</span>{settings.visualTheme===option.value && <Check size={11} className="absolute right-1 top-1 text-[var(--color-accent)]"/>}</button>)}
+            </div>
+          </section>
+          <section>
+            <p className="mb-2 text-xs font-bold">Background color</p>
+            <div className="grid grid-cols-2 gap-2">
+              {backgroundOptions.map((option) => <button key={option.value} onClick={() => settings.setBackgroundPreset(option.value)} className={cn("flex items-center gap-2 rounded-xl border p-2 text-left text-[10px] font-semibold",settings.backgroundPreset===option.value ? "border-[var(--color-accent)] bg-[var(--color-surface-active)]" : "border-[var(--color-glass-border)] hover:bg-[var(--color-surface-active)]")}><span className="size-6 shrink-0 rounded-lg border border-black/10" style={{backgroundColor:option.color}}/><span className="flex-1">{option.label}</span>{settings.backgroundPreset===option.value && <Check size={13} className="text-[var(--color-accent)]"/>}</button>)}
+            </div>
+          </section>
+          <section className="space-y-3">
+            <div><div className="mb-1.5 flex justify-between text-xs"><span className="font-bold">Glass transparency</span><span className="text-[var(--color-text-tertiary)]">{settings.glassTransparency}%</span></div><input aria-label="Glass transparency" type="range" min="20" max="95" value={settings.glassTransparency} onChange={(event) => settings.setGlassTransparency(Number(event.target.value))} className="w-full accent-[var(--color-accent)]"/></div>
+            <div><div className="mb-1.5 flex justify-between text-xs"><span className="font-bold">Glass blur</span><span className="text-[var(--color-text-tertiary)]">{settings.glassBlur}px</span></div><input aria-label="Glass blur" type="range" min="0" max="40" value={settings.glassBlur} onChange={(event) => settings.setGlassBlur(Number(event.target.value))} className="w-full accent-[var(--color-accent)]"/></div>
+          </section>
+          <section className="grid grid-cols-2 gap-3">
+            <label className="space-y-1.5 text-xs font-bold">Font size<select value={settings.fontSize} onChange={(event) => settings.setFontSize(event.target.value as "small"|"medium"|"large")} className={selectClass}><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option></select></label>
+            <label className="space-y-1.5 text-xs font-bold">Density<select value={settings.spacing} onChange={(event) => settings.setSpacing(event.target.value as "compact"|"comfortable")} className={selectClass}><option value="compact">Compact</option><option value="comfortable">Comfortable</option></select></label>
+          </section>
+        </> : <section className="space-y-2">
+          <p className="text-xs font-bold">Navigation layout</p>
+          {layoutOptions.map(({value,label,description,icon:Icon}) => <button key={value} onClick={() => settings.setNavigationLayout(value)} className={cn("flex w-full items-center gap-3 rounded-xl border p-3 text-left transition",settings.navigationLayout===value ? "border-[var(--color-accent)] bg-[var(--color-accent)]/10" : "border-[var(--color-glass-border)] hover:bg-[var(--color-surface-active)]")}><span className="rounded-lg bg-[var(--color-surface-active)] p-2 text-[var(--color-accent)]"><Icon size={16}/></span><span className="min-w-0 flex-1"><span className="block text-xs font-bold">{label}</span><span className="mt-0.5 block text-[10px] text-[var(--color-text-tertiary)]">{description}</span></span>{settings.navigationLayout===value && <Check size={15} className="text-[var(--color-accent)]"/>}</button>)}
+        </section>}
+      </div>
+      <div className="flex items-center justify-between border-t border-[var(--color-glass-border)] px-4 py-3">
+        <button onClick={settings.resetSettings} className="flex items-center gap-1.5 text-[10px] font-bold text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)]"><RotateCcw size={12}/>Reset appearance</button>
+        <button onClick={onClose} className="rounded-lg bg-[var(--color-accent)] px-3 py-2 text-[10px] font-bold text-[#071018]">Done</button>
+      </div>
+    </div>
+  );
+}
+
 export function KitchenShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const user = useAuthStore((state) => state.user);
   const clearSession = useAuthStore((state) => state.clearSession);
+  const navigationLayout = useSettingsStore((state) => state.navigationLayout);
   const { toast } = useToast();
 
   const handleLogout = async () => {
@@ -62,74 +155,78 @@ export function KitchenShell({ children }: { children: ReactNode }) {
   const displayName = user?.fullName?.trim() || "Kitchen team";
   const roleLabel = user?.role?.replaceAll("_", " ").toLowerCase() || "team member";
   const initials = displayName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "KT";
+  const isTopNavigation = navigationLayout === "top-navigation";
+  const isCompact = navigationLayout === "compact-navigation";
+  const isMobileDrawer = navigationLayout === "mobile-drawer";
+  const sidebarCollapsed = navigationLayout === "expanded-sidebar" ? false : isCompact ? true : collapsed;
+
+  const navLinks = [...navigation, ...settingsNavigation];
+  const isActive = (href: string) => href === "/kitchen" ? pathname === href : pathname.startsWith(href);
 
   const sidebar = (
     <aside className={cn(
-      "flex h-full flex-col border-r border-black/5 bg-[#fffaf5]/95 px-3 py-5 text-[#292524] shadow-xl shadow-[#50301f]/5 backdrop-blur-2xl dark:border-white/10 dark:bg-[#211d1a]/95 dark:text-[#faf7f2]",
-      collapsed ? "w-[88px]" : "w-[264px]",
+      "flex h-full flex-col border-r border-[var(--color-glass-border)] bg-[var(--color-surface-nav)] px-3 py-5 text-[var(--color-text-primary)] shadow-xl backdrop-blur-2xl",
+      sidebarCollapsed ? "w-[88px]" : "w-[264px]",
     )}>
-      <div className={cn("mb-8 flex items-center", collapsed ? "justify-center" : "justify-between px-2")}>
+      <div className={cn("mb-8 flex items-center", sidebarCollapsed ? "justify-center" : "justify-between px-2")}>
         <Link href="/kitchen" className="flex min-w-0 items-center gap-3" onClick={() => setMobileOpen(false)}>
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-[#54845b] text-white shadow-lg shadow-[#54845b]/25"><ChefHat size={22}/></span>
-          {!collapsed && <span className="min-w-0"><span className="block truncate text-sm font-extrabold tracking-tight">FoodOrderSystem</span><span className="mt-0.5 block text-[10px] font-bold uppercase tracking-[0.2em] text-[#9a8173]">Kitchen workspace</span></span>}
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--color-accent)] text-[#071018] shadow-lg"><ChefHat size={22}/></span>
+          {!sidebarCollapsed && <span className="min-w-0"><span className="block truncate text-sm font-extrabold tracking-tight">FoodOrderSystem</span><span className="mt-0.5 block text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--color-text-tertiary)]">Kitchen workspace</span></span>}
         </Link>
-        {!collapsed && <button onClick={() => setCollapsed(true)} className="hidden rounded-lg p-2 text-[#8a786d] hover:bg-[#f3e8df] lg:block dark:hover:bg-white/10" aria-label="Collapse sidebar"><ChevronLeft size={17}/></button>}
+        {!sidebarCollapsed && navigationLayout === "collapsible-sidebar" && <button onClick={() => setCollapsed(true)} className="hidden rounded-lg p-2 text-[var(--color-text-tertiary)] hover:bg-[var(--color-surface-active)] lg:block" aria-label="Collapse sidebar"><ChevronLeft size={17}/></button>}
       </div>
-      {!collapsed && <p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[0.2em] text-[#a18c80]">Manage kitchen</p>}
+      {!sidebarCollapsed && <p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--color-text-tertiary)]">Manage kitchen</p>}
       <nav className="flex-1 space-y-1 overflow-y-auto" aria-label="Kitchen navigation">
-        {navigation.map(({label,href,icon:Icon}) => {
-          const active = href === "/kitchen" ? pathname === href : pathname.startsWith(href);
-          return <Link key={href} href={href} onClick={() => setMobileOpen(false)} title={collapsed ? label : undefined}
-            className={cn("group flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition-all",
-              active ? "bg-[#e6f0e3] text-[#376b40] shadow-sm dark:bg-[#29442e] dark:text-[#bce1c0]" : "text-[#65574f] hover:bg-[#f5eee8] hover:text-[#292524] dark:text-[#c4b8ae] dark:hover:bg-white/8 dark:hover:text-white",
-              collapsed && "justify-center px-2")}>
-            <Icon size={18} strokeWidth={active ? 2.4 : 1.9}/>{!collapsed && <span>{label}</span>}
-            {active && !collapsed && <span className="ml-auto size-1.5 rounded-full bg-[#54845b]"/>}
-          </Link>;
-        })}
-        <div className="my-5 border-t border-[#eaded4] dark:border-white/10"/>
-        {!collapsed && <p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[0.2em] text-[#a18c80]">Configuration</p>}
-        {settingsNavigation.map(({label,href,icon:Icon}) => {
-          const active = pathname.startsWith(href);
-          return <Link key={href} href={href} onClick={() => setMobileOpen(false)} title={collapsed ? label : undefined}
-            className={cn("flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition-all",
-              active ? "bg-[#e6f0e3] text-[#376b40] dark:bg-[#29442e] dark:text-[#bce1c0]" : "text-[#65574f] hover:bg-[#f5eee8] dark:text-[#c4b8ae] dark:hover:bg-white/8",
-              collapsed && "justify-center px-2")}>
-            <Icon size={18}/>{!collapsed && <span>{label}</span>}
-          </Link>;
-        })}
+        {navigation.map(({label,href,icon:Icon}) => <Link key={href} href={href} onClick={() => setMobileOpen(false)} title={sidebarCollapsed ? label : undefined}
+          className={cn("group flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition-all",
+            isActive(href) ? "bg-[var(--color-accent)]/15 text-[var(--color-accent)] shadow-sm" : "text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-active)] hover:text-[var(--color-text-primary)]",
+            sidebarCollapsed && "justify-center px-2")}>
+          <Icon size={18} strokeWidth={isActive(href) ? 2.4 : 1.9}/>{!sidebarCollapsed && <span>{label}</span>}{isActive(href) && !sidebarCollapsed && <span className="ml-auto size-1.5 rounded-full bg-[var(--color-accent)]"/>}
+        </Link>)}
+        <div className="my-5 border-t border-[var(--color-glass-border)]"/>
+        {!sidebarCollapsed && <p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--color-text-tertiary)]">Configuration</p>}
+        {settingsNavigation.map(({label,href,icon:Icon}) => <Link key={href} href={href} onClick={() => setMobileOpen(false)} title={sidebarCollapsed ? label : undefined}
+          className={cn("flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition-all",
+            isActive(href) ? "bg-[var(--color-accent)]/15 text-[var(--color-accent)]" : "text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-active)]",
+            sidebarCollapsed && "justify-center px-2")}><Icon size={18}/>{!sidebarCollapsed && <span>{label}</span>}</Link>)}
       </nav>
-      <div className={cn("mt-5 rounded-2xl border border-[#eaded4] bg-white/70 p-3 dark:border-white/10 dark:bg-white/5",collapsed && "p-2")}>
-        <div className={cn("flex items-center gap-2",collapsed && "justify-center")}>
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#e4eee2] text-xs font-extrabold text-[#416d47] dark:bg-[#2d4932] dark:text-[#b7dfbd]">{initials}</span>
-          {!collapsed && <span className="min-w-0 flex-1"><span className="block truncate text-xs font-bold">{displayName}</span><span className="block text-[10px] capitalize text-[#88776d]">{roleLabel}</span></span>}
-          {!collapsed && <ChevronDown size={15} className="text-[#88776d]"/>}
-        </div>
-        <button type="button" onClick={handleLogout} disabled={loggingOut}
-          className={cn("mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-[#f0d7cf] bg-[#fff4ef] px-3 py-2.5 text-xs font-bold text-[#a63f30] transition hover:bg-[#fce4dc] disabled:cursor-not-allowed disabled:opacity-60 dark:border-[#684236] dark:bg-[#35231e] dark:text-[#ffad9a]",collapsed && "px-2")}
-          title={collapsed ? "Sign out" : undefined}>
-          {loggingOut ? <LoaderCircle size={15} className="animate-spin"/> : <LogOut size={15}/>}
-          {!collapsed && (loggingOut ? "Signing out..." : "Sign out")}
-        </button>
-      </div>
-      {collapsed && <button onClick={() => setCollapsed(false)} className="mt-3 rounded-xl p-3 text-[#8a786d] hover:bg-[#f3e8df] dark:hover:bg-white/10" aria-label="Expand sidebar"><Menu size={18}/></button>}
+      {!sidebarCollapsed && <div className="mt-5 rounded-2xl border border-[var(--color-glass-border)] bg-[var(--color-surface-raised)] p-3"><p className="text-xs font-bold">{displayName}</p><p className="mt-1 text-[10px] capitalize text-[var(--color-text-tertiary)]">{roleLabel}</p><p className="mt-2 text-[10px] text-[var(--color-text-tertiary)]">Account actions are in the top-right profile menu.</p></div>}
+      {sidebarCollapsed && navigationLayout === "collapsible-sidebar" && <button onClick={() => setCollapsed(false)} className="mt-3 rounded-xl p-3 text-[var(--color-text-tertiary)] hover:bg-[var(--color-surface-active)]" aria-label="Expand sidebar"><Menu size={18}/></button>}
     </aside>
   );
 
   return (
     <div className="min-h-screen text-foreground">
-      <div className="fixed inset-y-0 left-0 z-30 hidden lg:block">{sidebar}</div>
-      {mobileOpen && <div className="fixed inset-0 z-50 lg:hidden"><button className="absolute inset-0 bg-black/40 backdrop-blur-sm" aria-label="Close navigation" onClick={() => setMobileOpen(false)}/><div className="relative h-full w-[min(86vw,300px)]">{sidebar}<button onClick={() => setMobileOpen(false)} className="absolute right-3 top-4 rounded-lg p-2 text-[#8a786d]" aria-label="Close menu"><X size={18}/></button></div></div>}
-      <div className={cn("min-h-screen transition-[padding] duration-200",collapsed ? "lg:pl-[88px]" : "lg:pl-[264px]")}>
-        <header className="sticky top-0 z-20 flex h-[76px] items-center justify-between border-b border-white/70 bg-[#fffaf5]/80 px-4 backdrop-blur-2xl dark:border-white/10 dark:bg-[#171412]/80 sm:px-7">
-          <div className="flex items-center gap-3">
-            <button onClick={() => setMobileOpen(true)} className="rounded-xl border border-[#eaded4] bg-white/70 p-2.5 text-[#5d4e45] lg:hidden dark:border-white/10 dark:bg-white/5 dark:text-white" aria-label="Open navigation"><Menu size={19}/></button>
-            <div><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#a18c80]">Kitchen workspace</p><p className="text-sm font-bold text-[#292524] dark:text-[#faf7f2]">Operations & management</p></div>
+      {!isTopNavigation && !isMobileDrawer && <div className="fixed inset-y-0 left-0 z-30 hidden lg:block">{sidebar}</div>}
+      {isMobileDrawer && <div className="fixed inset-y-0 left-0 z-30 hidden lg:block">{mobileOpen && sidebar}</div>}
+      {mobileOpen && <div className="fixed inset-0 z-50 lg:hidden"><button className="absolute inset-0 bg-black/50 backdrop-blur-sm" aria-label="Close navigation" onClick={() => setMobileOpen(false)}/><div className="relative h-full w-[min(86vw,300px)]">{sidebar}<button onClick={() => setMobileOpen(false)} className="absolute right-3 top-4 rounded-lg p-2 text-[var(--color-text-tertiary)]" aria-label="Close menu"><X size={18}/></button></div></div>}
+      <div className={cn("min-h-screen transition-[padding] duration-200",!isTopNavigation && !isMobileDrawer && (sidebarCollapsed ? "lg:pl-[88px]" : "lg:pl-[264px]"))}>
+        <header className="glass-topbar sticky top-0 z-40 flex min-h-[76px] items-center justify-between gap-3 border-b px-4 py-3 sm:px-7">
+          <div className="flex min-w-0 items-center gap-3">
+            <button onClick={() => setMobileOpen(true)} className="rounded-xl border border-[var(--color-glass-border)] bg-[var(--color-surface-raised)] p-2.5 text-[var(--color-text-secondary)] lg:hidden" aria-label="Open navigation"><Menu size={19}/></button>
+            <div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--color-text-tertiary)]">Kitchen workspace</p><p className="truncate text-sm font-bold text-[var(--color-text-primary)]">Operations & management</p></div>
           </div>
-          <div className="flex items-center gap-3"><span className="hidden rounded-full border border-[#dce8d9] bg-[#eef5eb] px-3 py-1.5 text-[11px] font-bold text-[#47714c] sm:inline-flex dark:border-[#426849] dark:bg-[#243c29] dark:text-[#c1e0c4]">Kitchen team · {roleLabel}</span><button className="relative rounded-xl border border-[#eaded4] bg-white/70 p-2.5 text-[#6c5d54] dark:border-white/10 dark:bg-white/5 dark:text-white" aria-label="Notifications"><Bell size={18}/></button></div>
+          {isTopNavigation && <nav className="hidden min-w-0 flex-1 items-center justify-center gap-1 overflow-x-auto px-3 xl:flex" aria-label="Top navigation">{navLinks.map(({label,href,icon:Icon}) => <Link key={href} href={href} title={label} className={cn("flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-2 text-[11px] font-semibold",isActive(href) ? "bg-[var(--color-accent)]/15 text-[var(--color-accent)]" : "text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-active)]")}><Icon size={14}/>{label}</Link>)}</nav>}
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="hidden rounded-full border border-[var(--color-glass-border)] bg-[var(--color-surface-raised)] px-3 py-1.5 text-[10px] font-bold capitalize text-[var(--color-text-secondary)] xl:inline-flex">{roleLabel}</span>
+            <button className="relative rounded-xl border border-[var(--color-glass-border)] bg-[var(--color-surface-raised)] p-2.5 text-[var(--color-text-secondary)] hover:text-[var(--color-accent)]" aria-label="Notifications"><Bell size={18}/></button>
+            <div className="relative">
+              <button onClick={() => {setSettingsOpen(!settingsOpen);setProfileOpen(false);}} aria-label="Workspace appearance and navigation settings" aria-expanded={settingsOpen} className={cn("rounded-xl border p-2.5 transition",settingsOpen ? "border-[var(--color-accent)] bg-[var(--color-accent)]/15 text-[var(--color-accent)]" : "border-[var(--color-glass-border)] bg-[var(--color-surface-raised)] text-[var(--color-text-secondary)] hover:text-[var(--color-accent)]")}><SlidersHorizontal size={18}/></button>
+              {settingsOpen && <AppearanceSettings onClose={() => setSettingsOpen(false)}/>}
+            </div>
+            <div className="relative">
+              <button onClick={() => {setProfileOpen(!profileOpen);setSettingsOpen(false);}} aria-label="User account menu" aria-expanded={profileOpen} className={cn("flex items-center gap-2 rounded-xl border p-1.5 pr-2.5 transition",profileOpen ? "border-[var(--color-accent)] bg-[var(--color-accent)]/10" : "border-[var(--color-glass-border)] bg-[var(--color-surface-raised)] hover:bg-[var(--color-surface-active)]")}>
+                <span className="flex size-8 items-center justify-center rounded-lg bg-[var(--color-accent)]/15 text-xs font-extrabold text-[var(--color-accent)]">{initials}</span><ChevronDown size={14} className="text-[var(--color-text-tertiary)]"/>
+              </button>
+              {profileOpen && <div className="glass-overlay absolute right-0 top-[calc(100%+12px)] z-[60] w-64 overflow-hidden rounded-2xl">
+                <div className="border-b border-[var(--color-glass-border)] p-4"><p className="truncate text-sm font-bold text-[var(--color-text-primary)]">{displayName}</p><p className="mt-1 truncate text-[11px] text-[var(--color-text-tertiary)]">{user?.email || user?.phone || "Kitchen account"}</p><span className="mt-2 inline-flex rounded-full bg-[var(--color-accent)]/15 px-2 py-1 text-[9px] font-bold capitalize text-[var(--color-accent)]">{roleLabel}</span></div>
+                <div className="p-2"><Link href="/kitchen/profile" onClick={() => setProfileOpen(false)} className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-active)]"><UserRound size={15}/>Account profile</Link><button onClick={handleLogout} disabled={loggingOut} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-bold text-red-500 hover:bg-red-500/10 disabled:opacity-60">{loggingOut ? <LoaderCircle size={15} className="animate-spin"/> : <LogOut size={15}/ >}{loggingOut ? "Signing out..." : "Sign out"}</button></div>
+              </div>}
+            </div>
+          </div>
         </header>
         <main className="mx-auto w-full max-w-[1600px] px-4 py-7 sm:px-7 sm:py-9">{children}</main>
-        <footer className="px-7 pb-7 text-center text-[11px] text-[#9a897f]">FoodOrderSystem Kitchen · Kitchen operations workspace</footer>
+        <footer className="px-7 pb-7 text-center text-[11px] text-[var(--color-text-tertiary)]">FoodOrderSystem Kitchen · Kitchen operations workspace</footer>
       </div>
     </div>
   );
