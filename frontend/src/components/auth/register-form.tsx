@@ -14,7 +14,7 @@ import { useToast } from "@/providers/toast-provider";
 const registerSchema = z.object({
   fullName: z.string().trim().min(2, "Enter your full name."),
   email: z.email("Enter a valid email address."),
-  phone: z.string().regex(/^[6-9]\\d{9}$/, "Enter a valid 10-digit Indian mobile number."),
+  phone: z.string().regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit Indian mobile number."),
   password: z.string().min(8, "Password must contain at least 8 characters."),
   confirmPassword: z.string().min(1, "Please confirm your password."),
 }).refine((values) => values.password === values.confirmPassword, {
