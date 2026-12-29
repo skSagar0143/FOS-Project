@@ -198,7 +198,6 @@ export function KitchenShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen text-foreground">
       {!isTopNavigation && !isMobileDrawer && <div className="fixed inset-y-0 left-0 z-30 hidden lg:block">{sidebar}</div>}
-      {isMobileDrawer && <div className="fixed inset-y-0 left-0 z-30 hidden lg:block">{mobileOpen && sidebar}</div>}
       {mobileOpen && <div className={cn("fixed inset-0 z-50", !isMobileDrawer && "lg:hidden")}><button className="absolute inset-0 bg-black/50 backdrop-blur-sm" aria-label="Close navigation" onClick={() => setMobileOpen(false)}/><div className="relative h-full w-[min(86vw,300px)]">{sidebar}<button onClick={() => setMobileOpen(false)} className="absolute right-3 top-4 rounded-lg p-2 text-[var(--color-text-tertiary)]" aria-label="Close menu"><X size={18}/></button></div></div>}
       <div className={cn("min-h-screen transition-[padding] duration-200",!isTopNavigation && !isMobileDrawer && (sidebarCollapsed ? "lg:pl-[88px]" : "lg:pl-[264px]"))}>
         <header className="glass-topbar sticky top-0 z-40 flex min-h-[76px] items-center justify-between gap-3 border-b px-4 py-3 sm:px-7">
