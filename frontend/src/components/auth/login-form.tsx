@@ -10,6 +10,7 @@ import { useForm } from "react-hook-form";
 import { Eye, EyeOff, LockKeyhole, Mail, LoaderCircle } from "lucide-react";
 import { authApi } from "@/services/auth-api";
 import { useAuthStore } from "@/stores/auth-store";
+import { useToast } from "@/providers/toast-provider";
 
 const loginSchema = z.object({
   email: z.email("Enter a valid email address."),
@@ -40,9 +41,8 @@ function getErrorMessage(error: unknown): string {
 
 export function LoginForm() {
   const router = useRouter();
+  const { toast } = useToast();
   const [showPassword, setShowPassword] = useState(false);
-  const [notice, setNotice] = useState("");
-  const [requestError, setRequestError] = useState("");
   const setSession = useAuthStore((state) => state.setSession);
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
@@ -50,18 +50,17 @@ export function LoginForm() {
   });
 
   async function onSubmit(values: LoginValues) {
-    setNotice("");
-    setRequestError("");
     try {
       const response = await authApi.login({
         email: values.email.trim(),
         password: values.password,
       });
       if (!response.accessToken || !response.refreshToken || !response.user) {
-        setRequestError("The server returned an incomplete login response. Please contact support.");
+        toast("error", "Login failed", "The server returned an incomplete login response.");
         return;
       }
       setSession(response);
+      toast("success", "Welcome back", "You have signed in successfully.");
       const requestedPath = new URLSearchParams(window.location.search).get("next");
       if (requestedPath?.startsWith("/") && !requestedPath.startsWith("//")) {
         router.replace(requestedPath);
@@ -72,7 +71,7 @@ export function LoginForm() {
       }
       router.refresh();
     } catch (error: unknown) {
-      setRequestError(getErrorMessage(error));
+      toast("error", "Login failed", getErrorMessage(error));
     }
   }
 
@@ -102,8 +101,6 @@ export function LoginForm() {
         {errors.password && <p className={errorClass}>{errors.password.message}</p>}
       </div>
 
-      {requestError && <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-semibold text-red-700 dark:text-red-300">{requestError}</p>}
-      {notice && <p role="status" className="rounded-xl border border-secondary/30 bg-secondary/10 px-4 py-3 text-sm font-semibold text-foreground">{notice}</p>}
       <button className={submitClass} type="submit" disabled={isSubmitting}>
         {isSubmitting ? <><LoaderCircle className="size-4 animate-spin" /> Signing in...</> : <>Sign in <span aria-hidden="true">→</span></>}
       </button>
