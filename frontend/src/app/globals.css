@@ -61,7 +61,7 @@
   --color-surface-topbar: rgba(10, 10, 15, 0.72);
   --color-surface-raised: rgba(255, 255, 255, 0.045);
   --color-surface-active: rgba(255, 255, 255, 0.09);
-  --color-glass-bg: rgba(255, 255, 255, 0.065);
+  --color-glass-bg: color-mix(in srgb, var(--color-surface-solid) var(--glass-transparency, 58%), transparent);
   --color-glass-bg-hover: rgba(255, 255, 255, 0.105);
   --color-glass-border: rgba(255, 255, 255, 0.105);
   --color-glass-highlight: rgba(255, 255, 255, 0.15);
@@ -169,7 +169,7 @@
   --color-surface-topbar: rgba(255, 255, 255, .82);
   --color-surface-raised: rgba(255, 255, 255, .72);
   --color-surface-active: rgba(20, 24, 40, .075);
-  --color-glass-bg: rgba(255, 255, 255, .68);
+  --color-glass-bg: color-mix(in srgb, var(--color-surface-solid) var(--glass-transparency, 58%), transparent);
   --color-glass-bg-hover: rgba(255, 255, 255, .88);
   --color-glass-border: rgba(20, 24, 40, .11);
   --color-glass-highlight: rgba(255, 255, 255, .9);
