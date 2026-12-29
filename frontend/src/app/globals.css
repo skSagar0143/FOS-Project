@@ -315,3 +315,16 @@
 /* Density and user-adjustable glass settings */
 [data-spacing="compact"] { --app-spacing: .75rem; }
 [data-spacing="comfortable"] { --app-spacing: 1rem; }
+
+
+/* User-selectable background presets. These sit underneath the active accent theme. */
+:root[data-background="peach-vanilla"] { --color-bg-primary: #f3e9e1; --gradient-page: radial-gradient(ellipse at 12% 0%, rgba(255,190,145,.22), transparent 40%), radial-gradient(ellipse at 88% 8%, rgba(232,170,190,.16), transparent 36%), var(--color-bg-primary); }
+:root[data-background="cream-sage"] { --color-bg-primary: #e9f0e7; --gradient-page: radial-gradient(ellipse at 12% 0%, rgba(143,190,145,.2), transparent 40%), radial-gradient(ellipse at 88% 8%, rgba(205,220,174,.16), transparent 36%), var(--color-bg-primary); }
+:root[data-background="blush-ivory"] { --color-bg-primary: #f2e8ed; --gradient-page: radial-gradient(ellipse at 12% 0%, rgba(230,160,190,.2), transparent 40%), radial-gradient(ellipse at 88% 8%, rgba(246,220,205,.18), transparent 36%), var(--color-bg-primary); }
+:root[data-background="lemon-peach"] { --color-bg-primary: #f3efdc; --gradient-page: radial-gradient(ellipse at 12% 0%, rgba(235,215,130,.2), transparent 40%), radial-gradient(ellipse at 88% 8%, rgba(246,180,140,.16), transparent 36%), var(--color-bg-primary); }
+:root[data-background="sky-lavender"] { --color-bg-primary: #e9edf7; --gradient-page: radial-gradient(ellipse at 12% 0%, rgba(145,180,235,.2), transparent 40%), radial-gradient(ellipse at 88% 8%, rgba(190,160,230,.16), transparent 36%), var(--color-bg-primary); }
+:root.dark[data-background="peach-vanilla"] { --color-bg-primary: #171311; --gradient-page: radial-gradient(ellipse at 12% 0%, rgba(190,110,70,.16), transparent 40%), radial-gradient(ellipse at 88% 8%, rgba(160,90,120,.12), transparent 36%), var(--color-bg-primary); }
+:root.dark[data-background="cream-sage"] { --color-bg-primary: #101813; --gradient-page: radial-gradient(ellipse at 12% 0%, rgba(70,145,90,.16), transparent 40%), radial-gradient(ellipse at 88% 8%, rgba(125,155,95,.12), transparent 36%), var(--color-bg-primary); }
+:root.dark[data-background="blush-ivory"] { --color-bg-primary: #1a1218; --gradient-page: radial-gradient(ellipse at 12% 0%, rgba(175,95,135,.16), transparent 40%), radial-gradient(ellipse at 88% 8%, rgba(185,135,105,.12), transparent 36%), var(--color-bg-primary); }
+:root.dark[data-background="lemon-peach"] { --color-bg-primary: #19170f; --gradient-page: radial-gradient(ellipse at 12% 0%, rgba(170,145,65,.15), transparent 40%), radial-gradient(ellipse at 88% 8%, rgba(180,110,70,.12), transparent 36%), var(--color-bg-primary); }
+:root.dark[data-background="sky-lavender"] { --color-bg-primary: #111522; --gradient-page: radial-gradient(ellipse at 12% 0%, rgba(90,125,195,.16), transparent 40%), radial-gradient(ellipse at 88% 8%, rgba(135,100,190,.12), transparent 36%), var(--color-bg-primary); }
