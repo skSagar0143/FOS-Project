@@ -3,10 +3,11 @@ import axios, {
   type AxiosResponse,
 } from "axios";
 import { env } from "@/config/env";
+import { useAuthStore } from "@/stores/auth-store";
 
 /**
  * Shared Axios client for all FoodOrderSystem backend requests.
- * Keep the backend base URL in NEXT_PUBLIC_API_BASE_URL.
+ * Access tokens remain in memory; the refresh token is scoped to the browser tab.
  */
 export const apiClient = axios.create({
   baseURL: env.apiBaseUrl,
@@ -15,6 +16,14 @@ export const apiClient = axios.create({
   headers: {
     Accept: "application/json",
   },
+});
+
+apiClient.interceptors.request.use((config) => {
+  const accessToken = useAuthStore.getState().accessToken;
+  if (accessToken) {
+    config.headers.Authorization = `Bearer ${accessToken}`;
+  }
+  return config;
 });
 
 function getResponseData<T>(response: AxiosResponse<T>): T {

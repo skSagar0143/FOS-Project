@@ -1,4 +1,5 @@
 import { getApi, postApi } from "@/services/api";
+import type { AuthResponse } from "@/stores/auth-store";
 
 export interface LoginRequest {
   email: string;
@@ -26,6 +27,14 @@ export interface ResetPasswordRequest {
   newPassword: string;
 }
 
+export interface AuthStatusResponse {
+  authenticated: boolean;
+  userId: number;
+  email: string;
+  role: string;
+  accountStatus: string;
+}
+
 /**
  * The configured base URL already ends in /api, so these paths must not
  * repeat the /api prefix.
@@ -41,8 +50,8 @@ export const AUTH_API_ENDPOINTS = {
 } as const;
 
 export const authApi = {
-  login<TResponse = unknown>(payload: LoginRequest): Promise<TResponse> {
-    return postApi<TResponse, LoginRequest>(
+  login(payload: LoginRequest): Promise<AuthResponse> {
+    return postApi<AuthResponse, LoginRequest>(
       AUTH_API_ENDPOINTS.login,
       payload,
     );
@@ -57,26 +66,24 @@ export const authApi = {
     );
   },
 
-  refresh<TResponse = unknown>(
-    payload: RefreshTokenRequest,
-  ): Promise<TResponse> {
-    return postApi<TResponse, RefreshTokenRequest>(
+  refresh(payload: RefreshTokenRequest): Promise<AuthResponse> {
+    return postApi<AuthResponse, RefreshTokenRequest>(
       AUTH_API_ENDPOINTS.refresh,
       payload,
     );
   },
 
-  logout<TResponse = unknown, TPayload = unknown>(
-    payload?: TPayload,
+  logout<TResponse = unknown>(
+    payload: RefreshTokenRequest,
   ): Promise<TResponse> {
-    return postApi<TResponse, TPayload>(
+    return postApi<TResponse, RefreshTokenRequest>(
       AUTH_API_ENDPOINTS.logout,
       payload,
     );
   },
 
-  getCurrentUser<TResponse = unknown>(): Promise<TResponse> {
-    return getApi<TResponse>(AUTH_API_ENDPOINTS.me);
+  getCurrentUser(): Promise<AuthStatusResponse> {
+    return getApi<AuthStatusResponse>(AUTH_API_ENDPOINTS.me);
   },
 
   forgotPassword<TResponse = unknown>(
