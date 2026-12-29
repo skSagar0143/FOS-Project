@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import axios from "axios";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -40,7 +40,6 @@ function getErrorMessage(error: unknown): string {
 
 export function LoginForm() {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const [showPassword, setShowPassword] = useState(false);
   const [notice, setNotice] = useState("");
   const [requestError, setRequestError] = useState("");
@@ -63,7 +62,7 @@ export function LoginForm() {
         return;
       }
       setSession(response);
-      const requestedPath = searchParams.get("next");
+      const requestedPath = new URLSearchParams(window.location.search).get("next");
       if (requestedPath?.startsWith("/") && !requestedPath.startsWith("//")) {
         router.replace(requestedPath);
       } else if (response.user.role === "SUPER_ADMIN") {
