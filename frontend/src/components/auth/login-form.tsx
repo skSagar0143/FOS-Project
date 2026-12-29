@@ -71,6 +71,8 @@ export function LoginForm() {
         router.replace(requestedPath);
       } else if (response.user.role === "SUPER_ADMIN") {
         router.replace("/admin");
+      } else if (["KITCHEN_OWNER", "KITCHEN_MANAGER", "KITCHEN_STAFF"].includes(response.user.role)) {
+        router.replace("/kitchen");
       } else {
         router.replace("/");
       }
