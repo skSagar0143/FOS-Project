@@ -2,7 +2,7 @@
 
 import { useCallback,useEffect,useState,type FormEvent } from "react";
 import axios from "axios";
-import { AlertTriangle,LoaderCircle,Pencil,Plus,RefreshCw,Search,Trash2,Warehouse } from "lucide-react";
+import { AlertTriangle,LoaderCircle,Pencil,Plus,RefreshCw,Trash2,Warehouse } from "lucide-react";
 import { GlassCard } from "@/components/common/glass-card";
 import { SectionHeading } from "@/components/common/section-heading";
 import { NumberInput,SearchInput,SelectInput,TextArea,TextInput } from "@/components/form";
