@@ -25,5 +25,7 @@ public interface KitchenOperationsService {
 
 	KitchenOperationalStatusResponse getOperationalStatus(Long kitchenId);
 
+	KitchenOperationalStatusResponse updateManualAvailability(Long kitchenId, Long userId, boolean isOpen);
+
 	KitchenClosureSummaryResponse getClosureSummary(Long kitchenId, Long userId);
 }
