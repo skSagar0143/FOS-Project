@@ -7,6 +7,7 @@ import { SectionHeading } from "@/components/common/section-heading";
 import { SearchInput } from "@/components/form";
 import { KitchenStaff } from "@/components/kitchen/kitchen-staff";
 import { KitchenOrders } from "@/components/kitchen/kitchen-orders";
+import { KitchenMenu } from "@/components/kitchen/kitchen-menu";
 
 const sections: Record<string, { title: string; description: string; tasks: string[] }> = {
   orders: { title: "Orders", description: "Review incoming orders and manage preparation and fulfilment.", tasks: ["View new and active orders", "Accept or reject eligible orders", "Update preparation and ready status"] },
@@ -29,6 +30,8 @@ export function KitchenSection({ section }: { section: string }) {
   const [search, setSearch] = useState("");
   if (section === "staff") return <KitchenStaff />;
   if (section === "orders") return <KitchenOrders />;
+  if (section === "menu") return <KitchenMenu initialTab="items" />;
+  if (section === "categories") return <KitchenMenu initialTab="categories" />;
   if (!config) return null;
   const tasks = config.tasks.filter((task) => task.toLowerCase().includes(search.toLowerCase()));
 
