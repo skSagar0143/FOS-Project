@@ -67,6 +67,9 @@ public class DeliveryServiceImpl implements DeliveryService {
 		if (order.getStatus() != OrderStatus.READY_FOR_PICKUP) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "Only ready orders can be assigned for delivery");
 		}
+		if (order.getPaymentMethod() == PaymentMethod.ONLINE && order.getPaymentStatus() != PaymentStatus.PAID) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "Online payment must be completed before assigning delivery");
+		}
 
 		User deliveryPerson = getUserOrThrow(request.getDeliveryPersonId());
 
@@ -246,6 +249,9 @@ public class DeliveryServiceImpl implements DeliveryService {
 		}
 		if (order.getStatus() != OrderStatus.READY_FOR_PICKUP) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "Order is not ready for pickup");
+		}
+		if (order.getPaymentMethod() == PaymentMethod.ONLINE && order.getPaymentStatus() != PaymentStatus.PAID) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "Online payment must be completed before pickup");
 		}
 
 		assignment.setPickedUpAt(LocalDateTime.now());
