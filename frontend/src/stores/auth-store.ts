@@ -9,6 +9,7 @@ export interface AuthUser {
   status?: string;
   emailVerified?: boolean;
   phoneVerified?: boolean;
+  deliveryAvailable?: boolean;
 }
 
 export interface AuthResponse {
