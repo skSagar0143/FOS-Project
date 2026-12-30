@@ -11,10 +11,9 @@ public class TenantIdentifierResolver implements CurrentTenantIdentifierResolver
     @Override
     public String resolveCurrentTenantIdentifier() {
         String tenantId = TenantContext.getTenantId();
-        if (tenantId == null || tenantId.isBlank()) {
-            throw new IllegalStateException("Tenant context is missing for this database operation");
-        }
-        return tenantId;
+        // Repository metadata initialization may ask Hibernate for a session before a request exists.
+        // A reserved tenant prevents those operations from ever seeing a real restaurant's rows.
+        return tenantId == null || tenantId.isBlank() ? "__no_tenant__" : tenantId;
     }
 
     @Override
