@@ -30,6 +30,7 @@ public class OtpServiceImpl implements OtpService {
 	private final OtpRecordRepository otpRepository;
 	private final UserRepository userRepository;
 	private final EmailService emailService;
+	private final SmsService smsService;
 	private final PasswordEncoder passwordEncoder;
 
 	private final SecureRandom secureRandom = new SecureRandom();
@@ -79,9 +80,16 @@ public class OtpServiceImpl implements OtpService {
 		String body = "Your OTP is: " + otp + "\n\nThis OTP expires in 5 minutes."
 				+ "\nDo not share this OTP with anyone.";
 
-		emailService.sendEmail(user.getEmail(), subject, body);
-
-		log.info("OTP generated and email delivery requested for user ID: {}", userId);
+		if (user.getEmail() != null && !user.getEmail().isBlank()) {
+			emailService.sendEmail(user.getEmail(), subject, body);
+			log.info("OTP email delivery requested for user ID: {}", userId);
+		} else if (purpose == OtpPurpose.PASSWORD_RESET && user.getPhone() != null && !user.getPhone().isBlank()) {
+			smsService.sendSms(user.getPhone(), "Your FoodOrderSystem password reset OTP is " + otp
+					+ ". It expires in 5 minutes. Do not share it.");
+			log.info("Password reset SMS delivery requested for user ID: {}", userId);
+		} else {
+			throw new IllegalStateException("No supported contact method is available for OTP delivery");
+		}
 	}
 
 	@Override
