@@ -11,6 +11,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { StatusBar } from "expo-status-bar";
 import { postApi, getApiErrorMessage } from "@/services/api";
 import { useAuthStore } from "@/stores/auth-store";
 import type { AuthResponse, LoginPayload } from "@/types/auth";
