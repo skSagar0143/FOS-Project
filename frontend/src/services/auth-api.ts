@@ -31,7 +31,7 @@ export interface ResetPasswordRequest {
 export interface AuthStatusResponse {
   authenticated: boolean;
   userId: number;
-  email: string;
+  email?: string | null;
   role: string;
   accountStatus: string;
 }
