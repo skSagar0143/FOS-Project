@@ -541,6 +541,9 @@ public class OrderServiceImpl implements OrderService {
 				.kitchenPhone(order.getKitchen().getPhone()).deliveryAddress(deliveryAddress)
 				.deliveryPersonName(deliveryPersonName).deliveryPersonPhone(deliveryPersonPhone).assignedAt(assignedAt)
 				.pickedUpAt(pickedUpAt).deliveryCompletedAt(deliveryCompletedAt).deliveryNote(deliveryNote)
+				.currentDriverLatitude(assignment != null ? assignment.getCurrentLatitude() : null)
+				.currentDriverLongitude(assignment != null ? assignment.getCurrentLongitude() : null)
+				.locationUpdatedAt(assignment != null ? assignment.getLocationUpdatedAt() : null)
 				.active(active).build();
 	}
 
