@@ -8,6 +8,7 @@ import { useAuthStore } from "@/stores/auth-store";
 interface Kitchen { id: number; kitchenName: string; isOpen?: boolean; adminEnabled?: boolean; }
 const sections = [
   ["Orders", "/kitchen/orders", ["KITCHEN_OWNER", "KITCHEN_MANAGER", "KITCHEN_STAFF"]],
+  ["Kitchen profile & delivery settings", "/kitchen/profile", ["KITCHEN_OWNER"]],
   ["Menu & food items", "/kitchen/menu", ["KITCHEN_OWNER"]],
   ["Coupons & offers", "/kitchen/coupons", ["KITCHEN_OWNER"]],
   ["Inventory", "/kitchen/inventory", ["KITCHEN_OWNER", "KITCHEN_MANAGER", "KITCHEN_STAFF"]],
