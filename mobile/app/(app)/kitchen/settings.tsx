@@ -3,17 +3,21 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { getApi, getApiErrorMessage, putApi } from "@/services/api";
+import { deleteApi, getApi, getApiErrorMessage, postApi, putApi } from "@/services/api";
 
 interface Kitchen { id: number; }
 interface Hours { id?: number; dayOfWeek: string; opensAt?: string; closesAt?: string; closed: boolean; }
 interface HoursPayload { operatingHours: Hours[]; }
+interface Closure { id: number; startsAt: string; endsAt: string; reason?: string; }
 const days = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];
 
 export default function KitchenSettingsScreen() {
   const client = useQueryClient();
   const [hours, setHours] = useState<Hours[]>([]);
   const [message, setMessage] = useState("");
+  const [closureStart, setClosureStart] = useState(new Date(Date.now() + 86400000).toISOString().slice(0, 19));
+  const [closureEnd, setClosureEnd] = useState(new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 19));
+  const [closureReason, setClosureReason] = useState("");
   const kitchens = useQuery({ queryKey: ["mobile", "accessible-kitchens"], queryFn: () => getApi<Kitchen[]>("/kitchen/accessible") });
   const kitchenId = kitchens.data?.[0]?.id;
   const hoursQuery = useQuery({
@@ -24,6 +28,17 @@ export default function KitchenSettingsScreen() {
       return data;
     },
     enabled: Boolean(kitchenId),
+  });
+  const closures = useQuery({ queryKey: ["mobile", "kitchen-closures", kitchenId], queryFn: () => getApi<Closure[]>(`/kitchen/${kitchenId}/operations/closures`), enabled: Boolean(kitchenId) });
+  const createClosure = useMutation({
+    mutationFn: () => postApi<Closure, { startsAt: string; endsAt: string; reason: string }>(`/kitchen/${kitchenId}/operations/closures`, { startsAt: closureStart, endsAt: closureEnd, reason: closureReason.trim() }),
+    onSuccess: async () => { setMessage("Temporary closure scheduled."); setClosureReason(""); await client.invalidateQueries({ queryKey: ["mobile", "kitchen-closures", kitchenId] }); },
+    onError: (error) => setMessage(getApiErrorMessage(error)),
+  });
+  const cancelClosure = useMutation({
+    mutationFn: (id: number) => deleteApi<void>(`/kitchen/${kitchenId}/operations/closures/${id}`),
+    onSuccess: async () => client.invalidateQueries({ queryKey: ["mobile", "kitchen-closures", kitchenId] }),
+    onError: (error) => setMessage(getApiErrorMessage(error)),
   });
   const save = useMutation({
     mutationFn: () => putApi<Hours[], HoursPayload>(`/kitchen/${kitchenId}/operations/hours`, { operatingHours: hours }),
@@ -45,6 +60,17 @@ export default function KitchenSettingsScreen() {
           {!day.closed ? <View style={styles.times}><TimeField label="Opens" value={day.opensAt || ""} onChangeText={(opensAt) => update(index, { opensAt })} /><TimeField label="Closes" value={day.closesAt || ""} onChangeText={(closesAt) => update(index, { closesAt })} /></View> : null}
         </View>)}
         <Pressable disabled={save.isPending || hours.length !== 7} onPress={() => save.mutate()} style={styles.primary}>{save.isPending ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryText}>Save operating hours</Text>}</Pressable>
+        <View style={styles.card}>
+          <Text style={styles.day}>Temporary closures</Text>
+          <Text style={styles.muted}>Schedule holidays, maintenance or other planned closures.</Text>
+          <TimeField label="Starts at (YYYY-MM-DDTHH:mm:ss)" value={closureStart} onChangeText={setClosureStart} />
+          <TimeField label="Ends at (YYYY-MM-DDTHH:mm:ss)" value={closureEnd} onChangeText={setClosureEnd} />
+          <Text style={styles.label}>Reason</Text>
+          <TextInput value={closureReason} onChangeText={setClosureReason} placeholder="Holiday / maintenance" placeholderTextColor="#94A3B8" style={styles.input} />
+          <Pressable disabled={createClosure.isPending} onPress={() => createClosure.mutate()} style={styles.primary}>{createClosure.isPending ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryText}>Schedule closure</Text>}</Pressable>
+          {closures.isLoading ? <ActivityIndicator color="#EA580C" /> : null}
+          {closures.data?.map((closure) => <View key={closure.id} style={styles.closureRow}><View style={{ flex: 1 }}><Text style={styles.day}>{new Date(closure.startsAt).toLocaleString("en-IN")}</Text><Text style={styles.muted}>Until {new Date(closure.endsAt).toLocaleString("en-IN")} · {closure.reason || "No reason"}</Text></View><Pressable onPress={() => cancelClosure.mutate(closure.id)}><Text style={styles.cancel}>Cancel</Text></Pressable></View>)}
+        </View>
         {!!message && <Text style={styles.message}>{message}</Text>}
       </ScrollView>
     </SafeAreaView>
@@ -67,6 +93,10 @@ const styles = StyleSheet.create({
   switchRow: { flexDirection: "row", alignItems: "center", gap: 7 },
   closed: { color: "#64748B", fontSize: 10 },
   times: { flexDirection: "row", gap: 10, marginTop: 10 },
+  card: { backgroundColor: "#FFFFFF", borderRadius: 14, padding: 14, borderWidth: 1, borderColor: "#E2E8F0", marginTop: 8 },
+  label: { color: "#334155", fontSize: 10, fontWeight: "800", marginTop: 10, marginBottom: 5 },
+  closureRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderColor: "#E2E8F0" },
+  cancel: { color: "#B91C1C", fontSize: 10, fontWeight: "900" },
   label: { color: "#64748B", fontSize: 10, fontWeight: "800", marginBottom: 5 },
   input: { height: 40, borderWidth: 1, borderColor: "#E2E8F0", borderRadius: 9, paddingHorizontal: 10, color: "#0F172A", backgroundColor: "#F8FAFC" },
   primary: { backgroundColor: "#EA580C", borderRadius: 12, height: 48, alignItems: "center", justifyContent: "center", marginTop: 10 },
