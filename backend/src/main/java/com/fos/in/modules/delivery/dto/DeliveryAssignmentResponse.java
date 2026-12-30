@@ -1,5 +1,6 @@
 package com.fos.in.modules.delivery.dto;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 import lombok.Builder;
@@ -26,6 +27,12 @@ public class DeliveryAssignmentResponse {
 	private String deliveryAddress;
 
 	private String orderStatus;
+
+	private String paymentMethod;
+
+	private String paymentStatus;
+
+	private BigDecimal totalAmount;
 
 	private String assignmentStatus;
 
