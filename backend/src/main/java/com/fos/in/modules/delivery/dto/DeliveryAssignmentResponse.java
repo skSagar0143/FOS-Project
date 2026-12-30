@@ -27,7 +27,15 @@ public class DeliveryAssignmentResponse {
 
 	private String orderStatus;
 
+	private String assignmentStatus;
+
+	private String rejectionReason;
+
 	private LocalDateTime assignedAt;
+
+	private LocalDateTime acceptedAt;
+
+	private LocalDateTime rejectedAt;
 
 	private LocalDateTime pickedUpAt;
 
