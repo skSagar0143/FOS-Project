@@ -1,6 +1,5 @@
 package com.fos.in.modules.messaging.dto;
 
-import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -11,9 +10,9 @@ import lombok.Setter;
 @Setter
 public class ResetPasswordRequest {
 
-	@NotBlank
-	@Email
-	private String email;
+	@NotBlank(message = "Email or mobile number is required")
+	@Size(max = 150, message = "Identifier cannot exceed 150 characters")
+	private String identifier;
 
 	@NotBlank
 	@Pattern(regexp = "^[0-9]{6}$", message = "OTP must contain 6 digits")
