@@ -122,7 +122,7 @@ export const SelectInput = forwardRef<HTMLSelectElement, SelectInputProps>(funct
   );
 });
 
-export type MultiSelectInputProps = Omit<SelectHTMLAttributes<HTMLSelectElement>, "size" | "multiple"> &
+export type MultiSelectInputProps = Omit<SelectHTMLAttributes<HTMLSelectElement>, "size" | "multiple" | "onChange"> &
   FieldBaseProps & { options: SelectOption[]; selectedValues: string[]; onValuesChange: (values: string[]) => void };
 
 export const MultiSelectInput = forwardRef<HTMLSelectElement, MultiSelectInputProps>(function MultiSelectInput(
@@ -146,6 +146,19 @@ export const MultiSelectInput = forwardRef<HTMLSelectElement, MultiSelectInputPr
           <option key={option.value} value={option.value} disabled={option.disabled}>{option.label}</option>
         ))}
       </select>
+    </FieldFrame>
+  );
+});
+
+export type RangeInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "size"> & FieldBaseProps;
+
+export const RangeInput = forwardRef<HTMLInputElement, RangeInputProps>(function RangeInput(
+  { label, hint, error, required, className, id, ...props },
+  ref,
+) {
+  return (
+    <FieldFrame label={label} hint={hint} error={error} required={required} id={id}>
+      <input ref={ref} id={id} type="range" required={required} aria-invalid={Boolean(error)} className={cn("w-full cursor-pointer accent-primary disabled:cursor-not-allowed disabled:opacity-50", className)} {...props} />
     </FieldFrame>
   );
 });
