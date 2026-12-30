@@ -6,8 +6,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { getApi, getApiErrorMessage, patchApi } from "@/services/api";
 interface Ticket { id: number; ticketNumber: string; subject: string; category: string; description: string; status: string; priority: string; customerName: string; customerEmail?: string; customerPhone?: string; adminResponse?: string; createdAt: string; }
 interface Page<T> { content: T[]; totalElements: number; }
-const statuses = ["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"];
-const priorities = ["LOW", "MEDIUM", "HIGH", "URGENT"];
+const statuses = ["OPEN", "IN_PROGRESS", "WAITING_FOR_CUSTOMER", "RESOLVED", "CLOSED"];
+const priorities = ["LOW", "NORMAL", "HIGH", "URGENT"];
 export default function AdminSupportScreen() {
   const client = useQueryClient();
   const [search, setSearch] = useState("");
