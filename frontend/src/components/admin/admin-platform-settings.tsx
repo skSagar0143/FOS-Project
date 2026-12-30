@@ -45,7 +45,12 @@ export function AdminPlatformSettings() {
   async function save(){
     setSaving(true);setError("");
     try{
-      const updated=await putApi<Settings,Settings>("/admin/platform-settings",settings);
+      const updated=await putApi<Settings,Pick<Settings,"customerRegistrationEnabled"|"supportTicketsEnabled"|"supportContactEmail"|"supportResponseSlaHours">>("/admin/platform-settings",{
+        customerRegistrationEnabled:settings.customerRegistrationEnabled,
+        supportTicketsEnabled:settings.supportTicketsEnabled,
+        supportContactEmail:settings.supportContactEmail,
+        supportResponseSlaHours:settings.supportResponseSlaHours,
+      });
       setSettings({...defaults,...updated,supportContactEmail:updated.supportContactEmail??""});
       toast("success","Platform settings saved","Registration and support intake controls have been updated.");
     }catch(requestError){
