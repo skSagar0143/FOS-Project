@@ -45,6 +45,11 @@ public class OrderTrackingResponse {
 	private BigDecimal currentDriverLongitude;
 	private LocalDateTime locationUpdatedAt;
 
+	private BigDecimal kitchenLatitude;
+	private BigDecimal kitchenLongitude;
+	private BigDecimal deliveryLatitude;
+	private BigDecimal deliveryLongitude;
+
 	// Whether customer should continue refreshing tracking
 	private boolean active;
 }
