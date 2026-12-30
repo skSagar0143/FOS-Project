@@ -5,6 +5,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.fos.in.modules.admin.service.PlatformSettingsService;
 import com.fos.in.modules.customer.dto.CustomerRegistrationRequest;
 import com.fos.in.modules.customer.dto.CustomerResponse;
 import com.fos.in.modules.customer.mapper.CustomerMapper;
@@ -24,10 +25,15 @@ public class CustomerServiceImpl implements CustomerService {
 
 	private final UserRepository userRepository;
 	private final PasswordEncoder passwordEncoder;
+	private final PlatformSettingsService platformSettingsService;
 	private final CustomerMapper customerMapper;
 
 	@Override
 	public CustomerResponse registerCustomer(CustomerRegistrationRequest request) {
+
+		if (!platformSettingsService.isCustomerRegistrationEnabled()) {
+			throw new IllegalStateException("Customer registration is temporarily disabled");
+		}
 
 		String email = request.getEmail().trim().toLowerCase();
 		String phone = request.getPhone().trim();
