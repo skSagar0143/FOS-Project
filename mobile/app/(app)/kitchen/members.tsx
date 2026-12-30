@@ -52,7 +52,7 @@ export default function KitchenMembersScreen() {
         <Text style={styles.section}>Current members</Text>
         {members.isLoading ? <ActivityIndicator color="#EA580C" /> : null}
         {(members.error || kitchens.error) ? <Text style={styles.error}>{getApiErrorMessage(members.error || kitchens.error)}</Text> : null}
-        {members.data?.map((member) => <View key={member.id} style={styles.card}><View style={{ flex: 1 }}><Text style={styles.name}>{member.fullName}</Text><Text style={styles.muted}>{member.role.replaceAll("_", " ")} · {member.status}</Text><Text style={styles.muted}>{member.email || member.phone}</Text></View><Pressable onPress={() => toggle.mutate({ member, status: member.status === "ACTIVE" ? "DISABLED" : "ACTIVE" })} style={styles.secondary}><Text style={styles.secondaryText}>{member.status === "ACTIVE" ? "Disable" : "Enable"}</Text></Pressable></View>)}
+        {members.data?.map((member) => <View key={member.id} style={styles.card}><View style={{ flex: 1 }}><Text style={styles.name}>{member.fullName}</Text><Text style={styles.muted}>{member.role.replaceAll("_", " ")} · {member.status}</Text><Text style={styles.muted}>{member.email || member.phone}</Text></View><Pressable onPress={() => toggle.mutate({ member, status: member.status === "ACTIVE" ? "INACTIVE" : "ACTIVE" })} style={styles.secondary}><Text style={styles.secondaryText}>{member.status === "ACTIVE" ? "Disable" : "Enable"}</Text></Pressable></View>)}
       </ScrollView>
     </SafeAreaView>
   );
