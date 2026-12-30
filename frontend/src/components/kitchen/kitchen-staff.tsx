@@ -156,7 +156,7 @@ export function KitchenStaff() {
     setLoadingKitchens(true);
     setPageError("");
     try {
-      const result = await getApi<Kitchen[]>("/api/kitchen/my");
+      const result = await getApi<Kitchen[]>("/kitchen/my");
       const owned = result || [];
       setKitchens(owned);
       setKitchenId((current) => owned.some((item) => String(item.id) === current)
@@ -174,7 +174,7 @@ export function KitchenStaff() {
     setLoadingMembers(true);
     setPageError("");
     try {
-      const result = await getApi<Member[]>("/api/kitchen/" + kitchenId + "/members");
+      const result = await getApi<Member[]>("/kitchen/" + kitchenId + "/members");
       setMembers(result || []);
     } catch (error) {
       setMembers([]);
@@ -207,7 +207,7 @@ export function KitchenStaff() {
     if (!kitchenId) return;
     setBusy(true);
     try {
-      await postApi<Member, CreatePayload>("/api/kitchen/" + kitchenId + "/members", payload);
+      await postApi<Member, CreatePayload>("/kitchen/" + kitchenId + "/members", payload);
       toast("success", "Staff member added", "The kitchen member has been created.");
       setShowAdd(false);
       await loadMembers();
@@ -220,7 +220,7 @@ export function KitchenStaff() {
     if (!kitchenId || !editing) return;
     setBusy(true);
     try {
-      await patchApi<Member, UpdatePayload>("/api/kitchen/" + kitchenId + "/members/" + editing.id, payload);
+      await patchApi<Member, UpdatePayload>("/kitchen/" + kitchenId + "/members/" + editing.id, payload);
       toast("success", "Staff details updated");
       setEditing(null);
       await loadMembers();
