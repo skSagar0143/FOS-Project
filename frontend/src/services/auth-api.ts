@@ -18,11 +18,11 @@ export interface RefreshTokenRequest {
 }
 
 export interface ForgotPasswordRequest {
-  email: string;
+  identifier: string;
 }
 
 export interface ResetPasswordRequest {
-  email: string;
+  identifier: string;
   otp: string;
   newPassword: string;
   confirmPassword: string;
