@@ -7,7 +7,7 @@ import { deleteApi, getApi, getApiErrorMessage, postApi, putApi } from "@/servic
 interface OrderItem { foodItemId: number; foodName: string; }
 interface Order { id: number; orderNumber: string; status: string; items: OrderItem[]; }
 interface Page<T> { content: T[]; }
-interface Review { id: number; orderId: number; kitchenName?: string; foodItemName?: string; reviewType?: "KITCHEN" | "FOOD_ITEM"; rating: number; comment?: string; createdAt: string; }
+interface Review { id: number; orderId: number; kitchenName?: string; foodItemId?: number | null; foodItemName?: string; rating: number; comment?: string; createdAt: string; }
 type ReviewType = "KITCHEN" | "FOOD_ITEM";
 export default function ReviewsScreen() {
   const client = useQueryClient();
@@ -28,19 +28,19 @@ export default function ReviewsScreen() {
     onError: (error) => setMessage(getApiErrorMessage(error)),
   });
   const update = useMutation({
-    mutationFn: () => putApi<Review, { rating: number; comment: string }>(`/reviews/${editingReview?.reviewType === "FOOD_ITEM" ? "food-item" : "kitchen"}/${editingReview?.id}`, { rating, comment: comment.trim() }),
+    mutationFn: () => putApi<Review, { rating: number; comment: string }>(`/reviews/${editingReview?.foodItemId != null ? "food-item" : "kitchen"}/${editingReview?.id}`, { rating, comment: comment.trim() }),
     onSuccess: async () => { setEditingReview(null); setMessage("Review updated."); await client.invalidateQueries({ queryKey: ["mobile", "my-reviews"] }); },
     onError: (error) => setMessage(getApiErrorMessage(error)),
   });
   const remove = useMutation({
-    mutationFn: (review: Review) => deleteApi<void>(`/reviews/${review.reviewType === "FOOD_ITEM" ? "food-item" : "kitchen"}/${review.id}`),
+    mutationFn: (review: Review) => deleteApi<void>(`/reviews/${review.foodItemId != null ? "food-item" : "kitchen"}/${review.id}`),
     onSuccess: async () => { setMessage("Review deleted."); await client.invalidateQueries({ queryKey: ["mobile", "my-reviews"] }); },
     onError: (error) => setMessage(getApiErrorMessage(error)),
   });
   const eligible = (orders.data?.content || []).filter((order) => order.status === "DELIVERED");
   const selectedOrder = eligible.find((order) => order.id === orderId);
   function startEdit(review: Review) {
-    setEditingReview(review); setReviewType(review.reviewType || "KITCHEN"); setRating(review.rating); setComment(review.comment || ""); setOrderId(review.orderId); setMessage("");
+    setEditingReview(review); setReviewType(review.foodItemId != null ? "FOOD_ITEM" : "KITCHEN"); setRating(review.rating); setComment(review.comment || ""); setOrderId(review.orderId); setMessage("");
   }
   function cancelEdit() { setEditingReview(null); setOrderId(null); setFoodItemId(null); setComment(""); setRating(5); }
   return (
@@ -64,7 +64,7 @@ export default function ReviewsScreen() {
         <Text style={styles.section}>Your reviews</Text>
         {reviews.isLoading ? <ActivityIndicator color="#EA580C" /> : null}
         {reviews.error ? <Text style={styles.error}>{getApiErrorMessage(reviews.error)}</Text> : null}
-        {reviews.data?.content.map((review) => <View key={review.id} style={styles.card}><Text style={styles.name}>{review.foodItemName || review.kitchenName || "TS Kitchen"} · {"★".repeat(review.rating)}</Text><Text style={styles.meta}>{review.reviewType === "FOOD_ITEM" ? "Food item" : "Kitchen"} · Order #{review.orderId} · {new Date(review.createdAt).toLocaleDateString("en-IN")}</Text><Text style={styles.meta}>{review.comment}</Text><View style={styles.actions}><Pressable onPress={() => startEdit(review)}><Text style={styles.action}>Edit</Text></Pressable><Pressable onPress={() => remove.mutate(review)}><Text style={styles.delete}>Delete</Text></Pressable></View></View>)}
+        {reviews.data?.content.map((review) => <View key={review.id} style={styles.card}><Text style={styles.name}>{review.foodItemName || review.kitchenName || "TS Kitchen"} · {"★".repeat(review.rating)}</Text><Text style={styles.meta}>{review.foodItemId != null ? "Food item" : "Kitchen"} · Order #{review.orderId} · {new Date(review.createdAt).toLocaleDateString("en-IN")}</Text><Text style={styles.meta}>{review.comment}</Text><View style={styles.actions}><Pressable onPress={() => startEdit(review)}><Text style={styles.action}>Edit</Text></Pressable><Pressable onPress={() => remove.mutate(review)}><Text style={styles.delete}>Delete</Text></Pressable></View></View>)}
       </ScrollView>
     </SafeAreaView>
   );
