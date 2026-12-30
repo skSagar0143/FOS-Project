@@ -5,6 +5,7 @@ import { Download, Filter, Search, SlidersHorizontal, ArrowUpRight, ChevronDown,
 import { GlassCard } from "@/components/common/glass-card";
 import { SectionHeading } from "@/components/common/section-heading";
 import { sectionConfigs, type AdminRecord, type AdminSection } from "@/components/admin/admin-data";
+import { AdminKitchenManagement } from "@/components/admin/admin-kitchen-management";
 import { SearchInput, SelectInput } from "@/components/form";
 
 function StatusBadge({ status }: { status: string }) {
@@ -47,6 +48,8 @@ export function AdminWorkspace({ section }: { section: string }) {
         : filter === config.filters[0] || record.status.toLowerCase() === filter.toLowerCase();
     return matchesSearch && matchesFilter;
   }), [config, filter, search]);
+
+  if (section === "kitchens") return <AdminKitchenManagement />;
 
   return (
     <div className="space-y-7">
