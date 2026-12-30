@@ -287,8 +287,8 @@ public class PaymentServiceImpl implements PaymentService {
 						+ " for order " + order.getOrderNumber() + " was successful.",
 				NotificationType.PAYMENT_SUCCESS, "ORDER", order.getId());
 
-		if (order.getStatus() == OrderStatus.CANCELLED) {
-			RefundResponse refund = refundCancelledOrder(savedPayment, order);
+		if ((order.getStatus() == OrderStatus.CANCELLED || order.getStatus() == OrderStatus.REJECTED)) {
+			RefundResponse refund = refundInactiveOrder(savedPayment, order);
 			return PaymentVerificationResponse.builder().paymentId(savedPayment.getId()).orderId(order.getId())
 					.orderNumber(order.getOrderNumber()).paymentStatus(order.getPaymentStatus())
 					.razorpayPaymentId(savedPayment.getProviderPaymentId()).paidAt(savedPayment.getPaidAt())
@@ -306,11 +306,11 @@ public class PaymentServiceImpl implements PaymentService {
 
 	private RefundResponse refundCancelledOrder(Payment payment, CustomerOrder order) {
 		RefundRequest request = new RefundRequest();
-		request.setReason("Automatic refund because order " + order.getOrderNumber() + " was cancelled");
+		request.setReason("Automatic refund because order " + order.getOrderNumber() + " was cancelled or rejected");
 		RefundResponse refund = refundService.createRefund(payment.getId(), request,
 				"auto-refund-cancelled-order-" + order.getId() + "-payment-" + payment.getId());
 		notificationService.createNotification(order.getCustomer().getId(), "Refund requested",
-				"Your payment for cancelled order " + order.getOrderNumber() + " was captured. A refund of ₹"
+				"Your payment for cancelled or rejected order " + order.getOrderNumber() + " was captured. A refund of ₹"
 						+ refund.getAmount() + " has been submitted with status " + refund.getRefundStatus() + ".",
 				NotificationType.ORDER_CANCELLED, "ORDER", order.getId());
 		return refund;
