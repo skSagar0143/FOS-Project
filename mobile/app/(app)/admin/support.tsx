@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { getApi, getApiErrorMessage, patchApi } from "@/services/api";
-interface Ticket { id: number; ticketNumber: string; subject: string; category: string; description: string; status: string; priority: string; customerName: string; customerEmail?: string; customerPhone?: string; adminResponse?: string; createdAt: string; }
+interface Ticket { id: number; ticketNumber: string; subject: string; category: string; description: string; status: string; priority: string; requesterName: string; requesterEmail?: string; adminResponse?: string; createdAt: string; }
 interface Page<T> { content: T[]; totalElements: number; }
 const statuses = ["OPEN", "IN_PROGRESS", "WAITING_FOR_CUSTOMER", "RESOLVED", "CLOSED"];
 const priorities = ["LOW", "NORMAL", "HIGH", "URGENT"];
@@ -30,7 +30,7 @@ export default function AdminSupportScreen() {
           const nextPriority = priorities[(priorities.indexOf(ticket.priority) + 1) % priorities.length];
           return <View key={ticket.id} style={styles.card}>
             <View style={styles.row}><Text style={styles.name}>{ticket.ticketNumber}</Text><Text style={styles.status}>{ticket.status}</Text></View>
-            <Text style={styles.subject}>{ticket.subject}</Text><Text style={styles.meta}>{ticket.customerName} · {ticket.customerEmail || ticket.customerPhone}</Text><Text style={styles.body}>{ticket.description}</Text>
+            <Text style={styles.subject}>{ticket.subject}</Text><Text style={styles.meta}>{ticket.requesterName} · {ticket.requesterEmail || "No email"}</Text><Text style={styles.body}>{ticket.description}</Text>
             <View style={styles.row}><Text style={styles.meta}>{ticket.category} · Priority {ticket.priority}</Text><Text style={styles.meta}>{new Date(ticket.createdAt).toLocaleDateString("en-IN")}</Text></View>
             <Text style={styles.label}>Admin response</Text><TextInput value={responseDrafts[ticket.id] ?? ticket.adminResponse ?? ""} onChangeText={(v) => setResponseDrafts((current) => ({ ...current, [ticket.id]: v }))} multiline style={styles.textarea} placeholder="Write a response" placeholderTextColor="#94A3B8" />
             <View style={styles.actions}><Pressable disabled={update.isPending} onPress={() => update.mutate({ ticket, status: nextStatus, priority: ticket.priority })} style={styles.action}><Text style={styles.actionText}>Next: {nextStatus}</Text></Pressable><Pressable disabled={update.isPending} onPress={() => update.mutate({ ticket, status: ticket.status, priority: nextPriority })} style={styles.action}><Text style={styles.actionText}>Priority: {nextPriority}</Text></Pressable></View>
