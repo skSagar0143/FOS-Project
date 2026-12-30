@@ -28,7 +28,8 @@ const navigation = [
 ];
 
 const utilityNavigation = [
-  { label: "Audit logs", href: "/admin/settings", icon: Settings },
+  { label: "Platform settings", href: "/admin/platform-settings", icon: Settings },
+  { label: "Audit logs", href: "/admin/settings", icon: Activity },
 ];
 
 export function AdminShell({ children }: { children: ReactNode }) {
@@ -171,7 +172,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
             <span className="hidden rounded-full border border-[#dce8d9] bg-[#eef5eb] px-3 py-1.5 text-[11px] font-bold text-[#47714c] sm:inline-flex dark:border-[#426849] dark:bg-[#243c29] dark:text-[#c1e0c4]"><span className="mr-2 mt-1 size-1.5 rounded-full bg-[#54845b]" />Platform status: healthy</span>
             <button className="relative rounded-xl border border-[#eaded4] bg-white/70 p-2.5 text-[#6c5d54] hover:bg-white dark:border-white/10 dark:bg-white/5 dark:text-white" aria-label="Notifications"><Bell size={18} /><span className="absolute right-2 top-2 size-1.5 rounded-full bg-[#f05a43]" /></button>
-            <Link href="/admin/settings" aria-label="Audit logs" title="Audit logs" className="rounded-xl border border-[#eaded4] bg-white/70 p-2.5 text-[#6c5d54] hover:bg-white dark:border-white/10 dark:bg-white/5 dark:text-white"><Settings size={18}/></Link>
+            <Link href="/admin/platform-settings" aria-label="Platform settings" title="Platform settings" className="rounded-xl border border-[#eaded4] bg-white/70 p-2.5 text-[#6c5d54] hover:bg-white dark:border-white/10 dark:bg-white/5 dark:text-white"><Settings size={18}/></Link>
             <div className="relative">
               <button onClick={() => setProfileOpen(!profileOpen)} aria-label="User account menu" aria-expanded={profileOpen} className={cn("flex items-center gap-2 rounded-xl border p-1.5 pr-2.5 transition",profileOpen ? "border-[#f05a43] bg-[#fce4dc] dark:bg-[#542d25]" : "border-[#eaded4] bg-white/70 hover:bg-white dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10")}>
                 <span className="flex size-8 items-center justify-center rounded-lg bg-[#e4eee2] text-xs font-extrabold text-[#416d47] dark:bg-[#2d4932] dark:text-[#b7dfbd]">{initials}</span><ChevronDown size={14} className="text-[#88776d]"/>
