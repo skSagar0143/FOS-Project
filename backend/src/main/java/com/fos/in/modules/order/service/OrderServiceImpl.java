@@ -566,13 +566,13 @@ public class OrderServiceImpl implements OrderService {
 					"Minimum order amount for this coupon is " + coupon.getMinimumOrderAmount());
 		}
 
-		long totalUsage = couponUsageRepository.countByCouponId(coupon.getId());
+		long totalUsage = couponUsageRepository.countByCouponIdAndReleasedFalse(coupon.getId());
 
 		if (coupon.getUsageLimit() != null && totalUsage >= coupon.getUsageLimit()) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Coupon usage limit reached");
 		}
 
-		long customerUsage = couponUsageRepository.countByCouponIdAndCustomerId(coupon.getId(), customerId);
+		long customerUsage = couponUsageRepository.countByCouponIdAndCustomerIdAndReleasedFalse(coupon.getId(), customerId);
 
 		if (coupon.getUsagePerCustomer() != null && customerUsage >= coupon.getUsagePerCustomer()) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "You have already used this coupon");
