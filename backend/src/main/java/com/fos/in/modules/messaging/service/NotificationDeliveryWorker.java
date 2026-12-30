@@ -92,7 +92,7 @@ public class NotificationDeliveryWorker {
 				PushNotificationService pushService = pushNotificationServiceProvider.getIfAvailable();
 
 				if (pushService == null) {
-					throw new IllegalStateException("Firebase push service is not enabled");
+					throw new IllegalStateException("Push notification service is not available");
 				}
 
 				pushService.sendPush(delivery.getDestination(), delivery.getSubject(), delivery.getMessage());
