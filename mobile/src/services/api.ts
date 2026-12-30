@@ -6,12 +6,13 @@ import type { AuthResponse, RefreshPayload } from "@/types/auth";
 export const apiClient = axios.create({
   baseURL: mobileEnv.apiBaseUrl,
   timeout: 25_000,
-  headers: { Accept: "application/json" },
+  headers: { Accept: "application/json", "X-Tenant-ID": mobileEnv.tenantId },
 });
 
 let refreshInFlight: Promise<string | null> | null = null;
 
 apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
+  config.headers["X-Tenant-ID"] = mobileEnv.tenantId;
   const token = useAuthStore.getState().accessToken;
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
@@ -26,7 +27,7 @@ async function refreshAccessToken(): Promise<string | null> {
         const response = await axios.post<AuthResponse>(
           `${mobileEnv.apiBaseUrl}/auth/refresh`,
           { refreshToken } satisfies RefreshPayload,
-          { timeout: 25_000 },
+          { timeout: 25_000, headers: { "X-Tenant-ID": mobileEnv.tenantId } },
         );
         await useAuthStore.getState().setSession(response.data);
         return response.data.accessToken;
@@ -65,7 +66,10 @@ export async function logoutApiSession(): Promise<void> {
   const refreshToken = await readStoredRefreshToken();
   if (refreshToken) {
     try {
-      await axios.post(`${mobileEnv.apiBaseUrl}/auth/logout`, { refreshToken }, { timeout: 10_000 });
+      await axios.post(`${mobileEnv.apiBaseUrl}/auth/logout`, { refreshToken }, {
+        timeout: 10_000,
+        headers: { "X-Tenant-ID": mobileEnv.tenantId },
+      });
     } catch {
       // Local credentials must still be cleared if the server cannot be reached.
     }
