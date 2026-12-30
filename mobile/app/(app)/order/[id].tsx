@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
-import MapView, { Marker } from "react-native-maps";
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import MapView, { Marker, PROVIDER_GOOGLE } from "react-native-maps";
+import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { deleteApi, getApi, getApiErrorMessage, postApi } from "@/services/api";
 import RazorpayCheckout from "react-native-razorpay";
@@ -134,7 +134,7 @@ export default function OrderDetailScreen() {
             {mapPoints.length > 0 ? (
               <View style={styles.mapCard}>
                 <Text style={styles.section}>Delivery map</Text>
-                <MapView style={styles.map} initialRegion={mapRegion!}>
+                <MapView provider={Platform.OS === "android" ? PROVIDER_GOOGLE : undefined} style={styles.map} initialRegion={mapRegion!}>
                   {tracking.kitchenLatitude != null && tracking.kitchenLongitude != null ? <Marker coordinate={{ latitude: tracking.kitchenLatitude, longitude: tracking.kitchenLongitude }} title="TS Kitchen" pinColor="#EA580C" /> : null}
                   {driverPoint ? <Marker coordinate={driverPoint} title="Delivery partner" description="Latest shared location" pinColor="#2563EB" /> : null}
                   {deliveryPoint ? <Marker coordinate={deliveryPoint} title="Delivery address" pinColor="#16A34A" /> : null}
