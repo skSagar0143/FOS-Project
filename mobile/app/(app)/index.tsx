@@ -102,7 +102,7 @@ export default function RoleHomeScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.header}>
           <View style={styles.brandRow}><Text style={styles.brandIcon}>🍲</Text><Text style={styles.brand}>TS Kitchen</Text></View>
-          <Pressable onPress={() => void stopBackgroundDeliveryLocationUpdates().finally(() => logoutApiSession()).then(() => router.replace("/login"))} style={styles.signOut}>
+          <Pressable onPress={() => void (async () => { try { await stopBackgroundDeliveryLocationUpdates(); } catch {} await logoutApiSession(); router.replace("/login"); })()} style={styles.signOut}>
             <Text style={styles.signOutText}>Sign out</Text>
           </Pressable>
         </View>
