@@ -166,7 +166,7 @@ export default function Home() {
                     <p className="mt-2 line-clamp-2 min-h-10 text-xs leading-5 text-muted-foreground">{item.description || "Freshly prepared with care in our kitchen."}</p>
                     <div className="mt-4 flex items-center justify-between border-t border-border pt-3">
                       <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground"><Clock3 className="size-3.5" /> {item.preparationTimeMinutes ? item.preparationTimeMinutes + " min" : "Made fresh"}</span>
-                      <Link href={user ? "/auth/login" : "/auth/login"} className="rounded-lg bg-primary/10 px-3 py-2 text-[11px] font-extrabold text-primary transition hover:bg-primary hover:text-primary-foreground">Login to order</Link>
+                      {!user && <Link href="/auth/login" className="rounded-lg bg-primary/10 px-3 py-2 text-[11px] font-extrabold text-primary transition hover:bg-primary hover:text-primary-foreground">Login to order</Link>}
                     </div>
                   </div>
                 </article>
