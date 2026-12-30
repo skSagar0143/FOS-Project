@@ -429,6 +429,8 @@ public class OrderServiceImpl implements OrderService {
 		order.setCity(address.getCity());
 		order.setState(address.getState());
 		order.setPincode(address.getPincode());
+		order.setDeliveryLatitude(address.getLatitude());
+		order.setDeliveryLongitude(address.getLongitude());
 	}
 
 	private String generateOrderNumber() {
@@ -544,6 +546,8 @@ public class OrderServiceImpl implements OrderService {
 				.currentDriverLatitude(assignment != null ? assignment.getCurrentLatitude() : null)
 				.currentDriverLongitude(assignment != null ? assignment.getCurrentLongitude() : null)
 				.locationUpdatedAt(assignment != null ? assignment.getLocationUpdatedAt() : null)
+				.kitchenLatitude(order.getKitchen().getLatitude()).kitchenLongitude(order.getKitchen().getLongitude())
+				.deliveryLatitude(order.getDeliveryLatitude()).deliveryLongitude(order.getDeliveryLongitude())
 				.active(active).build();
 	}
 
