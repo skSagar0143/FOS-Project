@@ -40,7 +40,14 @@
     ],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "in.tskitchen.app"
+      "bundleIdentifier": "in.tskitchen.app",
+      "infoPlist": {
+        "LSApplicationQueriesSchemes": [
+          "tez",
+          "phonepe",
+          "paytmmp"
+        ]
+      }
     },
     "android": {
       "package": "in.tskitchen.app",
