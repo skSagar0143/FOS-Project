@@ -10,6 +10,7 @@ import { AdminSecurityEvents } from "@/components/admin/admin-security-events";
 import { AdminSupportInbox } from "@/components/admin/admin-support-inbox";
 import { AdminRefundManagement } from "@/components/admin/admin-refund-management";
 import { AdminAuditLogs } from "@/components/admin/admin-audit-logs";
+import { AdminPlatformSettings } from "@/components/admin/admin-platform-settings";
 import { SearchInput, SelectInput } from "@/components/form";
 import { getApi, patchApi } from "@/services/api";
 
@@ -124,6 +125,7 @@ export function AdminWorkspace({ section }: { section: string }) {
   if (section === "support") return <AdminSupportInbox />;
   if (section === "refunds") return <AdminRefundManagement />;
   if (section === "settings") return <AdminAuditLogs />;
+  if (section === "platform-settings") return <AdminPlatformSettings />;
   if (!config) return <GlassCard padding="lg"><p className="text-sm font-bold">Unknown admin section</p></GlassCard>;
 
   const columns = rows.length ? Object.keys(rows[0]).filter((key) => !["id"].includes(key)).slice(0, 7) : [];
