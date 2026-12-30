@@ -2,11 +2,13 @@ package com.fos.in.modules.delivery.entity;
 
 import java.time.LocalDateTime;
 
+import com.fos.in.modules.delivery.enums.DeliveryAssignmentStatus;
 import com.fos.in.modules.order.entity.CustomerOrder;
 import com.fos.in.modules.user.entity.User;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -42,6 +44,17 @@ public class DeliveryAssignment {
 	@Column(nullable = false)
 	private LocalDateTime assignedAt;
 
+	@Enumerated(EnumType.STRING)
+	@Column(length = 20)
+	private DeliveryAssignmentStatus assignmentStatus;
+
+	@Column(length = 500)
+	private String rejectionReason;
+
+	private LocalDateTime acceptedAt;
+
+	private LocalDateTime rejectedAt;
+
 	private LocalDateTime pickedUpAt;
 
 	private LocalDateTime deliveredAt;
@@ -52,5 +65,8 @@ public class DeliveryAssignment {
 	@PrePersist
 	protected void onCreate() {
 		assignedAt = LocalDateTime.now();
+		if (assignmentStatus == null) {
+			assignmentStatus = DeliveryAssignmentStatus.ASSIGNED;
+		}
 	}
 }
