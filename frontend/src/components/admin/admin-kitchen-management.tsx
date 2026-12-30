@@ -7,7 +7,7 @@ import { GlassCard } from "@/components/common/glass-card";
 import { SectionHeading } from "@/components/common/section-heading";
 import { NumberInput, SelectInput, TextArea, TextInput, ToggleInput } from "@/components/form";
 import { useToast } from "@/providers/toast-provider";
-import { getApi, postApi } from "@/services/api";
+import { getApi, postApi, patchApi } from "@/services/api";
 
 type KitchenOwner = {
   id: number;
@@ -287,12 +287,12 @@ export function AdminKitchenManagement() {
     setLoading(true);
     setError("");
     try {
-      const [kitchenData, ownerData] = await Promise.all([
-        getApi<Kitchen[]>("/kitchen"),
-        getApi<KitchenOwner[]>("/users/kitchen-owners"),
+      const [kitchenPage, ownerPage] = await Promise.all([
+        getApi<{ content: Kitchen[] }>("/admin/kitchens", { params: { page: 0, size: 100 } }),
+        getApi<{ content: KitchenOwner[] }>("/admin/users", { params: { role: "KITCHEN_OWNER", status: "ACTIVE", page: 0, size: 100 } }),
       ]);
-      setKitchens(kitchenData || []);
-      setOwners((ownerData || []).filter((owner) => owner.role === "KITCHEN_OWNER" && owner.status === "ACTIVE"));
+      setKitchens(kitchenPage?.content || []);
+      setOwners(ownerPage?.content || []);
     } catch (requestError) {
       setError(getError(requestError));
       toast("error", "Could not load kitchen management", getError(requestError));
@@ -338,7 +338,7 @@ export function AdminKitchenManagement() {
 
       <GlassCard padding="md">
         <div className="mb-4 flex items-center justify-between gap-3">
-          <div><h3 className="text-sm font-extrabold text-foreground">Kitchen directory</h3><p className="mt-1 text-xs text-muted-foreground">Kitchens returned by the current public listing endpoint.</p></div>
+          <div><h3 className="text-sm font-extrabold text-foreground">Kitchen directory</h3><p className="mt-1 text-xs text-muted-foreground">Kitchens returned by the secured platform administration API.</p></div>
           <button type="button" onClick={() => void loadData()} disabled={loading} className="inline-flex items-center gap-2 rounded-xl border border-border px-3 py-2 text-xs font-bold text-foreground hover:bg-muted disabled:opacity-50"><RefreshCw size={14} className={loading ? "animate-spin" : ""}/>Refresh</button>
         </div>
         {loading ? (
@@ -358,7 +358,7 @@ export function AdminKitchenManagement() {
                   <p className="mt-1 text-xs text-muted-foreground">{[kitchen.city, kitchen.state].filter(Boolean).join(", ") || "Location not provided"}</p>
                   <p className="mt-1 flex items-center gap-1.5 text-[11px] text-muted-foreground"><UserRound size={12}/>{kitchen.ownerName || "Owner details unavailable"}{kitchen.email ? " · " + kitchen.email : ""}</p>
                 </div>
-                <span className={kitchen.adminEnabled === false ? "w-fit rounded-full bg-amber-500/10 px-2.5 py-1 text-[10px] font-bold text-amber-700 dark:text-amber-300" : "w-fit rounded-full bg-emerald-500/10 px-2.5 py-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-300"}>{kitchen.adminEnabled === false ? "Paused" : "Listed"}</span>
+                <button type="button" onClick={() => void toggleKitchen(kitchen)} className={kitchen.adminEnabled === false ? "w-fit rounded-full bg-amber-500/10 px-3 py-1.5 text-[10px] font-bold text-amber-700 dark:text-amber-300" : "w-fit rounded-full bg-emerald-500/10 px-3 py-1.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300"}>{kitchen.adminEnabled === false ? "Enable kitchen" : "Suspend kitchen"}</button>
               </div>
             ))}
           </div>
