@@ -29,6 +29,11 @@ export default function AdminWorkspaceScreen() {
           <Metric label="Today's paid revenue" value={`₹${Number(query.data.todayPaidRevenue || 0).toFixed(2)}`} />
           <Metric label="Pending refunds" value={query.data.pendingRefunds} />
         </View> : null}
+        <View style={styles.commonActions}>
+          <Pressable onPress={() => router.push("/messages")} style={styles.commonAction}><Text style={styles.commonText}>Messages</Text></Pressable>
+          <Pressable onPress={() => router.push("/notifications")} style={styles.commonAction}><Text style={styles.commonText}>Notifications</Text></Pressable>
+          <Pressable onPress={() => router.push("/account")} style={styles.commonAction}><Text style={styles.commonText}>Account</Text></Pressable>
+        </View>
         <Text style={styles.section}>Management</Text>
         {sections.map(([label, href]) => <Pressable key={href} onPress={() => router.push(href as never)} style={styles.link}><Text style={styles.linkText}>{label}</Text><Text style={styles.arrow}>›</Text></Pressable>)}
       </ScrollView>
@@ -53,6 +58,9 @@ const styles = StyleSheet.create({
   metric: { width: "48%", flexGrow: 1, backgroundColor: "#FFFFFF", borderRadius: 14, padding: 14, borderWidth: 1, borderColor: "#E2E8F0" },
   metricValue: { color: "#0F172A", fontSize: 21, fontWeight: "900" },
   metricLabel: { color: "#64748B", fontSize: 10, marginTop: 5 },
+  commonActions: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 10 },
+  commonAction: { backgroundColor: "#FFF7ED", borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9 },
+  commonText: { color: "#C2410C", fontSize: 10, fontWeight: "900" },
   section: { color: "#0F172A", fontSize: 17, fontWeight: "900", marginBottom: 5 },
   link: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E2E8F0", borderRadius: 13, padding: 16, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   linkText: { color: "#0F172A", fontSize: 13, fontWeight: "800" },
