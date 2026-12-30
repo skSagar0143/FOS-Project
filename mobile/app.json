@@ -21,7 +21,8 @@
           "locationWhenInUsePermission": "TS Kitchen uses your location to set delivery addresses and help delivery partners navigate and update active deliveries.",
           "isAndroidBackgroundLocationEnabled": true,
           "isAndroidForegroundServiceEnabled": true,
-          "isIosBackgroundLocationEnabled": true
+          "isIosBackgroundLocationEnabled": true,
+          "locationAlwaysAndWhenInUsePermission": "TS Kitchen shares your GPS location with the customer only during an active delivery, including when the app is minimized. Sharing stops when the delivery is completed."
         }
       ],
       [
