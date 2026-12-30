@@ -26,6 +26,10 @@ import com.fos.in.modules.payment.repository.PaymentAttemptRepository;
 import com.fos.in.modules.payment.repository.PaymentRefundRepository;
 import com.fos.in.modules.payment.repository.PaymentRepository;
 import com.fos.in.modules.payment.repository.RazorpayWebhookEventRepository;
+import com.fos.in.modules.user.entity.User;
+import com.fos.in.modules.user.enums.UserRole;
+import com.fos.in.modules.user.enums.UserStatus;
+import com.fos.in.modules.user.repository.UserRepository;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -46,6 +50,7 @@ public class RazorpayWebhookServiceImpl implements RazorpayWebhookService {
 	private final PaymentRefundRepository paymentRefundRepository;
 	private final RazorpayWebhookEventService webhookEventService;
 	private final NotificationService notificationService;
+	private final UserRepository userRepository;
 
 	@Override
 	@Transactional
@@ -220,7 +225,20 @@ public class RazorpayWebhookServiceImpl implements RazorpayWebhookService {
 						+ " for order " + order.getOrderNumber() + " was successful.",
 				NotificationType.PAYMENT_SUCCESS, "ORDER", order.getId());
 
+		notifyKitchenOfPaidOrder(order);
 		log.info("Payment successfully captured for order: {}", order.getOrderNumber());
+	}
+
+	private void notifyKitchenOfPaidOrder(CustomerOrder order) {
+
+		List<User> kitchenUsers = userRepository.findAllByRoleInAndStatus(
+				List.of(UserRole.KITCHEN_OWNER, UserRole.KITCHEN_MANAGER, UserRole.KITCHEN_STAFF), UserStatus.ACTIVE);
+
+		for (User kitchenUser : kitchenUsers) {
+			notificationService.createNotification(kitchenUser.getId(), "New online order received",
+					"Online payment for order " + order.getOrderNumber() + " was successful. Please review the order.",
+					NotificationType.ORDER_PLACED, "ORDER", order.getId());
+		}
 	}
 
 	private void processFailedPayment(RazorpayWebhookRequest webhook) {
