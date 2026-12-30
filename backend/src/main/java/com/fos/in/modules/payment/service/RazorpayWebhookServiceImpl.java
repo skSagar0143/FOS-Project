@@ -15,6 +15,8 @@ import com.fos.in.modules.order.entity.CustomerOrder;
 import com.fos.in.modules.order.enums.PaymentMethod;
 import com.fos.in.modules.order.enums.PaymentStatus;
 import com.fos.in.modules.payment.dto.RazorpayPaymentResponse;
+import com.fos.in.modules.payment.dto.RefundRequest;
+import com.fos.in.modules.payment.dto.RefundResponse;
 import com.fos.in.modules.payment.dto.RazorpayWebhookRefundEntity;
 import com.fos.in.modules.payment.dto.RazorpayWebhookRequest;
 import com.fos.in.modules.payment.entity.Payment;
@@ -51,6 +53,7 @@ public class RazorpayWebhookServiceImpl implements RazorpayWebhookService {
 	private final RazorpayWebhookEventService webhookEventService;
 	private final NotificationService notificationService;
 	private final UserRepository userRepository;
+	private final RefundService refundService;
 
 	@Override
 	@Transactional
@@ -225,8 +228,26 @@ public class RazorpayWebhookServiceImpl implements RazorpayWebhookService {
 						+ " for order " + order.getOrderNumber() + " was successful.",
 				NotificationType.PAYMENT_SUCCESS, "ORDER", order.getId());
 
-		notifyKitchenOfPaidOrder(order);
+		if (order.getStatus() == com.fos.in.modules.order.enums.OrderStatus.CANCELLED) {
+			RefundResponse refund = refundCancelledOrder(payment, order);
+			log.info("Late payment for cancelled order {} was refunded with status {}", order.getOrderNumber(),
+					refund.getRefundStatus());
+		} else {
+			notifyKitchenOfPaidOrder(order);
+		}
 		log.info("Payment successfully captured for order: {}", order.getOrderNumber());
+	}
+
+	private RefundResponse refundCancelledOrder(Payment payment, CustomerOrder order) {
+		RefundRequest request = new RefundRequest();
+		request.setReason("Automatic refund because order " + order.getOrderNumber() + " was cancelled");
+		RefundResponse refund = refundService.createRefund(payment.getId(), request,
+				"auto-refund-cancelled-order-" + order.getId() + "-payment-" + payment.getId());
+		notificationService.createNotification(order.getCustomer().getId(), "Refund requested",
+				"Your payment for cancelled order " + order.getOrderNumber() + " was captured. A refund of ₹"
+						+ refund.getAmount() + " has been submitted with status " + refund.getRefundStatus() + ".",
+				NotificationType.ORDER_CANCELLED, "ORDER", order.getId());
+		return refund;
 	}
 
 	private void notifyKitchenOfPaidOrder(CustomerOrder order) {
