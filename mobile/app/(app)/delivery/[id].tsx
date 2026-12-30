@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import * as Location from "expo-location";
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View, ActivityIndicator, TextInput } from "react-native";
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View, ActivityIndicator, TextInput } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { getApi, getApiErrorMessage, patchApi, postApi } from "@/services/api";
 import { startBackgroundDeliveryLocationUpdates, stopBackgroundDeliveryLocationUpdates } from "@/services/location";
@@ -56,17 +56,11 @@ export default function DeliveryDetailScreen() {
     if (!assignment || assignment.assignmentStatus !== "PICKED_UP" || assignment.orderStatus !== "OUT_FOR_DELIVERY") return;
     let mounted = true;
     let subscription: Location.LocationSubscription | null = null;
-    (async () => {
-      const backgroundStarted = await startBackgroundDeliveryLocationUpdates(assignment.id);
-      if (!mounted) return;
-      if (backgroundStarted) {
-        setLocationState("Background location sharing is active for this delivery. It stops when delivery is completed.");
-        return;
-      }
 
+    const startForegroundSharing = async () => {
       const permission = await Location.getForegroundPermissionsAsync();
       if (!permission.granted) {
-        setLocationState("Location permission denied. Enable it in device settings to share delivery progress.");
+        if (mounted) setLocationState("Location permission denied. Enable it in device settings to share delivery progress.");
         return;
       }
       try {
@@ -82,11 +76,45 @@ export default function DeliveryDetailScreen() {
             }
           },
         );
-        if (mounted) setLocationState("Foreground location sharing is active. Allow background location to continue sharing when the app is minimized.");
+        if (mounted) setLocationState("Foreground location sharing is active. It pauses when you close this screen.");
       } catch {
         if (mounted) setLocationState("Unable to start location updates on this device.");
       }
+    };
+
+    (async () => {
+      const foreground = await Location.requestForegroundPermissionsAsync();
+      if (!mounted) return;
+      if (!foreground.granted) {
+        setLocationState("Location permission denied. You can still use the map directions.");
+        return;
+      }
+
+      const background = await Location.getBackgroundPermissionsAsync();
+      if (background.granted) {
+        const started = await startBackgroundDeliveryLocationUpdates(assignment.id);
+        if (mounted && started) setLocationState("Background GPS sharing is active for this delivery. It stops when the delivery is completed.");
+        else if (mounted) await startForegroundSharing();
+        return;
+      }
+
+      Alert.alert(
+        "Share location during delivery?",
+        "TS Kitchen can share your GPS location with the customer while this delivery is active, even when the app is minimized. Sharing stops when you complete the delivery. You can choose foreground-only sharing instead.",
+        [
+          { text: "Foreground only", style: "cancel", onPress: () => { void startForegroundSharing(); } },
+          { text: "Allow background", onPress: () => {
+            void (async () => {
+              const started = await startBackgroundDeliveryLocationUpdates(assignment.id);
+              if (mounted && started) setLocationState("Background GPS sharing is active for this delivery. It stops when the delivery is completed.");
+              else if (mounted) await startForegroundSharing();
+            })();
+          } },
+        ],
+        { cancelable: false },
+      );
     })();
+
     return () => { mounted = false; subscription?.remove(); };
   }, [assignment?.id, assignment?.assignmentStatus, assignment?.orderStatus]);
 
