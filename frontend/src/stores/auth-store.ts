@@ -3,7 +3,7 @@ import { create } from "zustand";
 export interface AuthUser {
   id: number;
   fullName: string;
-  email: string;
+  email?: string | null;
   phone?: string | null;
   role: string;
   status?: string;
@@ -24,6 +24,7 @@ interface AuthState {
   user: AuthUser | null;
   isSessionReady: boolean;
   setSession: (response: AuthResponse) => void;
+  setUser: (user: AuthUser) => void;
   clearSession: () => void;
   markSessionReady: () => void;
 }
@@ -49,6 +50,7 @@ export const useAuthStore = create<AuthState>()((set) => ({
       isSessionReady: true,
     });
   },
+  setUser: (user) => set({ user }),
   clearSession: () => {
     if (typeof window !== "undefined") {
       window.sessionStorage.removeItem(REFRESH_TOKEN_KEY);
