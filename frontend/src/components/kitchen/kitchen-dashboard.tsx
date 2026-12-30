@@ -93,7 +93,7 @@ export function KitchenDashboard() {
     setLoadingKitchens(true);
     setPageError("");
     try {
-      const result = await getApi<Kitchen[]>("/kitchen/my");
+      const result = await getApi<Kitchen[]>("/kitchen/accessible");
       const ownedKitchens = result || [];
       setKitchens(ownedKitchens);
       setKitchenId((current) =>
