@@ -10,7 +10,11 @@ const ACTIVE_ASSIGNMENT_KEY = "ts-kitchen.active-delivery-assignments";
 
 async function removeAssignment(assignmentId: string): Promise<void> {
   const raw = await SecureStore.getItemAsync(ACTIVE_ASSIGNMENT_KEY);
-  const ids = raw ? JSON.parse(raw) as string[] : [];
+  let ids: string[] = [];
+  if (raw) {
+    try { ids = JSON.parse(raw) as string[]; }
+    catch { ids = [raw]; }
+  }
   const remaining = ids.filter((id) => id !== assignmentId);
   if (remaining.length) {
     await SecureStore.setItemAsync(ACTIVE_ASSIGNMENT_KEY, JSON.stringify(remaining));
