@@ -1,4 +1,3 @@
-
 package com.fos.in.modules.kitchen.repository;
 
 import java.util.List;
@@ -19,6 +18,9 @@ public interface KitchenMemberRepository extends JpaRepository<KitchenMember, Lo
 	boolean existsByKitchenIdAndUserId(Long kitchenId, Long userId);
 
 	boolean existsByKitchenIdAndUserIdAndMembershipStatusAndMemberRole(Long kitchenId, Long userId,
+			KitchenMemberStatus membershipStatus, KitchenMemberRole memberRole);
+
+	List<KitchenMember> findAllByUserIdAndMembershipStatusAndMemberRole(Long userId,
 			KitchenMemberStatus membershipStatus, KitchenMemberRole memberRole);
 
 	long countByKitchenId(Long kitchenId);
