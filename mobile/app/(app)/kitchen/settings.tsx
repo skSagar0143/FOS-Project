@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
@@ -23,12 +23,11 @@ export default function KitchenSettingsScreen() {
   const hoursQuery = useQuery({
     queryKey: ["mobile", "kitchen-hours", kitchenId],
     queryFn: async () => {
-      const data = await getApi<Hours[]>(`/kitchen/${kitchenId}/operations/hours`);
-      setHours(data);
-      return data;
+      return getApi<Hours[]>(`/kitchen/${kitchenId}/operations/hours`);
     },
     enabled: Boolean(kitchenId),
   });
+  useEffect(() => { if (hoursQuery.data) setHours(hoursQuery.data); }, [hoursQuery.data]);
   const closures = useQuery({ queryKey: ["mobile", "kitchen-closures", kitchenId], queryFn: () => getApi<Closure[]>(`/kitchen/${kitchenId}/operations/closures`), enabled: Boolean(kitchenId) });
   const createClosure = useMutation({
     mutationFn: () => postApi<Closure, { startsAt: string; endsAt: string; reason: string }>(`/kitchen/${kitchenId}/operations/closures`, { startsAt: closureStart, endsAt: closureEnd, reason: closureReason.trim() }),
