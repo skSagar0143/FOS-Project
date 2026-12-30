@@ -53,8 +53,8 @@ The app registers the native Android/iOS device token with the existing `/device
 
 - Authentication: sign in, customer registration, forgot/reset password, secure token refresh and role-based access.
 - Customer: menu search, cart, address book with GPS, checkout (COD and Razorpay), coupon validation, order history, tracking map, reorder, cancellation, payments, reviews, messaging, notifications and support tickets.
-- Kitchen owner: dashboard, order workflow, categories and food items, image upload, inventory, staff, delivery assignment, coupons, reports and operating hours.
+- Kitchen owner: dashboard, kitchen profile and delivery settings, manual open/close, operating hours and planned closures, FSSAI/logo uploads, categories and food items with images, inventory adjustments, staff and delivery-person accounts, delivery assignment, coupons and reports.
 - Delivery partner: availability, assignments, accept/decline, pickup, navigation, COD collection, completion and foreground/background GPS sharing.
-- Admin: dashboard, user/customer/kitchen/delivery-person management, orders, payments, refunds, reports, audit logs, security events and platform settings.
+- Admin: dashboard, user/customer/kitchen/delivery-person management, orders, payments and refund initiation/history, reports, support tickets, audit logs, security events and platform settings.
 
 The current website remains a separate Next.js client and will be audited and made responsive across phone, tablet and desktop after the native workflows are completed.
