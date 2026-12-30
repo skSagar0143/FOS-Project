@@ -29,23 +29,27 @@ public class TenantResolutionFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getRequestURI();
-        return "OPTIONS".equalsIgnoreCase(request.getMethod())
-                || !path.startsWith("/api/")
-                || path.startsWith("/api/platform/")
-                || path.startsWith("/api/tenants/platform/");
+        return "OPTIONS".equalsIgnoreCase(request.getMethod()) || !path.startsWith("/api/");
     }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
             FilterChain filterChain) throws ServletException, IOException {
 
-        String requestedTenant = request.getHeader(TENANT_HEADER);
-        if (requestedTenant == null || requestedTenant.isBlank()) {
-            response.sendError(HttpStatus.BAD_REQUEST.value(), "X-Tenant-ID header is required");
-            return;
-        }
-
         try {
+            if (request.getRequestURI().startsWith("/api/platform/")) {
+                TenantContext.setTenantId("__platform__");
+                filterChain.doFilter(request, response);
+                return;
+            }
+
+            String requestedTenant = request.getHeader(TENANT_HEADER);
+            if (requestedTenant == null || requestedTenant.isBlank()) {
+                response.sendError(HttpStatus.BAD_REQUEST.value(), "X-Tenant-ID header is required");
+                return;
+            }
+
+            TenantContext.setTenantId(requestedTenant.trim());
             Tenant tenant = tenantRepository.findByIdAndActiveTrue(requestedTenant.trim())
                     .or(() -> tenantRepository.findBySlugAndActiveTrue(requestedTenant.trim()))
                     .orElse(null);

@@ -21,6 +21,8 @@ public class TenantBootstrap implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
+        com.fos.in.modules.tenant.context.TenantContext.setTenantId("ts-kitchen");
+        try {
         if (!tenantRepository.existsById("ts-kitchen")) {
             Tenant tenant = new Tenant();
             tenant.setId("ts-kitchen");
@@ -30,6 +32,9 @@ public class TenantBootstrap implements ApplicationRunner {
             tenant.setActive(true);
             tenantRepository.save(tenant);
             log.info("Bootstrapped default tenant: ts-kitchen");
+        }
+        } finally {
+            com.fos.in.modules.tenant.context.TenantContext.clear();
         }
     }
 }
