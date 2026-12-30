@@ -10,6 +10,7 @@ import { KitchenOrders } from "@/components/kitchen/kitchen-orders";
 import { KitchenMenu } from "@/components/kitchen/kitchen-menu";
 import { KitchenSettings } from "@/components/kitchen/kitchen-settings";
 import { KitchenReports } from "@/components/kitchen/kitchen-reports";
+import { KitchenCustomers, KitchenMessages, KitchenReviews } from "@/components/kitchen/kitchen-engagement";
 
 const sections: Record<string, { title: string; description: string; tasks: string[] }> = {
   orders: { title: "Orders", description: "Review incoming orders and manage preparation and fulfilment.", tasks: ["View new and active orders", "Accept or reject eligible orders", "Update preparation and ready status"] },
@@ -37,6 +38,9 @@ export function KitchenSection({ section }: { section: string }) {
   if (section === "settings") return <KitchenSettings />;
   if (section === "reports") return <KitchenReports />;
   if (section === "earnings") return <KitchenReports earningsOnly />;
+  if (section === "customers") return <KitchenCustomers />;
+  if (section === "reviews") return <KitchenReviews />;
+  if (section === "messages") return <KitchenMessages />;
   if (!config) return null;
   const tasks = config.tasks.filter((task) => task.toLowerCase().includes(search.toLowerCase()));
 
