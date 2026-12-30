@@ -1,5 +1,6 @@
 package com.fos.in.modules.order.service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import com.fos.in.modules.order.dto.OrderResponse;
@@ -8,17 +9,16 @@ import com.fos.in.modules.order.enums.OrderStatus;
 
 public interface KitchenOrderService {
 
-	List<OrderResponse> getAllOrders();
+	List<OrderResponse> getOrders(Long kitchenId, Long userId, OrderStatus status, String search,
+			LocalDateTime startDate, LocalDateTime endDate);
 
-	List<OrderResponse> getOrdersByStatus(OrderStatus status);
+	OrderResponse getOrderDetails(Long kitchenId, Long orderId, Long userId);
 
-	OrderResponse getOrderDetails(Long orderId);
+	OrderResponse acceptOrder(Long kitchenId, Long orderId, Long userId);
 
-	OrderResponse acceptOrder(Long orderId);
+	OrderResponse rejectOrder(Long kitchenId, Long orderId, Long userId, RejectOrderRequest request);
 
-	OrderResponse rejectOrder(Long orderId, RejectOrderRequest request);
+	OrderResponse startPreparation(Long kitchenId, Long orderId, Long userId);
 
-	OrderResponse startPreparation(Long orderId);
-
-	OrderResponse markReadyForPickup(Long orderId);
+	OrderResponse markReadyForPickup(Long kitchenId, Long orderId, Long userId);
 }
