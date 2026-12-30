@@ -12,6 +12,7 @@ import com.fos.in.modules.delivery.dto.AssignDeliveryRequest;
 import com.fos.in.modules.delivery.dto.DeliveryAssignmentResponse;
 import com.fos.in.modules.delivery.dto.KitchenDeliveryPersonResponse;
 import com.fos.in.modules.delivery.entity.DeliveryAssignment;
+import com.fos.in.modules.delivery.enums.DeliveryAssignmentStatus;
 import com.fos.in.modules.delivery.mapper.DeliveryAssignmentMapper;
 import com.fos.in.modules.delivery.repository.DeliveryAssignmentRepository;
 import com.fos.in.modules.kitchen.enums.KitchenMemberRole;
@@ -65,19 +66,34 @@ public class DeliveryServiceImpl implements DeliveryService {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "Only ready orders can be assigned for delivery");
 		}
 
-		if (deliveryAssignmentRepository.existsByOrderId(orderId)) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT, "Delivery has already been assigned to this order");
-		}
-
 		User deliveryPerson = getUserOrThrow(request.getDeliveryPersonId());
 
 		if (deliveryPerson.getRole() != UserRole.DELIVERY_PERSON || deliveryPerson.getStatus() != UserStatus.ACTIVE) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selected user is not an active delivery person");
 		}
 
-		DeliveryAssignment assignment = new DeliveryAssignment();
-		assignment.setOrder(order);
-		assignment.setDeliveryPerson(deliveryPerson);
+		DeliveryAssignment assignment = deliveryAssignmentRepository.findByOrderId(orderId).orElse(null);
+		if (assignment != null) {
+			DeliveryAssignmentStatus currentStatus = assignment.getAssignmentStatus() == null
+					? DeliveryAssignmentStatus.ASSIGNED : assignment.getAssignmentStatus();
+			if (currentStatus != DeliveryAssignmentStatus.REJECTED) {
+				throw new ResponseStatusException(HttpStatus.CONFLICT, "Delivery has already been assigned to this order");
+			}
+			assignment.setDeliveryPerson(deliveryPerson);
+			assignment.setAssignedAt(LocalDateTime.now());
+			assignment.setAssignmentStatus(DeliveryAssignmentStatus.ASSIGNED);
+			assignment.setRejectionReason(null);
+			assignment.setRejectedAt(null);
+			assignment.setAcceptedAt(null);
+			assignment.setPickedUpAt(null);
+			assignment.setDeliveredAt(null);
+			assignment.setDeliveryNote(null);
+		} else {
+			assignment = new DeliveryAssignment();
+			assignment.setOrder(order);
+			assignment.setDeliveryPerson(deliveryPerson);
+			assignment.setAssignmentStatus(DeliveryAssignmentStatus.ASSIGNED);
+		}
 
 		DeliveryAssignment savedAssignment = deliveryAssignmentRepository.save(assignment);
 
@@ -130,6 +146,10 @@ public class DeliveryServiceImpl implements DeliveryService {
 
 		return deliveryAssignmentRepository
 				.findAllByDeliveryPersonIdAndDeliveredAtIsNullOrderByAssignedAtDesc(deliveryPersonId).stream()
+				.filter(assignment -> assignment.getAssignmentStatus() != DeliveryAssignmentStatus.REJECTED)
+				.filter(assignment -> assignment.getOrder().getStatus() != OrderStatus.CANCELLED
+						&& assignment.getOrder().getStatus() != OrderStatus.REJECTED
+						&& assignment.getOrder().getStatus() != OrderStatus.DELIVERED)
 				.map(deliveryAssignmentMapper::toResponse).toList();
 	}
 
@@ -145,6 +165,37 @@ public class DeliveryServiceImpl implements DeliveryService {
 	}
 
 	@Override
+	public DeliveryAssignmentResponse respondToAssignment(Long deliveryPersonId, Long assignmentId, boolean accepted,
+			String reason) {
+
+		DeliveryAssignment assignment = getAssignmentOrThrow(assignmentId);
+		validateDeliveryOwnership(assignment, deliveryPersonId);
+		CustomerOrder order = assignment.getOrder();
+		DeliveryAssignmentStatus currentStatus = assignment.getAssignmentStatus() == null
+				? DeliveryAssignmentStatus.ASSIGNED : assignment.getAssignmentStatus();
+
+		if (currentStatus != DeliveryAssignmentStatus.ASSIGNED) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "This assignment has already been responded to");
+		}
+		if (order.getStatus() != OrderStatus.READY_FOR_PICKUP) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "This order is no longer available for delivery");
+		}
+
+		if (accepted) {
+			assignment.setAssignmentStatus(DeliveryAssignmentStatus.ACCEPTED);
+			assignment.setAcceptedAt(LocalDateTime.now());
+			log.info("Delivery assignment {} accepted by delivery person {}", assignmentId, deliveryPersonId);
+		} else {
+			assignment.setAssignmentStatus(DeliveryAssignmentStatus.REJECTED);
+			assignment.setRejectedAt(LocalDateTime.now());
+			assignment.setRejectionReason(reason == null || reason.isBlank()
+					? "Delivery person declined the assignment" : reason.trim());
+			log.info("Delivery assignment {} rejected by delivery person {}", assignmentId, deliveryPersonId);
+		}
+		return deliveryAssignmentMapper.toResponse(deliveryAssignmentRepository.save(assignment));
+	}
+
+	@Override
 	public DeliveryAssignmentResponse pickupOrder(Long deliveryPersonId, Long assignmentId) {
 
 		DeliveryAssignment assignment = getAssignmentOrThrow(assignmentId);
@@ -153,11 +204,17 @@ public class DeliveryServiceImpl implements DeliveryService {
 
 		CustomerOrder order = assignment.getOrder();
 
+		DeliveryAssignmentStatus assignmentStatus = assignment.getAssignmentStatus() == null
+				? DeliveryAssignmentStatus.ASSIGNED : assignment.getAssignmentStatus();
+		if (assignmentStatus != DeliveryAssignmentStatus.ACCEPTED) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "Accept this delivery before pickup");
+		}
 		if (order.getStatus() != OrderStatus.READY_FOR_PICKUP) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "Order is not ready for pickup");
 		}
 
 		assignment.setPickedUpAt(LocalDateTime.now());
+		assignment.setAssignmentStatus(DeliveryAssignmentStatus.PICKED_UP);
 
 		order.setStatus(OrderStatus.OUT_FOR_DELIVERY);
 
@@ -186,13 +243,15 @@ public class DeliveryServiceImpl implements DeliveryService {
 
 		CustomerOrder order = assignment.getOrder();
 
-		if (order.getStatus() != OrderStatus.OUT_FOR_DELIVERY) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT, "Order is not currently out for delivery");
+		if (assignment.getAssignmentStatus() != DeliveryAssignmentStatus.PICKED_UP
+				|| order.getStatus() != OrderStatus.OUT_FOR_DELIVERY) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "Pick up this order before completing delivery");
 		}
 
 		LocalDateTime deliveredAt = LocalDateTime.now();
 
 		assignment.setDeliveredAt(deliveredAt);
+		assignment.setAssignmentStatus(DeliveryAssignmentStatus.DELIVERED);
 		assignment.setDeliveryNote(deliveryNote);
 
 		order.setStatus(OrderStatus.DELIVERED);
@@ -250,6 +309,9 @@ public class DeliveryServiceImpl implements DeliveryService {
 		}
 
 		CustomerOrder order = assignment.getOrder();
+		if (assignment.getAssignmentStatus() != DeliveryAssignmentStatus.PICKED_UP) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "Cash can only be collected after pickup and while out for delivery");
+		}
 
 		return paymentService.confirmCodPayment(order);
 	}
