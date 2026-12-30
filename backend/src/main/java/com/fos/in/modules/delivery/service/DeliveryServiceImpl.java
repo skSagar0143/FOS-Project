@@ -10,9 +10,14 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.fos.in.modules.delivery.dto.AssignDeliveryRequest;
 import com.fos.in.modules.delivery.dto.DeliveryAssignmentResponse;
+import com.fos.in.modules.delivery.dto.KitchenDeliveryPersonResponse;
 import com.fos.in.modules.delivery.entity.DeliveryAssignment;
 import com.fos.in.modules.delivery.mapper.DeliveryAssignmentMapper;
 import com.fos.in.modules.delivery.repository.DeliveryAssignmentRepository;
+import com.fos.in.modules.kitchen.enums.KitchenMemberRole;
+import com.fos.in.modules.kitchen.enums.KitchenMemberStatus;
+import com.fos.in.modules.kitchen.repository.KitchenMemberRepository;
+import com.fos.in.modules.kitchen.repository.KitchenRepository;
 import com.fos.in.modules.messaging.enums.NotificationType;
 import com.fos.in.modules.messaging.service.ConversationService;
 import com.fos.in.modules.messaging.service.NotificationService;
@@ -24,6 +29,7 @@ import com.fos.in.modules.payment.dto.PaymentResponse;
 import com.fos.in.modules.payment.service.PaymentService;
 import com.fos.in.modules.user.entity.User;
 import com.fos.in.modules.user.enums.UserRole;
+import com.fos.in.modules.user.enums.UserStatus;
 import com.fos.in.modules.user.repository.UserRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -36,6 +42,8 @@ import lombok.extern.slf4j.Slf4j;
 public class DeliveryServiceImpl implements DeliveryService {
 
 	private final DeliveryAssignmentRepository deliveryAssignmentRepository;
+	private final KitchenRepository kitchenRepository;
+	private final KitchenMemberRepository kitchenMemberRepository;
 	private final CustomerOrderRepository customerOrderRepository;
 	private final UserRepository userRepository;
 	private final DeliveryAssignmentMapper deliveryAssignmentMapper;
@@ -45,9 +53,13 @@ public class DeliveryServiceImpl implements DeliveryService {
 	private final NotificationService notificationService;
 
 	@Override
-	public DeliveryAssignmentResponse assignDelivery(Long orderId, AssignDeliveryRequest request) {
+	public DeliveryAssignmentResponse assignDelivery(Long orderId, Long kitchenId, Long userId, AssignDeliveryRequest request) {
 
+		validateKitchenAccess(kitchenId, userId);
 		CustomerOrder order = getOrderOrThrow(orderId);
+		if (!order.getKitchen().getId().equals(kitchenId)) {
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found in this kitchen");
+		}
 
 		if (order.getStatus() != OrderStatus.READY_FOR_PICKUP) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "Only ready orders can be assigned for delivery");
@@ -74,6 +86,34 @@ public class DeliveryServiceImpl implements DeliveryService {
 		log.info("Order {} assigned to delivery person {}", order.getOrderNumber(), deliveryPerson.getId());
 
 		return deliveryAssignmentMapper.toResponse(savedAssignment);
+	}
+
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<DeliveryAssignmentResponse> getKitchenDeliveries(Long kitchenId, Long userId) {
+		validateKitchenAccess(kitchenId, userId);
+		return deliveryAssignmentRepository.findAllByOrder_Kitchen_IdOrderByAssignedAtDesc(kitchenId).stream()
+				.map(deliveryAssignmentMapper::toResponse).toList();
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<KitchenDeliveryPersonResponse> getKitchenDeliveryPeople(Long kitchenId, Long userId) {
+		validateKitchenAccess(kitchenId, userId);
+		return userRepository.findAllByRoleAndStatus(UserRole.DELIVERY_PERSON, UserStatus.ACTIVE).stream()
+				.map(person -> new KitchenDeliveryPersonResponse(person.getId(), person.getFullName(),
+						person.getEmail(), person.getPhone()))
+				.toList();
+	}
+
+	private void validateKitchenAccess(Long kitchenId, Long userId) {
+		boolean owner = kitchenRepository.existsByIdAndOwnerId(kitchenId, userId);
+		boolean manager = kitchenMemberRepository.existsByKitchenIdAndUserIdAndMembershipStatusAndMemberRole(
+				kitchenId, userId, KitchenMemberStatus.ACTIVE, KitchenMemberRole.KITCHEN_MANAGER);
+		if (!owner && !manager) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have access to this kitchen");
+		}
 	}
 
 	@Override
