@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import axios from "axios";
 import { Bike, CheckCircle2, Clock3, LoaderCircle, MapPin, Phone, RefreshCw, ShieldCheck, Truck, Wallet, XCircle, Navigation, MessageCircle, Send } from "lucide-react";
 import { GlassCard } from "@/components/common/glass-card";
@@ -74,7 +74,7 @@ function DeliveryOrderChat({ orderId }: { orderId: number }) {
     const interval = window.setInterval(() => void load(false), 8000);
     return () => window.clearInterval(interval);
   }, [open, load]);
-  async function send(event: React.FormEvent<HTMLFormElement>) {
+  async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const content = draft.trim();
     if (!content) return;
