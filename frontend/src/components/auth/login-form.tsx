@@ -11,6 +11,7 @@ import { Eye, EyeOff, LockKeyhole, Mail, LoaderCircle } from "lucide-react";
 import { authApi } from "@/services/auth-api";
 import { useAuthStore } from "@/stores/auth-store";
 import { useToast } from "@/providers/toast-provider";
+import { TextInput } from "@/components/form";
 
 const loginSchema = z.object({
   identifier: z.string().trim()
@@ -88,7 +89,7 @@ export function LoginForm() {
         <label className={labelClass} htmlFor="login-identifier">Email or mobile number</label>
         <div className="relative">
           <Mail className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <input id="login-identifier" type="text" autoComplete="username" placeholder="you@example.com or 9876543210" className={fieldClass + " pl-11"} {...register("identifier")} />
+          <TextInput id="login-identifier" type="text" autoComplete="username" placeholder="you@example.com or 9876543210" className={fieldClass + " mt-0 pl-11"} {...register("identifier")} />
         </div>
         {errors.identifier && <p className={errorClass}>{errors.identifier.message}</p>}
       </div>
@@ -100,7 +101,7 @@ export function LoginForm() {
         </div>
         <div className="relative">
           <LockKeyhole className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <input id="login-password" type={showPassword ? "text" : "password"} autoComplete="current-password" placeholder="Enter your password" className={fieldClass + " pl-11 pr-12"} {...register("password")} />
+          <TextInput id="login-password" type={showPassword ? "text" : "password"} autoComplete="current-password" placeholder="Enter your password" className={fieldClass + " mt-0 pl-11 pr-12"} {...register("password")} />
           <button type="button" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword((value) => !value)} className="absolute right-3 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground">
             {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
           </button>
