@@ -524,7 +524,8 @@ public class OrderServiceImpl implements OrderService {
 
 		deliveryAddress += ", " + order.getCity() + ", " + order.getState() + " - " + order.getPincode();
 
-		boolean active = order.getStatus() != OrderStatus.DELIVERED && order.getStatus() != OrderStatus.CANCELLED;
+		boolean active = order.getStatus() != OrderStatus.DELIVERED && order.getStatus() != OrderStatus.CANCELLED
+				&& order.getStatus() != OrderStatus.REJECTED;
 
 		return OrderTrackingResponse.builder().orderNumber(order.getOrderNumber()).currentStatus(order.getStatus())
 				.statusHistory(orderStatusHistoryService.getOrderTimeline(orderId)).placedAt(order.getCreatedAt())
