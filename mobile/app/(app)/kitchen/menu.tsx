@@ -1,13 +1,16 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import * as ImagePicker from "expo-image-picker";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { deleteApi, getApi, getApiErrorMessage, postApi, putApi } from "@/services/api";
+import { apiClient, deleteApi, getApi, getApiErrorMessage, postApi, putApi } from "@/services/api";
 
 interface Category { id: number; name: string; }
 interface FoodItem { id: number; name: string; description?: string; categoryId: number; categoryName?: string; price: number; imageUrl?: string; vegetarian: boolean; preparationTimeMinutes?: number; displayOrder: number; available: boolean; active: boolean; }
 interface FoodPayload { name: string; description: string; categoryId: number; price: number; imageUrl: string; vegetarian: boolean; preparationTimeMinutes: number; displayOrder: number; available: boolean; active: boolean; }
+interface Kitchen { id: number; }
+interface FileUploadResponse { fileName: string; fileUrl: string; message: string; }
 
 export default function KitchenMenuScreen() {
   const client = useQueryClient();
@@ -18,8 +21,18 @@ export default function KitchenMenuScreen() {
   const [vegetarian, setVegetarian] = useState(false);
   const [prep, setPrep] = useState("25");
   const [message, setMessage] = useState("");
+  const [imageUrl, setImageUrl] = useState("");
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [categoryName, setCategoryName] = useState("");
+  const kitchens = useQuery({ queryKey: ["mobile", "accessible-kitchens"], queryFn: () => getApi<Kitchen[]>("/kitchen/accessible") });
+  const kitchenId = kitchens.data?.[0]?.id;
   const categories = useQuery({ queryKey: ["mobile", "kitchen-categories"], queryFn: () => getApi<Category[]>("/menu/categories") });
   const items = useQuery({ queryKey: ["mobile", "kitchen-menu-items"], queryFn: () => getApi<FoodItem[]>("/menu/items") });
+  const createCategory = useMutation({
+    mutationFn: () => postApi<Category, { name: string; description: string; displayOrder: number; active: boolean }>("/menu/categories", { name: categoryName.trim(), description: "", displayOrder: 0, active: true }),
+    onSuccess: async () => { setCategoryName(""); setMessage("Category created."); await client.invalidateQueries({ queryKey: ["mobile", "kitchen-categories"] }); },
+    onError: (error) => setMessage(getApiErrorMessage(error)),
+  });
   const create = useMutation({
     mutationFn: (payload: FoodPayload) => postApi<FoodItem, FoodPayload>("/menu/items", payload),
     onSuccess: async () => { setName(""); setPrice(""); setDescription(""); setMessage("Food item created."); await client.invalidateQueries({ queryKey: ["mobile", "kitchen-menu-items"] }); },
@@ -40,13 +53,38 @@ export default function KitchenMenuScreen() {
     onError: (error) => setMessage(getApiErrorMessage(error)),
   });
 
+  async function chooseImage() {
+    if (!kitchenId) { setMessage("Kitchen could not be loaded."); return; }
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) { setMessage("Allow photo library access to upload a food image."); return; }
+    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [4, 3], quality: 0.82 });
+    if (result.canceled || !result.assets[0]) return;
+    const asset = result.assets[0];
+    const form = new FormData();
+    form.append("file", {
+      uri: asset.uri,
+      name: asset.fileName || `food-item-${Date.now()}.jpg`,
+      type: asset.mimeType || "image/jpeg",
+    } as unknown as Blob);
+    setUploadingImage(true);
+    try {
+      const response = await apiClient.post<FileUploadResponse>(`/files/food-image?kitchenId=${kitchenId}`, form, { headers: { "Content-Type": "multipart/form-data" } });
+      setImageUrl(response.data.fileUrl);
+      setMessage("Food image uploaded.");
+    } catch (error) {
+      setMessage(getApiErrorMessage(error, "Image upload failed."));
+    } finally {
+      setUploadingImage(false);
+    }
+  }
+
   function submit() {
     const selected = categoryId ?? categories.data?.[0]?.id;
     if (!name.trim() || !selected || !Number(price) || Number(price) <= 0) {
       setMessage("Enter item name, valid price and select a category.");
       return;
     }
-    create.mutate({ name: name.trim(), description: description.trim(), categoryId: selected, price: Number(price), imageUrl: "", vegetarian, preparationTimeMinutes: Number(prep) || 25, displayOrder: 0, available: true, active: true });
+    create.mutate({ name: name.trim(), description: description.trim(), categoryId: selected, price: Number(price), imageUrl, vegetarian, preparationTimeMinutes: Number(prep) || 25, displayOrder: 0, available: true, active: true });
   }
 
   return (
@@ -55,6 +93,8 @@ export default function KitchenMenuScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.form}>
           <Text style={styles.section}>Add food item</Text>
+          <Text style={styles.label}>Food categories</Text>
+          <View style={styles.categoryCreate}><TextInput value={categoryName} onChangeText={setCategoryName} placeholder="New category name" placeholderTextColor="#94A3B8" style={[styles.input, { flex: 1 }]} /><Pressable disabled={!categoryName.trim() || createCategory.isPending} onPress={() => createCategory.mutate()} style={styles.categoryButton}><Text style={styles.categoryButtonText}>Add</Text></Pressable></View>
           <Field label="Food name" value={name} onChangeText={setName} />
           <Field label="Price (₹)" value={price} onChangeText={setPrice} keyboardType="decimal-pad" />
           <Field label="Description" value={description} onChangeText={setDescription} />
@@ -62,6 +102,8 @@ export default function KitchenMenuScreen() {
           <Text style={styles.label}>Category</Text>
           <View style={styles.chips}>{categories.data?.map((category) => <Pressable key={category.id} onPress={() => setCategoryId(category.id)} style={[styles.chip, (categoryId ?? categories.data?.[0]?.id) === category.id && styles.chipActive]}><Text style={[styles.chipText, (categoryId ?? categories.data?.[0]?.id) === category.id && styles.chipTextActive]}>{category.name}</Text></Pressable>)}</View>
           <View style={styles.switchRow}><Text style={styles.label}>Vegetarian item</Text><Switch value={vegetarian} onValueChange={setVegetarian} trackColor={{ true: "#16A34A" }} /></View>
+          <Text style={styles.label}>Food image</Text>
+          <View style={styles.imageRow}>{imageUrl ? <Image source={{ uri: imageUrl }} style={styles.preview} /> : <View style={styles.previewFallback}><Text style={styles.itemMeta}>No image selected</Text></View>}<Pressable disabled={uploadingImage || !kitchenId} onPress={chooseImage} style={styles.categoryButton}>{uploadingImage ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.categoryButtonText}>Choose image</Text>}</Pressable></View>
           <Pressable disabled={create.isPending} onPress={submit} style={styles.primary}>{create.isPending ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryText}>Create food item</Text>}</Pressable>
           {!!message && <Text style={styles.message}>{message}</Text>}
         </View>
@@ -94,6 +136,12 @@ const styles = StyleSheet.create({
   field: { marginTop: 8 },
   label: { color: "#334155", fontSize: 11, fontWeight: "800", marginBottom: 6 },
   input: { height: 43, borderWidth: 1, borderColor: "#E2E8F0", borderRadius: 10, paddingHorizontal: 11, color: "#0F172A", backgroundColor: "#F8FAFC", fontSize: 13 },
+  categoryCreate: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 8 },
+  categoryButton: { backgroundColor: "#EA580C", paddingHorizontal: 13, height: 42, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  categoryButtonText: { color: "#FFFFFF", fontWeight: "900", fontSize: 11 },
+  imageRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  preview: { width: 74, height: 60, borderRadius: 10 },
+  previewFallback: { width: 74, height: 60, borderRadius: 10, backgroundColor: "#F1F5F9", alignItems: "center", justifyContent: "center" },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
   chip: { paddingHorizontal: 11, paddingVertical: 8, borderRadius: 10, backgroundColor: "#F1F5F9" },
   chipActive: { backgroundColor: "#EA580C" },
