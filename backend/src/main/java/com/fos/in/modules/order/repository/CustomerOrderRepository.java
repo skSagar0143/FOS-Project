@@ -225,6 +225,29 @@ public interface CustomerOrderRepository extends JpaRepository<CustomerOrder, Lo
 			""", nativeQuery = true)
 	long countRepeatCustomers(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
 
+
+	@Query("""
+			SELECT DISTINCT o
+			FROM CustomerOrder o
+			LEFT JOIN FETCH o.items item
+			LEFT JOIN FETCH item.foodItem
+			WHERE o.kitchen.id = :kitchenId
+			  AND (:status IS NULL OR o.status = :status)
+			  AND (:search IS NULL
+			       OR LOWER(o.orderNumber) LIKE LOWER(CONCAT('%', :search, '%'))
+			       OR LOWER(o.customer.fullName) LIKE LOWER(CONCAT('%', :search, '%'))
+			       OR LOWER(o.customer.email) LIKE LOWER(CONCAT('%', :search, '%'))
+			       OR o.customer.phone LIKE CONCAT('%', :search, '%'))
+			  AND (:startDate IS NULL OR o.createdAt >= :startDate)
+			  AND (:endDate IS NULL OR o.createdAt < :endDate)
+			ORDER BY o.createdAt DESC
+			""")
+	List<CustomerOrder> findKitchenOrders(@Param("kitchenId") Long kitchenId,
+			@Param("status") OrderStatus status, @Param("search") String search,
+			@Param("startDate") LocalDateTime startDate, @Param("endDate") LocalDateTime endDate);
+
+	Optional<CustomerOrder> findByIdAndKitchenId(Long orderId, Long kitchenId);
+
 	long countByKitchenIdAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(Long kitchenId, LocalDateTime start,
 			LocalDateTime end);
 
