@@ -31,7 +31,6 @@ public class KitchenRequest {
 	@Size(max = 150)
 	private String ownerName;
 
-	@NotNull(message = "Please select a kitchen owner")
 	@Positive(message = "Invalid kitchen owner ID")
 	private Long ownerUserId;
 	
