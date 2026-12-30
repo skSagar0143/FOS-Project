@@ -178,15 +178,15 @@ export default function RoleHomeScreen() {
             <Text style={styles.sectionTitle}>Delivery status</Text>
             <View style={styles.kitchenCard}>
               <Text style={styles.cardTitle}>{availabilityQuery.data?.available ? "You are available" : "You are offline"}</Text>
-              <Text style={styles.cardSub}>Availability control and location sharing will be added to the delivery workflow.</Text>
+              <Text style={styles.cardSub}>Change your availability and share GPS location during an active delivery.</Text>
             </View>
             <Text style={styles.sectionTitle}>Active assignments ({deliveryQuery.data?.length || 0})</Text>
             {deliveryQuery.data?.map((assignment) => (
-              <View key={assignment.id} style={styles.kitchenCard}>
+              <Pressable key={assignment.id} onPress={() => router.push({ pathname: "/delivery/[id]", params: { id: String(assignment.id) } })} style={styles.kitchenCard}>
                 <Text style={styles.cardTitle}>Order {assignment.orderNumber}</Text>
                 <Text style={styles.cardSub}>{assignment.assignmentStatus} · {assignment.deliveryAddress}</Text>
                 <Text style={styles.amount}>{money(assignment.totalAmount)}</Text>
-              </View>
+              </Pressable>
             ))}
           </>
         ) : null}
@@ -199,6 +199,7 @@ export default function RoleHomeScreen() {
             <Pressable onPress={() => router.push("/account")} style={styles.quickAction}><Text style={styles.quickActionText}>Account</Text></Pressable>
           </View>
           <Pressable onPress={() => router.push("/kitchen")} style={styles.primaryAction}><Text style={styles.primaryActionTitle}>Open kitchen workspace</Text><Text style={styles.primaryActionSub}>Orders, menu, inventory, staff and delivery operations</Text></Pressable>
+          </>
         ) : null}
 
         {role === "CUSTOMER" ? (
