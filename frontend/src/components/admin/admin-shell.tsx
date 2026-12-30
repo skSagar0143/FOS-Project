@@ -16,6 +16,7 @@ import { useToast } from "@/providers/toast-provider";
 const navigation = [
   { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
   { label: "Orders", href: "/admin/orders", icon: Package },
+  { label: "Restaurants", href: "/admin/restaurants", icon: Store },
   { label: "Kitchens", href: "/admin/kitchens", icon: Store },
   { label: "Customers", href: "/admin/customers", icon: Users },
   { label: "Users", href: "/admin/users", icon: Users },
