@@ -161,10 +161,10 @@ export function KitchenShell({ children }: { children: ReactNode }) {
     )}>
       <div className={cn("mb-8 flex items-center", sidebarCollapsed ? "justify-center" : "justify-between px-2")}>
         <Link href="/kitchen" className="flex min-w-0 items-center gap-3" onClick={() => setMobileOpen(false)}>
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--color-accent)] text-[#071018] shadow-lg"><ChefHat size={22}/></span>
+          <span className={cn("flex shrink-0 items-center justify-center rounded-2xl bg-[var(--color-accent)] text-[#071018] shadow-lg", sidebarCollapsed ? "size-9" : "size-11")}><ChefHat size={22}/></span>
           {!sidebarCollapsed && <span className="min-w-0"><span className="block truncate text-sm font-extrabold tracking-tight">FoodOrderSystem</span><span className="mt-0.5 block text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--color-text-tertiary)]">Kitchen workspace</span></span>}
         </Link>
-        <button onClick={() => setSidebarExpanded(!sidebarExpanded)} className="rounded-lg p-2 text-[var(--color-text-tertiary)] hover:bg-[var(--color-surface-active)]" aria-label={sidebarExpanded ? "Collapse sidebar" : "Expand sidebar"} title={sidebarExpanded ? "Collapse sidebar" : "Expand sidebar"}>{sidebarExpanded ? <ChevronLeft size={17}/> : <Menu size={17}/>}</button>
+        <button onClick={() => setSidebarExpanded(!sidebarExpanded)} className={cn("rounded-lg text-[var(--color-text-tertiary)] hover:bg-[var(--color-surface-active)]", sidebarCollapsed ? "p-1.5" : "p-2")} aria-label={sidebarExpanded ? "Collapse sidebar" : "Expand sidebar"} title={sidebarExpanded ? "Collapse sidebar" : "Expand sidebar"}>{sidebarExpanded ? <ChevronLeft size={17}/> : <Menu size={17}/>}</button>
       </div>
       {!sidebarCollapsed && <p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--color-text-tertiary)]">Manage kitchen</p>}
       <nav className="flex-1 space-y-1 overflow-y-auto" aria-label="Kitchen navigation">
