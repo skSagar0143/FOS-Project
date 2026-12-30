@@ -89,9 +89,9 @@ export function CustomerSupportPage() {
       <GlassCard padding="lg" className="space-y-4">
         <div><h2 className="font-extrabold text-foreground">Create a new ticket</h2><p className="mt-1 text-xs text-muted-foreground">Please include enough detail so the team can help quickly.</p></div>
         <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
-          <TextInput label="Subject" value={subject} onChange={setSubject} required maxLength={160} placeholder="Briefly describe the issue" />
-          <SelectInput label="Category" value={category} onChange={(value) => setCategory(value)} options={[{value:"ORDER",label:"Order"},{value:"PAYMENT",label:"Payment"},{value:"DELIVERY",label:"Delivery"},{value:"REFUND",label:"Refund"},{value:"ACCOUNT",label:"Account"},{value:"OTHER",label:"Other"}]} />
-          <div className="sm:col-span-2"><TextArea label="Description" value={description} onChange={setDescription} required rows={4} maxLength={4000} placeholder="Tell us what happened and what you need help with..." /></div>
+          <TextInput label="Subject" value={subject} onChange={(event) => setSubject(event.target.value)} required maxLength={160} placeholder="Briefly describe the issue" />
+          <SelectInput label="Category" value={category} onChange={(event) => setCategory(event.target.value)} options={[{value:"ORDER",label:"Order"},{value:"PAYMENT",label:"Payment"},{value:"DELIVERY",label:"Delivery"},{value:"REFUND",label:"Refund"},{value:"ACCOUNT",label:"Account"},{value:"OTHER",label:"Other"}]} />
+          <div className="sm:col-span-2"><TextArea label="Description" value={description} onChange={(event) => setDescription(event.target.value)} required rows={4} maxLength={4000} placeholder="Tell us what happened and what you need help with..." /></div>
           <div className="flex justify-end sm:col-span-2"><button disabled={saving || !subject.trim() || !description.trim()} className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-xs font-extrabold text-primary-foreground disabled:opacity-50">{saving ? <LoaderCircle className="size-4 animate-spin" /> : <Send className="size-4" />} Submit ticket</button></div>
         </form>
       </GlassCard>
