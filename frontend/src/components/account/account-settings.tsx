@@ -3,7 +3,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
-import { LoaderCircle, LockKeyhole, Save, UserRound } from "lucide-react";
+import { LoaderCircle, LockKeyhole, Save, UserRound, CreditCard, Bell, LifeBuoy, Settings2 } from "lucide-react";
+import Link from "next/link";
 import { GlassCard } from "@/components/common/glass-card";
 import { CustomerAddresses } from "@/components/account/customer-addresses";
 import { SectionHeading } from "@/components/common/section-heading";
@@ -167,7 +168,20 @@ export function AccountSettings() {
           </form>
         </GlassCard>
       </div>
-      {profile?.role === "CUSTOMER" && <CustomerAddresses />}
+      {profile?.role === "CUSTOMER" && (
+        <>
+          <CustomerAddresses />
+          <section className="space-y-3">
+            <div><h2 className="text-base font-extrabold text-foreground">Customer services</h2><p className="text-xs text-muted-foreground">Payments, notifications and support requests.</p></div>
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              <Link href="/payments" className="flex items-center gap-3 rounded-2xl border border-border bg-card/70 p-4 transition hover:border-primary/40 hover:bg-primary/5"><CreditCard className="size-5 text-primary" /><span><b className="block text-sm text-foreground">Payment history</b><small className="text-xs text-muted-foreground">View your transactions</small></span></Link>
+              <Link href="/notification-settings" className="flex items-center gap-3 rounded-2xl border border-border bg-card/70 p-4 transition hover:border-primary/40 hover:bg-primary/5"><Settings2 className="size-5 text-primary" /><span><b className="block text-sm text-foreground">Notification preferences</b><small className="text-xs text-muted-foreground">Choose update channels</small></span></Link>
+              <Link href="/support" className="flex items-center gap-3 rounded-2xl border border-border bg-card/70 p-4 transition hover:border-primary/40 hover:bg-primary/5"><LifeBuoy className="size-5 text-primary" /><span><b className="block text-sm text-foreground">Customer support</b><small className="text-xs text-muted-foreground">Create and track tickets</small></span></Link>
+              <Link href="/notifications" className="flex items-center gap-3 rounded-2xl border border-border bg-card/70 p-4 transition hover:border-primary/40 hover:bg-primary/5"><Bell className="size-5 text-primary" /><span><b className="block text-sm text-foreground">Notifications</b><small className="text-xs text-muted-foreground">Order and account updates</small></span></Link>
+            </div>
+          </section>
+        </>
+      )}
     </div>
   );
 }
