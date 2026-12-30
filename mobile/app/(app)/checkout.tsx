@@ -19,6 +19,8 @@ interface AddressPayload {
   pincode: string; defaultAddress: boolean; latitude?: number; longitude?: number;
 }
 interface Cart { totalItems: number; subtotal: number; }
+interface Kitchen { id: number; kitchenName: string; }
+interface CouponValidation { valid: boolean; message: string; couponCode?: string; subtotal: number; discountAmount: number; payableAmount: number; }
 interface Order { id: number; orderNumber: string; status: string; totalAmount: number; }
 interface OnlinePayment { paymentId: number; orderId: number; orderNumber: string; razorpayOrderId: string; razorpayKeyId: string; amount: number; currency: string; }
 
@@ -39,9 +41,15 @@ export default function CheckoutScreen() {
   const [locationBusy, setLocationBusy] = useState(false);
   const [locationMessage, setLocationMessage] = useState("");
   const [error, setError] = useState("");
+  const [couponCode, setCouponCode] = useState("");
 
   const cartQuery = useQuery({ queryKey: ["mobile", "cart"], queryFn: () => getApi<Cart>("/customers/cart") });
   const addressesQuery = useQuery({ queryKey: ["mobile", "addresses"], queryFn: () => getApi<Address[]>("/customers/addresses") });
+  const kitchenQuery = useQuery({ queryKey: ["mobile", "public-kitchen"], queryFn: () => getApi<Kitchen[]>("/kitchen") });
+
+  const couponValidation = useMutation({
+    mutationFn: () => postApi<CouponValidation, { code: string }>(`/coupons/validate?subtotal=${cartQuery.data?.subtotal || 0}&kitchenId=${kitchenQuery.data?.[0]?.id}`, { code: couponCode.trim() }),
+  });
 
   const createAddress = useMutation({
     mutationFn: (payload: AddressPayload) => postApi<Address, AddressPayload>("/customers/addresses", payload),
@@ -55,7 +63,7 @@ export default function CheckoutScreen() {
   });
 
   const placeOrder = useMutation({
-    mutationFn: async (payload: { addressId: number; paymentMethod: "COD" | "ONLINE"; customerNote: string }) => {
+    mutationFn: async (payload: { addressId: number; paymentMethod: "COD" | "ONLINE"; customerNote: string; couponCode?: string }) => {
       const order = await postApi<Order, typeof payload>("/customers/orders", payload);
       setPendingOrderId(order.id);
       if (payload.paymentMethod === "ONLINE") {
@@ -138,8 +146,12 @@ export default function CheckoutScreen() {
       setError("Add or select a delivery address first.");
       return;
     }
+    if (couponCode.trim() && !couponValidation.data?.valid) {
+      setError("Validate your coupon or remove the coupon code before placing the order.");
+      return;
+    }
     setPendingOrderId(null);
-    placeOrder.mutate({ addressId: activeAddressId, paymentMethod, customerNote: note.trim() });
+    placeOrder.mutate({ addressId: activeAddressId, paymentMethod, customerNote: note.trim(), couponCode: couponValidation.data?.valid ? couponValidation.data.couponCode : undefined });
   }
 
   return (
@@ -176,6 +188,13 @@ export default function CheckoutScreen() {
           </View>
         ) : null}
 
+        <Text style={styles.sectionTitle}>Coupon code</Text>
+        <View style={styles.couponRow}>
+          <TextInput value={couponCode} onChangeText={(value) => { setCouponCode(value.toUpperCase()); couponValidation.reset(); }} placeholder="Enter coupon code" placeholderTextColor="#94A3B8" autoCapitalize="characters" style={styles.couponInput} />
+          <Pressable disabled={!couponCode.trim() || couponValidation.isPending || !cartQuery.data?.subtotal || !kitchenQuery.data?.[0]?.id} onPress={() => couponValidation.mutate()} style={styles.couponButton}>{couponValidation.isPending ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryText}>Apply</Text>}</Pressable>
+        </View>
+        {couponValidation.data ? <Text style={[styles.couponMessage, !couponValidation.data.valid && styles.error]}>{couponValidation.data.message}{couponValidation.data.valid ? ` · You save ₹${Number(couponValidation.data.discountAmount).toFixed(2)}` : ""}</Text> : null}
+        {!!couponValidation.error && <Text style={styles.error}>{getApiErrorMessage(couponValidation.error)}</Text>}
         <Text style={styles.sectionTitle}>Payment method</Text>
         <Pressable onPress={() => setPaymentMethod("COD")} style={[styles.addressCard, paymentMethod === "COD" && styles.addressSelected]}><Text style={styles.addressName}>Cash on Delivery</Text><Text style={styles.muted}>Pay when your order arrives.</Text>{paymentMethod === "COD" ? <Text style={styles.defaultTag}>SELECTED</Text> : null}</Pressable>
         <Pressable onPress={() => setPaymentMethod("ONLINE")} style={[styles.addressCard, paymentMethod === "ONLINE" && styles.addressSelected]}><Text style={styles.addressName}>Pay Online</Text><Text style={styles.muted}>UPI, cards and supported methods through Razorpay.</Text>{paymentMethod === "ONLINE" ? <Text style={styles.defaultTag}>SELECTED</Text> : null}</Pressable>
@@ -183,6 +202,8 @@ export default function CheckoutScreen() {
         <TextInput value={note} onChangeText={setNote} placeholder="Any delivery or preparation instructions" placeholderTextColor="#94A3B8" multiline style={styles.noteInput} maxLength={500} />
         <View style={styles.summary}>
           <View style={styles.row}><Text style={styles.muted}>Items ({cartQuery.data?.totalItems || 0})</Text><Text style={styles.value}>₹{Number(cartQuery.data?.subtotal || 0).toFixed(2)}</Text></View>
+          {couponValidation.data?.valid ? <View style={styles.row}><Text style={styles.muted}>Coupon discount</Text><Text style={styles.discount}>−₹{Number(couponValidation.data.discountAmount).toFixed(2)}</Text></View> : null}
+          {couponValidation.data?.valid ? <View style={styles.row}><Text style={styles.totalLabel}>Payable before delivery/tax</Text><Text style={styles.totalValue}>₹{Number(couponValidation.data.payableAmount).toFixed(2)}</Text></View> : null}
           <Text style={styles.muted}>Delivery fee and taxes are calculated by the server when the order is placed.</Text>
           <Pressable disabled={placeOrder.isPending || !cartQuery.data?.totalItems} onPress={submitOrder} style={styles.primary}>{placeOrder.isPending ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryText}>{paymentMethod === "COD" ? "Place COD order" : "Place order & pay online"}</Text>}</Pressable>
         </View>
@@ -228,6 +249,13 @@ const styles = StyleSheet.create({
   label: { color: "#334155", fontSize: 11, fontWeight: "800", marginBottom: 6 },
   input: { height: 44, borderWidth: 1, borderColor: "#E2E8F0", borderRadius: 10, paddingHorizontal: 12, color: "#0F172A", backgroundColor: "#F8FAFC", fontSize: 13 },
   noteInput: { minHeight: 78, borderWidth: 1, borderColor: "#E2E8F0", borderRadius: 12, padding: 12, color: "#0F172A", backgroundColor: "#FFFFFF", textAlignVertical: "top" },
+  couponRow: { flexDirection: "row", gap: 8 },
+  couponInput: { flex: 1, height: 45, borderWidth: 1, borderColor: "#E2E8F0", borderRadius: 10, paddingHorizontal: 12, color: "#0F172A", backgroundColor: "#FFFFFF" },
+  couponButton: { minWidth: 84, height: 45, borderRadius: 10, backgroundColor: "#EA580C", alignItems: "center", justifyContent: "center", paddingHorizontal: 12 },
+  couponMessage: { color: "#15803D", fontSize: 11, marginTop: 7 },
+  discount: { color: "#15803D", fontWeight: "900" },
+  totalLabel: { color: "#0F172A", fontWeight: "900", fontSize: 12 },
+  totalValue: { color: "#0F172A", fontWeight: "900", fontSize: 13 },
   summary: { backgroundColor: "#FFFFFF", borderRadius: 16, padding: 16, borderWidth: 1, borderColor: "#E2E8F0", marginTop: 15 },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   value: { color: "#0F172A", fontWeight: "900" },
