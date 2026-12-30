@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import {
@@ -12,9 +13,10 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { getApi, getApiErrorMessage } from "@/services/api";
+import { getApi, getApiErrorMessage, postApi } from "@/services/api";
 import { requestCurrentLocation, reverseGeocodeCoordinates } from "@/services/location";
 
+interface CartResponse { cartId: number; totalItems: number; subtotal: number; }
 interface FoodItem {
   id: number;
   name: string;
@@ -32,6 +34,16 @@ export default function MenuScreen() {
   const [location, setLocation] = useState("");
   const [locationBusy, setLocationBusy] = useState(false);
   const [locationError, setLocationError] = useState("");
+  const [cartMessage, setCartMessage] = useState("");
+  const queryClient = useQueryClient();
+  const addToCart = useMutation({
+    mutationFn: (foodItemId: number) => postApi<CartResponse, { foodItemId: number; quantity: number }>("/customers/cart/items", { foodItemId, quantity: 1 }),
+    onSuccess: async () => {
+      setCartMessage("Added to your cart.");
+      await queryClient.invalidateQueries({ queryKey: ["mobile", "cart"] });
+    },
+    onError: (error) => setCartMessage(getApiErrorMessage(error, "Could not add this item to cart.")),
+  });
   const menuQuery = useQuery({
     queryKey: ["mobile", "public-menu"],
     queryFn: () => getApi<FoodItem[]>("/menu/items/available"),
@@ -79,7 +91,11 @@ export default function MenuScreen() {
           </Pressable>
         </View>
         {!!locationError && <Text style={styles.locationError}>{locationError}</Text>}
-        <Text style={styles.heading}>What are you craving?</Text>
+        <View style={styles.menuHeadingRow}>
+          <Text style={styles.heading}>What are you craving?</Text>
+          <Pressable onPress={() => router.push("/cart")} style={styles.cartButton}><Text style={styles.cartButtonText}>Cart</Text></Pressable>
+        </View>
+        {!!cartMessage && <Text style={styles.cartMessage}>{cartMessage}</Text>}
         <TextInput
           value={search}
           onChangeText={setSearch}
@@ -110,6 +126,9 @@ export default function MenuScreen() {
                     <Text style={styles.price}>₹{Number(item.price).toFixed(2)}</Text>
                     {!!item.preparationTimeMinutes && <Text style={styles.prep}>{item.preparationTimeMinutes} min</Text>}
                   </View>
+                  <Pressable onPress={() => addToCart.mutate(item.id)} disabled={addToCart.isPending || item.available === false} style={styles.addButton}>
+                    <Text style={styles.addButtonText}>{addToCart.isPending ? "Adding…" : "Add to cart"}</Text>
+                  </Pressable>
                 </View>
               </View>
             ))}
@@ -135,7 +154,11 @@ const styles = StyleSheet.create({
   locationButton: { paddingHorizontal: 12, paddingVertical: 10, backgroundColor: "#FFF7ED", borderRadius: 11 },
   locationButtonText: { color: "#C2410C", fontSize: 12, fontWeight: "800" },
   locationError: { color: "#B91C1C", fontSize: 12, marginTop: -12, marginBottom: 15 },
-  heading: { color: "#0F172A", fontSize: 23, fontWeight: "900", marginBottom: 13 },
+  menuHeadingRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  heading: { color: "#0F172A", fontSize: 23, fontWeight: "900", marginBottom: 13, flex: 1 },
+  cartButton: { backgroundColor: "#111827", paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12, marginBottom: 13 },
+  cartButtonText: { color: "#FFFFFF", fontWeight: "800", fontSize: 12 },
+  cartMessage: { color: "#C2410C", fontSize: 12, fontWeight: "700", marginBottom: 10 },
   search: { height: 50, borderWidth: 1, borderColor: "#E2E8F0", borderRadius: 14, paddingHorizontal: 15, backgroundColor: "#FFFFFF", color: "#0F172A", marginBottom: 18 },
   list: { gap: 12 },
   foodCard: { flexDirection: "row", backgroundColor: "#FFFFFF", borderRadius: 17, padding: 11, borderWidth: 1, borderColor: "#E2E8F0", gap: 12 },
@@ -152,6 +175,8 @@ const styles = StyleSheet.create({
   bottomRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 7 },
   price: { color: "#0F172A", fontWeight: "900", fontSize: 15 },
   prep: { color: "#64748B", fontSize: 10 },
+  addButton: { alignSelf: "flex-start", backgroundColor: "#FFF7ED", borderRadius: 9, paddingHorizontal: 11, paddingVertical: 7, marginTop: 8 },
+  addButtonText: { color: "#C2410C", fontWeight: "800", fontSize: 11 },
   state: { padding: 30, alignItems: "center", gap: 10 },
   stateText: { color: "#64748B", fontSize: 12 },
   empty: { padding: 22, backgroundColor: "#FFFFFF", borderRadius: 16, alignItems: "center" },
