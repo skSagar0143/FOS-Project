@@ -6,17 +6,20 @@ import { GlassCard } from "@/components/common/glass-card";
 import { SectionHeading } from "@/components/common/section-heading";
 import { AdminKitchenManagement } from "@/components/admin/admin-kitchen-management";
 import { SearchInput, SelectInput } from "@/components/form";
-import { getApi } from "@/services/api";
+import { getApi, patchApi } from "@/services/api";
 
 type Row = Record<string, unknown>;
 type PageResult<T> = { content: T[]; totalElements: number; totalPages: number; number: number; size: number; };
-type Config = { title: string; description: string; endpoint: string; detail?: string; search?: string; filters?: { label: string; param: string; values: string[] }[]; };
+type Config = { title: string; description: string; endpoint: string; detail?: string; search?: string; filters?: { label: string; param: string; values: string[] }[]; statusAction?: { endpoint: string; statusKey: string }; };
 
 const configs: Record<string, Config> = {
   orders: { title: "Orders", description: "Platform-wide order monitoring and order details.", endpoint: "/admin/orders", detail: "/admin/orders", search: "search", filters: [{ label: "Order status", param: "orderStatus", values: ["PLACED","ACCEPTED","REJECTED","PREPARING","READY_FOR_PICKUP","OUT_FOR_DELIVERY","DELIVERED","CANCELLED"] }, { label: "Payment status", param: "paymentStatus", values: ["PENDING","PAID","FAILED","REFUNDED"] }] },
   customers: { title: "Customers", description: "Customer accounts and account activity.", endpoint: "/admin/customers", detail: "/admin/customers", search: "search", filters: [{ label: "Account status", param: "status", values: ["ACTIVE","PENDING","LOCKED","DISABLED"] }] },
   delivery: { title: "Delivery partners", description: "Delivery-person accounts and account activity.", endpoint: "/admin/delivery-persons", detail: "/admin/delivery-persons", search: "search", filters: [{ label: "Account status", param: "status", values: ["ACTIVE","PENDING","LOCKED","DISABLED"] }] },
-  payments: { title: "Payments", description: "Payment records, methods and processing status.", endpoint: "/admin/payments", detail: "/admin/payments", search: "search", filters: [{ label: "Payment status", param: "paymentStatus", values: ["PENDING","SUCCESS","FAILED","REFUNDED"] }] },
+  payments: { title: "Payments", description: "Payment records, methods and processing status.", endpoint: "/admin/payments", detail: "/admin/payments", search: "search", filters: [{ label: "Payment status", param: "paymentStatus", values: ["PENDING","PAID","FAILED","REFUNDED","PARTIALLY_REFUNDED"] }] },
+  users: { title: "User management", description: "Search platform accounts, review roles and manage account access.", endpoint: "/admin/users", detail: "/admin/users", search: "search", filters: [{ label: "Role", param: "role", values: ["SUPER_ADMIN","KITCHEN_OWNER","KITCHEN_MANAGER","KITCHEN_STAFF","DELIVERY_PERSON","CUSTOMER"] }, { label: "Account status", param: "status", values: ["ACTIVE","PENDING","LOCKED","DISABLED"] }], statusAction: { endpoint: "/admin/users", statusKey: "status" } },
+  refunds: { title: "Refund management", description: "Review refund records and provider processing outcomes. Refund execution is not exposed by the current backend.", endpoint: "/admin/refunds", detail: "/admin/refunds", search: "search", filters: [{ label: "Refund status", param: "refundStatus", values: ["PENDING","PROCESSED","FAILED"] }] },
+  "security-events": { title: "Security events", description: "Monitor authentication and platform security events.", endpoint: "/admin/security-events" },
   reports: { title: "Reports & analytics", description: "Revenue analytics from the platform reporting service.", endpoint: "/admin/reports/revenue" },
   support: { title: "Support inbox", description: "Support ticket workflow is not yet available in the backend.", endpoint: "" },
   settings: { title: "Audit logs", description: "Review platform administration activity.", endpoint: "/admin/audit-logs", search: "search" },
@@ -55,7 +58,7 @@ export function AdminWorkspace({ section }: { section: string }) {
   const [filters, setFilters] = useState<Record<string, string>>({});
   const [page, setPage] = useState(0);
   const [total, setTotal] = useState(0);
-  const [detail, setDetail] = useState<Row | null>(null);
+  const [detail, setDetail] = useState<Row | null>(null);\n  const [actionBusy, setActionBusy] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -88,7 +91,7 @@ export function AdminWorkspace({ section }: { section: string }) {
   useEffect(() => { void load(); // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [section, query]);
 
-  async function openDetail(row: Row) {
+  async function updateAccountStatus(row: Row) {\n    if (!config?.statusAction || typeof row.id !== "number") return;\n    const current = String(row[config.statusAction.statusKey] ?? "");\n    const next = current === "ACTIVE" ? "DISABLED" : "ACTIVE";\n    if (current !== "ACTIVE" && current !== "DISABLED") return;\n    setActionBusy(row.id);\n    try {\n      await patchApi(config.statusAction.endpoint + "/" + row.id + "/status", { status: next });\n      await load();\n    } catch (e) {\n      setError(e instanceof Error ? e.message : "Could not update account status.");\n    } finally { setActionBusy(null); }\n  }\n\n  async function openDetail(row: Row) {
     const id = row.id;
     if (!config?.detail || id === undefined) { setDetail(row); return; }
     try { setDetail(await getApi<Row>(config.detail + "/" + String(id))); }
@@ -120,13 +123,13 @@ export function AdminWorkspace({ section }: { section: string }) {
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-left text-xs">
-            <thead><tr className="bg-muted/40 text-[10px] uppercase tracking-wider text-muted-foreground"><th className="px-5 py-4">Reference</th>{columns.map((key) => <th key={key} className="px-4 py-4">{key.replace(/([A-Z])/g," $1")}</th>)}<th className="px-5 py-4">Details</th></tr></thead>
+            <thead><tr className="bg-muted/40 text-[10px] uppercase tracking-wider text-muted-foreground"><th className="px-5 py-4">Reference</th>{columns.map((key) => <th key={key} className="px-4 py-4">{key.replace(/([A-Z])/g," $1")}</th>)}<th className="px-5 py-4">Actions</th></tr></thead>
             <tbody>
               {loading ? <tr><td colSpan={columns.length + 2} className="py-14 text-center text-muted-foreground"><LoaderCircle className="mx-auto mb-2 animate-spin" size={20}/>Loading live records...</td></tr>
               : rows.map((row, index) => <tr key={String(row.id ?? index)} className="border-t border-border hover:bg-muted/20">
                 <td className="px-5 py-4 font-bold text-foreground">{printable(primaryKey ? row[primaryKey] : row.id)}</td>
                 {columns.map((key) => <td key={key} className="max-w-[220px] truncate px-4 py-4 text-muted-foreground">{/amount|total|subtotal|fee|revenue/i.test(key) ? money(row[key]) : /createdAt|updatedAt|paidAt|processedAt/i.test(key) ? dateText(row[key]) : printable(row[key])}</td>)}
-                <td className="px-5 py-4"><button onClick={() => void openDetail(row)} className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 font-bold text-primary hover:bg-primary/10"><Eye size={13}/>View</button></td>
+                <td className="px-5 py-4"><div className="flex items-center gap-2"><button onClick={() => void openDetail(row)} className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 font-bold text-primary hover:bg-primary/10"><Eye size={13}/>View</button>{config.statusAction && (row.status === "ACTIVE" || row.status === "DISABLED") && <button disabled={actionBusy === row.id} onClick={() => void updateAccountStatus(row)} className="rounded-lg border border-border px-2 py-1.5 font-bold disabled:opacity-50">{actionBusy === row.id ? "Saving…" : row.status === "ACTIVE" ? "Disable" : "Activate"}</button>}</div></td>
               </tr>)}
               {!loading && rows.length === 0 && <tr><td colSpan={columns.length + 2} className="px-5 py-14 text-center"><Search className="mx-auto mb-2 text-muted-foreground" size={20}/><p className="font-bold text-foreground">No records found</p><p className="mt-1 text-muted-foreground">Try another search or filter.</p></td></tr>}
             </tbody>
