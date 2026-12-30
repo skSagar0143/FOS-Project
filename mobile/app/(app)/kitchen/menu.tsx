@@ -21,6 +21,7 @@ export default function KitchenMenuScreen() {
   const [vegetarian, setVegetarian] = useState(false);
   const [prep, setPrep] = useState("25");
   const [message, setMessage] = useState("");
+  const [editingItemId, setEditingItemId] = useState<number | null>(null);
   const [imageUrl, setImageUrl] = useState("");
   const [uploadingImage, setUploadingImage] = useState(false);
   const [categoryName, setCategoryName] = useState("");
@@ -35,7 +36,12 @@ export default function KitchenMenuScreen() {
   });
   const create = useMutation({
     mutationFn: (payload: FoodPayload) => postApi<FoodItem, FoodPayload>("/menu/items", payload),
-    onSuccess: async () => { setName(""); setPrice(""); setDescription(""); setMessage("Food item created."); await client.invalidateQueries({ queryKey: ["mobile", "kitchen-menu-items"] }); },
+    onSuccess: async () => { setName(""); setPrice(""); setDescription(""); setImageUrl(""); setEditingItemId(null); setMessage("Food item created."); await client.invalidateQueries({ queryKey: ["mobile", "kitchen-menu-items"] }); },
+    onError: (error) => setMessage(getApiErrorMessage(error)),
+  });
+  const updateItem = useMutation({
+    mutationFn: (payload: FoodPayload) => putApi<FoodItem, FoodPayload>(`/menu/items/${editingItemId}`, payload),
+    onSuccess: async () => { setName(""); setPrice(""); setDescription(""); setImageUrl(""); setEditingItemId(null); setMessage("Food item updated."); await client.invalidateQueries({ queryKey: ["mobile", "kitchen-menu-items"] }); },
     onError: (error) => setMessage(getApiErrorMessage(error)),
   });
   const update = useMutation({
@@ -84,7 +90,9 @@ export default function KitchenMenuScreen() {
       setMessage("Enter item name, valid price and select a category.");
       return;
     }
-    create.mutate({ name: name.trim(), description: description.trim(), categoryId: selected, price: Number(price), imageUrl, vegetarian, preparationTimeMinutes: Number(prep) || 25, displayOrder: 0, available: true, active: true });
+    const payload: FoodPayload = { name: name.trim(), description: description.trim(), categoryId: selected, price: Number(price), imageUrl, vegetarian, preparationTimeMinutes: Number(prep) || 25, displayOrder: 0, available: true, active: true };
+    if (editingItemId) updateItem.mutate(payload);
+    else create.mutate(payload);
   }
 
   return (
@@ -92,7 +100,7 @@ export default function KitchenMenuScreen() {
       <View style={styles.header}><Pressable onPress={() => router.back()} style={styles.back}><Text style={styles.backText}>‹</Text></Pressable><Text style={styles.title}>Menu management</Text></View>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.form}>
-          <Text style={styles.section}>Add food item</Text>
+          <Text style={styles.section}>{editingItemId ? "Edit food item" : "Add food item"}</Text>
           <Text style={styles.label}>Food categories</Text>
           <View style={styles.categoryCreate}><TextInput value={categoryName} onChangeText={setCategoryName} placeholder="New category name" placeholderTextColor="#94A3B8" style={[styles.input, { flex: 1 }]} /><Pressable disabled={!categoryName.trim() || createCategory.isPending} onPress={() => createCategory.mutate()} style={styles.categoryButton}><Text style={styles.categoryButtonText}>Add</Text></Pressable></View>
           <Field label="Food name" value={name} onChangeText={setName} />
@@ -104,7 +112,8 @@ export default function KitchenMenuScreen() {
           <View style={styles.switchRow}><Text style={styles.label}>Vegetarian item</Text><Switch value={vegetarian} onValueChange={setVegetarian} trackColor={{ true: "#16A34A" }} /></View>
           <Text style={styles.label}>Food image</Text>
           <View style={styles.imageRow}>{imageUrl ? <Image source={{ uri: imageUrl }} style={styles.preview} /> : <View style={styles.previewFallback}><Text style={styles.itemMeta}>No image selected</Text></View>}<Pressable disabled={uploadingImage || !kitchenId} onPress={chooseImage} style={styles.categoryButton}>{uploadingImage ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.categoryButtonText}>Choose image</Text>}</Pressable></View>
-          <Pressable disabled={create.isPending} onPress={submit} style={styles.primary}>{create.isPending ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryText}>Create food item</Text>}</Pressable>
+          <Pressable disabled={create.isPending || updateItem.isPending} onPress={submit} style={styles.primary}>{create.isPending || updateItem.isPending ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryText}>{editingItemId ? "Save food item" : "Create food item"}</Text>}</Pressable>
+          {editingItemId ? <Pressable onPress={() => { setEditingItemId(null); setName(""); setPrice(""); setDescription(""); setImageUrl(""); }} style={styles.cancel}><Text style={styles.cancelText}>Cancel editing</Text></Pressable> : null}
           {!!message && <Text style={styles.message}>{message}</Text>}
         </View>
         <Text style={styles.section}>Existing food items ({items.data?.length || 0})</Text>
@@ -114,7 +123,7 @@ export default function KitchenMenuScreen() {
           <View key={item.id} style={styles.item}>
             <View style={{ flex: 1 }}><Text style={styles.itemName}>{item.name}</Text><Text style={styles.itemMeta}>₹{Number(item.price).toFixed(2)} · {item.categoryName || "Uncategorised"} · {item.vegetarian ? "Veg" : "Non-veg"}</Text></View>
             <View style={styles.switchCol}><Text style={styles.itemMeta}>{item.available ? "Available" : "Unavailable"}</Text><Switch value={item.available} onValueChange={() => update.mutate(item)} trackColor={{ true: "#16A34A" }} /></View>
-            <Pressable onPress={() => remove.mutate(item.id)}><Text style={styles.delete}>Delete</Text></Pressable>
+            <View style={styles.itemActions}><Pressable onPress={() => { setEditingItemId(item.id); setName(item.name); setPrice(String(item.price)); setDescription(item.description || ""); setCategoryId(item.categoryId); setVegetarian(item.vegetarian); setPrep(String(item.preparationTimeMinutes || 25)); setImageUrl(item.imageUrl || ""); }}><Text style={styles.edit}>Edit</Text></Pressable><Pressable onPress={() => remove.mutate(item.id)}><Text style={styles.delete}>Delete</Text></Pressable></View>
           </View>
         ))}
       </ScrollView>
@@ -155,6 +164,10 @@ const styles = StyleSheet.create({
   itemName: { color: "#0F172A", fontWeight: "900", fontSize: 13 },
   itemMeta: { color: "#64748B", fontSize: 10, marginTop: 4 },
   switchCol: { alignItems: "center" },
+  itemActions: { flexDirection: "row", gap: 8, marginTop: 8 },
+  edit: { color: "#C2410C", fontSize: 10, fontWeight: "900" },
+  cancel: { alignItems: "center", padding: 9, marginTop: 3 },
+  cancelText: { color: "#64748B", fontSize: 10, fontWeight: "800" },
   delete: { color: "#B91C1C", fontSize: 10, fontWeight: "900" },
   error: { color: "#B91C1C", fontSize: 12 },
 });
