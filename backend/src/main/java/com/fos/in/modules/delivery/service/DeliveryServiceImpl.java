@@ -103,6 +103,7 @@ public class DeliveryServiceImpl implements DeliveryService {
 
 		DeliveryAssignment savedAssignment = deliveryAssignmentRepository.save(assignment);
 
+		conversationService.createConversation(order.getId());
 		conversationService.addDeliveryPerson(order.getId());
 		notificationService.createNotification(deliveryPerson.getId(), "New delivery assignment",
 				"Order " + order.getOrderNumber() + " is ready for pickup. Please review and respond to the assignment.",
