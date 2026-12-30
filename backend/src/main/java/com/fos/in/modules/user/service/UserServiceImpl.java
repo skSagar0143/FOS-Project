@@ -59,14 +59,20 @@ public class UserServiceImpl implements UserService {
 	@Override
 	@Transactional(readOnly = true)
 	public UserResponse getUserById(Long id) {
-		return userMapper.toResponse(userRepository.findById(id)
-				.orElseThrow(() -> new IllegalArgumentException("User not found with ID: " + id)));
+		User user = userRepository.findById(id)
+				.orElseThrow(() -> new IllegalArgumentException("User not found with ID: " + id));
+		if (!isKitchenStaffRole(user.getRole())) {
+			throw new IllegalArgumentException("User not found in kitchen staff");
+		}
+		return userMapper.toResponse(user);
 	}
 
 	@Override
 	@Transactional(readOnly = true)
 	public List<UserResponse> getAllUsers() {
-		return userRepository.findAll().stream().map(userMapper::toResponse).toList();
+		return userRepository.findAll().stream()
+				.filter(user -> isKitchenStaffRole(user.getRole()))
+				.map(userMapper::toResponse).toList();
 	}
 
 	@Override
@@ -94,8 +100,8 @@ public class UserServiceImpl implements UserService {
 	@Override
 	public UserResponse updateUserStatus(Long userId, UserStatusUpdateRequest request) {
 		User user = findUser(userId);
-		if (user.getRole() == UserRole.KITCHEN_OWNER || user.getRole() == UserRole.SUPER_ADMIN) {
-			throw new IllegalArgumentException("Owner and super admin status cannot be changed here");
+		if (!isKitchenStaffRole(user.getRole())) {
+			throw new IllegalArgumentException("Only kitchen staff accounts can be managed here");
 		}
 		UserStatus newStatus = request.getStatus();
 		user.setStatus(newStatus);
@@ -124,6 +130,7 @@ public class UserServiceImpl implements UserService {
 	@Override
 	public UserResponse updateMyProfile(Long userId, UserProfileUpdateRequest request) {
 		User user = findUser(userId);
+		boolean contactChanged = false;
 		if (request.getFullName() != null && !request.getFullName().isBlank()) {
 			user.setFullName(request.getFullName().trim());
 		}
@@ -133,6 +140,7 @@ public class UserServiceImpl implements UserService {
 					.ifPresent(existing -> { throw new IllegalArgumentException("Email is already registered"); });
 			user.setEmail(email);
 			user.setEmailVerified(false);
+			contactChanged = true;
 		}
 		String phone = normalizePhone(request.getPhone());
 		if (phone != null && !phone.equals(user.getPhone())) {
@@ -140,12 +148,17 @@ public class UserServiceImpl implements UserService {
 					.ifPresent(existing -> { throw new IllegalArgumentException("Phone number is already registered"); });
 			user.setPhone(phone);
 			user.setPhoneVerified(false);
+			contactChanged = true;
 		}
 		if ((user.getEmail() == null || user.getEmail().isBlank())
 				&& (user.getPhone() == null || user.getPhone().isBlank())) {
 			throw new IllegalArgumentException("At least one email or phone number must remain on the account");
 		}
-		return userMapper.toResponse(userRepository.save(user));
+		User updatedUser = userRepository.save(user);
+		if (contactChanged) {
+			refreshTokenService.revokeAllUserTokens(updatedUser);
+		}
+		return userMapper.toResponse(updatedUser);
 	}
 
 	@Override
@@ -161,6 +174,11 @@ public class UserServiceImpl implements UserService {
 		userRepository.save(user);
 		refreshTokenService.revokeAllUserTokens(user);
 		log.info("Password changed and refresh sessions revoked for user ID: {}", userId);
+	}
+
+	private boolean isKitchenStaffRole(UserRole role) {
+		return role == UserRole.KITCHEN_MANAGER || role == UserRole.KITCHEN_STAFF
+				|| role == UserRole.DELIVERY_PERSON;
 	}
 
 	private User findUser(Long userId) {
