@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
-import MapView, { Marker, Polyline } from "react-native-maps";
+import MapView, { Marker } from "react-native-maps";
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { deleteApi, getApi, getApiErrorMessage, postApi } from "@/services/api";
@@ -98,6 +98,21 @@ export default function OrderDetailScreen() {
   }, [tracking?.currentStatus, queryClient]);
 
   const order = orderQuery.data;
+  const mapRegion = useMemo(() => {
+    if (!mapPoints.length) return undefined;
+    const latitudes = mapPoints.map((point) => point.latitude);
+    const longitudes = mapPoints.map((point) => point.longitude);
+    const minLatitude = Math.min(...latitudes);
+    const maxLatitude = Math.max(...latitudes);
+    const minLongitude = Math.min(...longitudes);
+    const maxLongitude = Math.max(...longitudes);
+    return {
+      latitude: (minLatitude + maxLatitude) / 2,
+      longitude: (minLongitude + maxLongitude) / 2,
+      latitudeDelta: Math.max(0.02, (maxLatitude - minLatitude) * 1.7),
+      longitudeDelta: Math.max(0.02, (maxLongitude - minLongitude) * 1.7),
+    };
+  }, [mapPoints]);
   const driverPoint = tracking?.currentDriverLatitude != null && tracking.currentDriverLongitude != null
     ? { latitude: tracking.currentDriverLatitude, longitude: tracking.currentDriverLongitude } : null;
   const deliveryPoint = tracking?.deliveryLatitude != null && tracking.deliveryLongitude != null
@@ -119,13 +134,13 @@ export default function OrderDetailScreen() {
             {mapPoints.length > 0 ? (
               <View style={styles.mapCard}>
                 <Text style={styles.section}>Delivery map</Text>
-                <MapView style={styles.map} initialRegion={{ ...mapPoints[0], latitudeDelta: 0.025, longitudeDelta: 0.025 }}>
+                <MapView style={styles.map} initialRegion={mapRegion!}>
                   {tracking.kitchenLatitude != null && tracking.kitchenLongitude != null ? <Marker coordinate={{ latitude: tracking.kitchenLatitude, longitude: tracking.kitchenLongitude }} title="TS Kitchen" pinColor="#EA580C" /> : null}
                   {driverPoint ? <Marker coordinate={driverPoint} title="Delivery partner" description="Latest shared location" pinColor="#2563EB" /> : null}
                   {deliveryPoint ? <Marker coordinate={deliveryPoint} title="Delivery address" pinColor="#16A34A" /> : null}
-                  {driverPoint && deliveryPoint ? <Polyline coordinates={[driverPoint, deliveryPoint]} strokeWidth={3} strokeColor="#EA580C" /> : null}
                 </MapView>
                 {tracking.locationUpdatedAt ? <Text style={styles.muted}>Driver location updated {new Date(tracking.locationUpdatedAt).toLocaleTimeString("en-IN")}</Text> : <Text style={styles.muted}>Live driver location appears after the delivery partner picks up your order and shares location.</Text>}
+                <Pressable onPress={() => Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(tracking.deliveryAddress)}`)}><Text style={styles.action}>Open delivery address in Maps</Text></Pressable>
               </View>
             ) : <View style={styles.card}><Text style={styles.section}>Delivery map</Text><Text style={styles.muted}>Map coordinates will appear when the address and driver location are available.</Text></View>}
             <View style={styles.card}>
