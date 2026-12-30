@@ -10,6 +10,8 @@ export type BackgroundPreset =
   | "sky-lavender";
 export type FontSize = "small" | "medium" | "large";
 export type Spacing = "compact" | "comfortable";
+export type NavigationLayout = "sidebar" | "top" | "drawer";
+
 interface SettingsState {
   visualTheme: VisualTheme;
   backgroundPreset: BackgroundPreset;
@@ -18,6 +20,7 @@ interface SettingsState {
   fontSize: FontSize;
   spacing: Spacing;
   sidebarExpanded: boolean;
+  navigationLayout: NavigationLayout;
   setVisualTheme: (theme: VisualTheme) => void;
   setBackgroundPreset: (preset: BackgroundPreset) => void;
   setGlassTransparency: (value: number) => void;
@@ -25,6 +28,7 @@ interface SettingsState {
   setFontSize: (value: FontSize) => void;
   setSpacing: (value: Spacing) => void;
   setSidebarExpanded: (value: boolean) => void;
+  setNavigationLayout: (value: NavigationLayout) => void;
   resetSettings: () => void;
 }
 
@@ -36,6 +40,7 @@ const defaultSettings = {
   fontSize: "medium" as FontSize,
   spacing: "comfortable" as Spacing,
   sidebarExpanded: true,
+  navigationLayout: "sidebar" as NavigationLayout,
 };
 
 export const useSettingsStore = create<SettingsState>()(
@@ -51,6 +56,7 @@ export const useSettingsStore = create<SettingsState>()(
       setFontSize: (fontSize) => set({ fontSize }),
       setSpacing: (spacing) => set({ spacing }),
       setSidebarExpanded: (sidebarExpanded) => set({ sidebarExpanded }),
+      setNavigationLayout: (navigationLayout) => set({ navigationLayout }),
       resetSettings: () => set(defaultSettings),
     }),
     {
@@ -64,6 +70,7 @@ export const useSettingsStore = create<SettingsState>()(
         fontSize: state.fontSize,
         spacing: state.spacing,
         sidebarExpanded: state.sidebarExpanded,
+        navigationLayout: state.navigationLayout,
       }),
     },
   ),
