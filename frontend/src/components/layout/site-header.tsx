@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, LogOut, Menu, ShoppingBag, UserRound, X, LoaderCircle, ClipboardList } from "lucide-react";
+import { ArrowRight, LogOut, Menu, ShoppingBag, UserRound, X, LoaderCircle, ClipboardList, Bell, MessageCircle } from "lucide-react";
 import { authApi } from "@/services/auth-api";
 import { getStoredRefreshToken, useAuthStore } from "@/stores/auth-store";
 import { useToast } from "@/providers/toast-provider";
@@ -62,7 +62,7 @@ export function SiteHeader() {
         <div className="hidden items-center gap-2 md:flex">
           {user ? (
             <>
-              {user.role === "CUSTOMER" && <><Link href="/cart" className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-2 text-xs font-bold text-foreground transition hover:border-primary/40 hover:text-primary"><ShoppingBag className="size-4"/> Cart</Link><Link href="/orders" className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-2 text-xs font-bold text-foreground transition hover:border-primary/40 hover:text-primary"><ClipboardList className="size-4"/> Orders</Link><Link href="/account" className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-2 text-xs font-bold text-foreground transition hover:border-primary/40 hover:text-primary"><UserRound className="size-4" /> My account</Link></>}
+              {user.role === "CUSTOMER" && <><Link href="/cart" className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-2 text-xs font-bold text-foreground transition hover:border-primary/40 hover:text-primary"><ShoppingBag className="size-4"/> Cart</Link><Link href="/orders" className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-2 text-xs font-bold text-foreground transition hover:border-primary/40 hover:text-primary"><ClipboardList className="size-4"/> Orders</Link><Link href="/messages" className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-2 text-xs font-bold text-foreground transition hover:border-primary/40 hover:text-primary"><MessageCircle className="size-4"/> Messages</Link><Link href="/notifications" className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-2 text-xs font-bold text-foreground transition hover:border-primary/40 hover:text-primary"><Bell className="size-4"/> Alerts</Link><Link href="/account" className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-2 text-xs font-bold text-foreground transition hover:border-primary/40 hover:text-primary"><UserRound className="size-4" /> My account</Link></>}
               <span className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-2 text-xs font-semibold text-foreground">
                 <UserRound className="size-4 text-primary" />
                 <span className="max-w-36 truncate">{user.fullName}</span>
@@ -111,7 +111,7 @@ export function SiteHeader() {
               {user ? (
                 <div className="space-y-3">
                   <p className="px-3 text-sm font-semibold text-foreground">Signed in as {user.fullName}</p>
-                  {user.role === "CUSTOMER" && <><Link href="/cart" onClick={() => setMenuOpen(false)} className="block rounded-xl border border-border px-4 py-3 text-sm font-bold text-foreground">My cart</Link><Link href="/orders" onClick={() => setMenuOpen(false)} className="block rounded-xl border border-border px-4 py-3 text-sm font-bold text-foreground">My orders</Link><Link href="/account" onClick={() => setMenuOpen(false)} className="block rounded-xl border border-border px-4 py-3 text-sm font-bold text-foreground">My account</Link></>}
+                  {user.role === "CUSTOMER" && <><Link href="/cart" onClick={() => setMenuOpen(false)} className="block rounded-xl border border-border px-4 py-3 text-sm font-bold text-foreground">My cart</Link><Link href="/orders" onClick={() => setMenuOpen(false)} className="block rounded-xl border border-border px-4 py-3 text-sm font-bold text-foreground">My orders</Link><Link href="/messages" onClick={() => setMenuOpen(false)} className="block rounded-xl border border-border px-4 py-3 text-sm font-bold text-foreground">Messages</Link><Link href="/notifications" onClick={() => setMenuOpen(false)} className="block rounded-xl border border-border px-4 py-3 text-sm font-bold text-foreground">Notifications</Link><Link href="/account" onClick={() => setMenuOpen(false)} className="block rounded-xl border border-border px-4 py-3 text-sm font-bold text-foreground">My account</Link></>}
                   <button
                     type="button"
                     onClick={handleLogout}
