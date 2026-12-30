@@ -8,6 +8,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.fos.in.modules.coupon.entity.CouponUsage;
+import com.fos.in.modules.coupon.repository.CouponRepository;
+import com.fos.in.modules.coupon.repository.CouponUsageRepository;
 import com.fos.in.modules.kitchen.enums.KitchenMemberRole;
 import com.fos.in.modules.kitchen.enums.KitchenMemberStatus;
 import com.fos.in.modules.kitchen.repository.KitchenMemberRepository;
@@ -18,6 +21,13 @@ import com.fos.in.modules.order.dto.OrderResponse;
 import com.fos.in.modules.order.dto.RejectOrderRequest;
 import com.fos.in.modules.order.entity.CustomerOrder;
 import com.fos.in.modules.order.enums.OrderStatus;
+import com.fos.in.modules.order.enums.PaymentMethod;
+import com.fos.in.modules.order.enums.PaymentStatus;
+import com.fos.in.modules.payment.dto.RefundRequest;
+import com.fos.in.modules.payment.dto.RefundResponse;
+import com.fos.in.modules.payment.entity.Payment;
+import com.fos.in.modules.payment.repository.PaymentRepository;
+import com.fos.in.modules.payment.service.RefundService;
 import com.fos.in.modules.order.mapper.OrderMapper;
 import com.fos.in.modules.order.repository.CustomerOrderRepository;
 
@@ -36,6 +46,10 @@ public class KitchenOrderServiceImpl implements KitchenOrderService {
 	private final NotificationService notificationService;
 	private final KitchenRepository kitchenRepository;
 	private final KitchenMemberRepository kitchenMemberRepository;
+	private final PaymentRepository paymentRepository;
+	private final RefundService refundService;
+	private final CouponRepository couponRepository;
+	private final CouponUsageRepository couponUsageRepository;
 
 	@Override
 	@Transactional(readOnly = true)
@@ -79,13 +93,46 @@ public class KitchenOrderServiceImpl implements KitchenOrderService {
 		CustomerOrder order = getOrderOrThrow(kitchenId, orderId);
 		validateStatus(order, OrderStatus.PLACED);
 		String reason = request.getReason().trim();
+		RefundResponse rejectionRefund = null;
+
+		// Refund any captured online payment when the kitchen rejects the order.
+		if (order.getPaymentMethod() == PaymentMethod.ONLINE
+				&& (order.getPaymentStatus() == PaymentStatus.PAID
+						|| order.getPaymentStatus() == PaymentStatus.PARTIALLY_REFUNDED)) {
+			Payment paidPayment = paymentRepository.findAllByOrderIdOrderByCreatedAtDesc(orderId).stream()
+					.filter(payment -> payment.getPaymentMethod() == PaymentMethod.ONLINE)
+					.filter(payment -> payment.getPaymentStatus() == PaymentStatus.PAID
+							|| payment.getPaymentStatus() == PaymentStatus.PARTIALLY_REFUNDED)
+					.findFirst()
+					.orElseThrow(() -> new IllegalStateException("Paid online payment record was not found"));
+			RefundRequest refundRequest = new RefundRequest();
+			refundRequest.setReason("Kitchen rejected order " + order.getOrderNumber() + ": " + reason);
+			rejectionRefund = refundService.createRefund(paidPayment.getId(), refundRequest,
+					"kitchen-reject-order-" + orderId + "-payment-" + paidPayment.getId());
+		}
+
+		// Release coupon usage so a rejected order does not consume the customer's coupon allowance.
+		CouponUsage couponUsage = couponUsageRepository.findByOrderId(orderId).orElse(null);
+		if (couponUsage != null && !Boolean.TRUE.equals(couponUsage.getReleased())) {
+			couponRepository.findByCodeIgnoreCaseForUpdate(couponUsage.getCoupon().getCode())
+					.orElseThrow(() -> new IllegalStateException("Applied coupon not found"));
+			couponUsage.setReleased(true);
+			couponUsage.setReleasedAt(LocalDateTime.now());
+			couponUsageRepository.save(couponUsage);
+		}
+
 		order.setStatus(OrderStatus.REJECTED);
 		order.setCancellationReason(reason);
 		order.setCancelledAt(LocalDateTime.now());
 		orderStatusHistoryService.recordStatusChange(order, OrderStatus.REJECTED, "Order rejected by kitchen: " + reason);
 		CustomerOrder savedOrder = customerOrderRepository.save(order);
-		notificationService.createNotification(savedOrder.getCustomer().getId(), "Order rejected",
-				"Unfortunately, your order " + savedOrder.getOrderNumber() + " was rejected by the kitchen. Reason: " + reason,
+		String rejectionMessage = "Unfortunately, your order " + savedOrder.getOrderNumber()
+				+ " was rejected by the kitchen. Reason: " + reason;
+		if (rejectionRefund != null) {
+			rejectionMessage += " Your online refund of ₹" + rejectionRefund.getAmount()
+					+ " has been submitted with status " + rejectionRefund.getRefundStatus() + ".";
+		}
+		notificationService.createNotification(savedOrder.getCustomer().getId(), "Order rejected", rejectionMessage,
 				NotificationType.ORDER_REJECTED, "ORDER", savedOrder.getId());
 		log.info("Order {} rejected by kitchen {}", savedOrder.getOrderNumber(), kitchenId);
 		return orderMapper.toResponse(savedOrder);
