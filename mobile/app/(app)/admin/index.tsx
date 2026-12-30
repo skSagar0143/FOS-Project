@@ -4,7 +4,13 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { SafeAreaView } from "react-native-safe-area-context";
 import { getApi, getApiErrorMessage } from "@/services/api";
 interface Metrics { totalUsers: number; totalCustomers: number; totalKitchens: number; totalOrders: number; todayOrders: number; todayPaidRevenue: number; pendingRefunds: number; }
-const sections = [["Users", "/admin/users"], ["Orders", "/admin/orders"], ["Kitchens", "/admin/kitchens"], ["Payments", "/admin/payments"], ["Refunds", "/admin/refunds"]] as const;
+const sections = [
+  ["Users", "/admin/users"], ["Customers", "/admin/customers"], ["Orders", "/admin/orders"],
+  ["Kitchens", "/admin/kitchens"], ["Delivery partners", "/admin/delivery-persons"],
+  ["Payments", "/admin/payments"], ["Refunds", "/admin/refunds"], ["Reports", "/admin/reports"],
+  ["Audit logs", "/admin/audit-logs"], ["Security events", "/admin/security-events"],
+  ["Platform settings", "/admin/settings"],
+] as const;
 export default function AdminWorkspaceScreen() {
   const query = useQuery({ queryKey: ["mobile", "admin-dashboard"], queryFn: () => getApi<Metrics>("/admin/dashboard") });
   return (
