@@ -64,4 +64,4 @@ jobs:
           cache: maven
       - name: Run backend tests
         working-directory: backend
-        run: ./mvnw -B test
+        run: bash ./mvnw -B test
