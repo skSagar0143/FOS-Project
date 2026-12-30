@@ -91,6 +91,11 @@ export async function startBackgroundDeliveryLocationUpdates(assignmentId: numbe
     }
     return true;
   } catch {
+    try {
+      await stopBackgroundDeliveryLocationUpdates(assignmentId);
+    } catch {
+      // Permission or native task errors must not block the delivery workflow.
+    }
     return false;
   }
 }
