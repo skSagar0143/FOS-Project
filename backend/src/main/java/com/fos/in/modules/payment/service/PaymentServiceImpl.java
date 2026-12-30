@@ -19,6 +19,8 @@ import com.fos.in.modules.payment.dto.OnlinePaymentResponse;
 import com.fos.in.modules.payment.dto.PaymentResponse;
 import com.fos.in.modules.payment.dto.PaymentVerificationRequest;
 import com.fos.in.modules.payment.dto.PaymentVerificationResponse;
+import com.fos.in.modules.payment.dto.RefundRequest;
+import com.fos.in.modules.payment.dto.RefundResponse;
 import com.fos.in.modules.payment.dto.RazorpayOrderRequest;
 import com.fos.in.modules.payment.dto.RazorpayOrderResponse;
 import com.fos.in.modules.payment.dto.RazorpayPaymentResponse;
@@ -51,6 +53,7 @@ public class PaymentServiceImpl implements PaymentService {
 	private final PaymentAttemptMapper paymentAttemptMapper;
 	private final NotificationService notificationService;
 	private final UserRepository userRepository;
+	private final RefundService refundService;
 
 	@Override
 	public PaymentResponse createCodPayment(CustomerOrder order) {
@@ -116,6 +119,10 @@ public class PaymentServiceImpl implements PaymentService {
 
 		if (order.getPaymentMethod() != PaymentMethod.ONLINE) {
 			throw new IllegalStateException("Order is not an online payment order");
+		}
+
+		if (order.getStatus() != OrderStatus.PLACED) {
+			throw new IllegalStateException("Payment cannot be started for an order that is no longer active");
 		}
 
 		if (order.getPaymentStatus() != PaymentStatus.PENDING) {
@@ -265,6 +272,14 @@ public class PaymentServiceImpl implements PaymentService {
 						+ " for order " + order.getOrderNumber() + " was successful.",
 				NotificationType.PAYMENT_SUCCESS, "ORDER", order.getId());
 
+		if (order.getStatus() == OrderStatus.CANCELLED) {
+			RefundResponse refund = refundCancelledOrder(savedPayment, order);
+			return PaymentVerificationResponse.builder().paymentId(savedPayment.getId()).orderId(order.getId())
+					.orderNumber(order.getOrderNumber()).paymentStatus(order.getPaymentStatus())
+					.razorpayPaymentId(savedPayment.getProviderPaymentId()).paidAt(savedPayment.getPaidAt())
+					.message("Payment was captured after cancellation. Refund status: " + refund.getRefundStatus()).build();
+		}
+
 		notifyKitchenOfPaidOrder(order);
 		log.info("Razorpay payment verified with server for order: {}", order.getOrderNumber());
 
@@ -272,6 +287,18 @@ public class PaymentServiceImpl implements PaymentService {
 				.orderNumber(order.getOrderNumber()).paymentStatus(savedPayment.getPaymentStatus())
 				.razorpayPaymentId(savedPayment.getProviderPaymentId()).paidAt(savedPayment.getPaidAt())
 				.message("Payment verified successfully").build();
+	}
+
+	private RefundResponse refundCancelledOrder(Payment payment, CustomerOrder order) {
+		RefundRequest request = new RefundRequest();
+		request.setReason("Automatic refund because order " + order.getOrderNumber() + " was cancelled");
+		RefundResponse refund = refundService.createRefund(payment.getId(), request,
+				"auto-refund-cancelled-order-" + order.getId() + "-payment-" + payment.getId());
+		notificationService.createNotification(order.getCustomer().getId(), "Refund requested",
+				"Your payment for cancelled order " + order.getOrderNumber() + " was captured. A refund of ₹"
+						+ refund.getAmount() + " has been submitted with status " + refund.getRefundStatus() + ".",
+				NotificationType.ORDER_CANCELLED, "ORDER", order.getId());
+		return refund;
 	}
 
 	private void notifyKitchenOfPaidOrder(CustomerOrder order) {
