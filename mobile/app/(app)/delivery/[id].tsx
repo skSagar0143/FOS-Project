@@ -44,7 +44,7 @@ export default function DeliveryDetailScreen() {
     },
     onSuccess: async (_result, kind) => {
       setActionError("");
-      if (kind === "complete") await stopBackgroundDeliveryLocationUpdates();
+      if (kind === "complete") await stopBackgroundDeliveryLocationUpdates(assignmentId);
       await refresh();
     },
     onError: (error) => setActionError(getApiErrorMessage(error)),
@@ -120,7 +120,7 @@ export default function DeliveryDetailScreen() {
 
   useEffect(() => {
     if (assignment?.assignmentStatus === "DELIVERED" || assignment?.orderStatus === "DELIVERED") {
-      void stopBackgroundDeliveryLocationUpdates();
+      void stopBackgroundDeliveryLocationUpdates(assignment.id);
     }
   }, [assignment?.assignmentStatus, assignment?.orderStatus]);
 
