@@ -5,6 +5,7 @@ import java.util.List;
 import com.fos.in.modules.delivery.dto.AssignDeliveryRequest;
 import com.fos.in.modules.delivery.dto.DeliveryAssignmentResponse;
 import com.fos.in.modules.delivery.dto.KitchenDeliveryPersonResponse;
+import com.fos.in.modules.delivery.enums.DeliveryAssignmentStatus;
 import com.fos.in.modules.payment.dto.PaymentResponse;
 
 public interface DeliveryService {
@@ -20,6 +21,8 @@ public interface DeliveryService {
 	List<DeliveryAssignmentResponse> getMyActiveDeliveries(Long deliveryPersonId);
 
 	DeliveryAssignmentResponse getDeliveryDetails(Long deliveryPersonId, Long assignmentId);
+
+	DeliveryAssignmentResponse respondToAssignment(Long deliveryPersonId, Long assignmentId, boolean accepted, String reason);
 
 	DeliveryAssignmentResponse pickupOrder(Long deliveryPersonId, Long assignmentId);
 
