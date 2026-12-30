@@ -79,7 +79,8 @@ export function AccountSettings() {
 
   async function changePassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     const currentPassword = String(form.get("currentPassword") || "");
     const newPassword = String(form.get("newPassword") || "");
     const confirmPassword = String(form.get("confirmPassword") || "");
@@ -94,7 +95,7 @@ export function AccountSettings() {
     setSavingPassword(true);
     try {
       await userApi.changePassword({ currentPassword, newPassword });
-      (event.currentTarget as HTMLFormElement).reset();
+      formElement.reset();
       toast("success", "Password changed", "Your password was updated. Sign in again after your current access token expires.");
     } catch (error) {
       toast("error", "Could not change password", getErrorMessage(error));
@@ -116,7 +117,7 @@ export function AccountSettings() {
             <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary"><UserRound className="size-5" /></span>
             <div><h2 className="text-base font-extrabold text-foreground">Personal information</h2><p className="text-xs text-muted-foreground">Update your name and contact details.</p></div>
           </div>
-          <form onSubmit={saveProfile} className="space-y-4">
+          <form key={profile ? `${profile.id}-${profile.fullName}-${profile.email}-${profile.phone}` : "empty"} onSubmit={saveProfile} className="space-y-4">
             <TextInput name="fullName" label="Full name" defaultValue={profile?.fullName || ""} required />
             <TextInput name="email" label="Email address" type="email" defaultValue={profile?.email || ""} placeholder="you@example.com" />
             <TextInput name="phone" label="Mobile number" type="tel" defaultValue={profile?.phone || ""} placeholder="10-digit mobile number" />
