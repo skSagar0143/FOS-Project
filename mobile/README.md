@@ -47,7 +47,7 @@ The first EAS build requires linking the Expo project and configuring the Androi
 
 ## Push notification setup
 
-The app registers the native Android/iOS device token with the existing `/devices/tokens` endpoint. Before real push delivery can work, configure Android FCM credentials and iOS APNs credentials in EAS/backend Firebase settings. The in-app notification list does not depend on those credentials.
+The app obtains an Expo push token for Android and iOS and registers it with the existing `/devices/tokens` endpoint. The backend routes Expo tokens through the Expo Push API and can still handle native FCM tokens. Link the app with EAS (`eas init`), set `EXPO_PUBLIC_EAS_PROJECT_ID` when needed, and configure Android FCM V1 credentials plus an iOS APNs key in EAS credentials. Expo handles the handoff to FCM/APNs. The in-app notification list does not depend on push credentials.
 
 ## Current implementation
 
