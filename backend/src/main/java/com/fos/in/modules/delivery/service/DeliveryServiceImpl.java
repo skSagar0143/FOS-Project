@@ -99,6 +99,9 @@ public class DeliveryServiceImpl implements DeliveryService {
 		DeliveryAssignment savedAssignment = deliveryAssignmentRepository.save(assignment);
 
 		conversationService.addDeliveryPerson(order.getId());
+		notificationService.createNotification(deliveryPerson.getId(), "New delivery assignment",
+				"Order " + order.getOrderNumber() + " is ready for pickup. Please review and respond to the assignment.",
+				NotificationType.ORDER_READY_FOR_PICKUP, "ORDER", order.getId());
 
 		log.info("Order {} assigned to delivery person {}", order.getOrderNumber(), deliveryPerson.getId());
 
@@ -207,12 +210,18 @@ public class DeliveryServiceImpl implements DeliveryService {
 		if (accepted) {
 			assignment.setAssignmentStatus(DeliveryAssignmentStatus.ACCEPTED);
 			assignment.setAcceptedAt(LocalDateTime.now());
+			notificationService.createNotification(order.getCustomer().getId(), "Delivery partner assigned",
+					"A delivery partner has accepted your order " + order.getOrderNumber() + ".",
+					NotificationType.GENERAL, "ORDER", order.getId());
 			log.info("Delivery assignment {} accepted by delivery person {}", assignmentId, deliveryPersonId);
 		} else {
 			assignment.setAssignmentStatus(DeliveryAssignmentStatus.REJECTED);
 			assignment.setRejectedAt(LocalDateTime.now());
 			assignment.setRejectionReason(reason == null || reason.isBlank()
 					? "Delivery person declined the assignment" : reason.trim());
+			notificationService.createNotification(order.getKitchen().getOwner().getId(), "Delivery assignment declined",
+					"The delivery person declined order " + order.getOrderNumber() + ". Please assign another driver.",
+					NotificationType.GENERAL, "ORDER", order.getId());
 			log.info("Delivery assignment {} rejected by delivery person {}", assignmentId, deliveryPersonId);
 		}
 		return deliveryAssignmentMapper.toResponse(deliveryAssignmentRepository.save(assignment));
