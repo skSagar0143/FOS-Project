@@ -18,7 +18,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 @RestController
 @RequestMapping("/api/kitchen/dashboard")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('KITCHEN_OWNER', 'KITCHEN_MANAGER')")
+@PreAuthorize("hasAnyRole('KITCHEN_OWNER', 'KITCHEN_MANAGER', 'KITCHEN_STAFF')")
 public class KitchenDashboardController {
 
 	private final KitchenDashboardService kitchenDashboardService;
