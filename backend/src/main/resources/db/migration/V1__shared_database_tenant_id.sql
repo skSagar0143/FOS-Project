@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS tenants (
   slug VARCHAR(100) NOT NULL UNIQUE,
   display_name VARCHAR(150) NOT NULL,
   active BOOLEAN NOT NULL DEFAULT TRUE,
-  primary_domain VARCHAR(255) NULL,
+  primary_domain VARCHAR(255) NULL UNIQUE,
   app_name VARCHAR(100) NULL,
   logo_url VARCHAR(500) NULL,
   created_at DATETIME NOT NULL,
