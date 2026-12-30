@@ -1,4 +1,7 @@
 import * as Location from "expo-location";
+import * as SecureStore from "expo-secure-store";
+import * as TaskManager from "expo-task-manager";
+import { DELIVERY_LOCATION_TASK } from "@/services/delivery-location-task";
 
 export interface Coordinates {
   latitude: number;
@@ -51,4 +54,37 @@ export async function reverseGeocodeCoordinates(coordinates: Coordinates): Promi
     place.region,
     place.postalCode,
   ].filter(Boolean).join(", ");
+}
+const ACTIVE_ASSIGNMENT_KEY = "ts-kitchen.active-delivery-assignment";
+
+export async function startBackgroundDeliveryLocationUpdates(assignmentId: number): Promise<boolean> {
+  const foreground = await Location.requestForegroundPermissionsAsync();
+  if (!foreground.granted) return false;
+
+  const background = await Location.requestBackgroundPermissionsAsync();
+  if (!background.granted) return false;
+
+  await SecureStore.setItemAsync(ACTIVE_ASSIGNMENT_KEY, String(assignmentId));
+  const alreadyStarted = await Location.hasStartedLocationUpdatesAsync(DELIVERY_LOCATION_TASK);
+  if (!alreadyStarted) {
+    await Location.startLocationUpdatesAsync(DELIVERY_LOCATION_TASK, {
+      accuracy: Location.Accuracy.Balanced,
+      timeInterval: 12_000,
+      distanceInterval: 25,
+      pausesUpdatesAutomatically: true,
+      showsBackgroundLocationIndicator: true,
+      foregroundService: {
+        notificationTitle: "TS Kitchen delivery in progress",
+        notificationBody: "Your location is shared with the customer while this delivery is active.",
+        notificationColor: "#EA580C",
+      },
+    });
+  }
+  return true;
+}
+
+export async function stopBackgroundDeliveryLocationUpdates(): Promise<void> {
+  const started = await Location.hasStartedLocationUpdatesAsync(DELIVERY_LOCATION_TASK);
+  if (started) await Location.stopLocationUpdatesAsync(DELIVERY_LOCATION_TASK);
+  await SecureStore.deleteItemAsync(ACTIVE_ASSIGNMENT_KEY);
 }
