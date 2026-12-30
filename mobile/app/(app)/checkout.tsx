@@ -4,6 +4,8 @@ import { router } from "expo-router";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { getApi, getApiErrorMessage, postApi } from "@/services/api";
+import RazorpayCheckout from "react-native-razorpay";
+import { useAuthStore } from "@/stores/auth-store";
 import { requestCurrentLocation, reverseGeocodeCoordinates } from "@/services/location";
 
 interface Address {
@@ -18,6 +20,7 @@ interface AddressPayload {
 }
 interface Cart { totalItems: number; subtotal: number; }
 interface Order { id: number; orderNumber: string; status: string; totalAmount: number; }
+interface OnlinePayment { paymentId: number; orderId: number; orderNumber: string; razorpayOrderId: string; razorpayKeyId: string; amount: number; currency: string; }
 
 const blankAddress: AddressPayload = {
   addressType: "HOME", fullName: "", phone: "", addressLine1: "", addressLine2: "",
@@ -26,6 +29,9 @@ const blankAddress: AddressPayload = {
 
 export default function CheckoutScreen() {
   const queryClient = useQueryClient();
+  const user = useAuthStore((state) => state.user);
+  const [paymentMethod, setPaymentMethod] = useState<"COD" | "ONLINE">("COD");
+  const [pendingOrderId, setPendingOrderId] = useState<number | null>(null);
   const [selectedAddress, setSelectedAddress] = useState<number | null>(null);
   const [showAddressForm, setShowAddressForm] = useState(false);
   const [address, setAddress] = useState<AddressPayload>(blankAddress);
@@ -49,14 +55,40 @@ export default function CheckoutScreen() {
   });
 
   const placeOrder = useMutation({
-    mutationFn: (payload: { addressId: number; paymentMethod: "COD"; customerNote: string }) =>
-      postApi<Order, typeof payload>("/customers/orders", payload),
+    mutationFn: async (payload: { addressId: number; paymentMethod: "COD" | "ONLINE"; customerNote: string }) => {
+      const order = await postApi<Order, typeof payload>("/customers/orders", payload);
+      setPendingOrderId(order.id);
+      if (payload.paymentMethod === "ONLINE") {
+        const payment = await postApi<OnlinePayment>(`/customers/payments/orders/${order.id}/online`);
+        const result = await RazorpayCheckout.open({
+          name: "TS Kitchen",
+          description: `Payment for order ${order.orderNumber}`,
+          currency: payment.currency || "INR",
+          key: payment.razorpayKeyId,
+          amount: String(Math.round(Number(payment.amount) * 100)),
+          order_id: payment.razorpayOrderId,
+          prefill: {
+            name: user?.fullName || "",
+            email: user?.email || "",
+            contact: user?.phone || "",
+          },
+          theme: { color: "#EA580C" },
+        });
+        await postApi("/customers/payments/verify", {
+          razorpayOrderId: payment.razorpayOrderId,
+          razorpayPaymentId: result.razorpay_payment_id,
+          razorpaySignature: result.razorpay_signature,
+        });
+      }
+      return order;
+    },
     onSuccess: async (order) => {
       await queryClient.invalidateQueries({ queryKey: ["mobile", "cart"] });
       await queryClient.invalidateQueries({ queryKey: ["mobile", "customer-orders-preview"] });
+      await queryClient.invalidateQueries({ queryKey: ["mobile", "customer-orders"] });
       router.replace({ pathname: "/order/[id]", params: { id: String(order.id) } });
     },
-    onError: (cause) => setError(getApiErrorMessage(cause)),
+    onError: (cause) => setError(getApiErrorMessage(cause, "Payment did not complete. Your order may remain pending; open it from My Orders to retry payment.")),
   });
 
   const addresses = addressesQuery.data || [];
@@ -106,7 +138,8 @@ export default function CheckoutScreen() {
       setError("Add or select a delivery address first.");
       return;
     }
-    placeOrder.mutate({ addressId: activeAddressId, paymentMethod: "COD", customerNote: note.trim() });
+    setPendingOrderId(null);
+    placeOrder.mutate({ addressId: activeAddressId, paymentMethod, customerNote: note.trim() });
   }
 
   return (
@@ -144,15 +177,17 @@ export default function CheckoutScreen() {
         ) : null}
 
         <Text style={styles.sectionTitle}>Payment method</Text>
-        <View style={styles.addressCard}><Text style={styles.addressName}>Cash on Delivery</Text><Text style={styles.muted}>Pay when your order arrives.</Text><Text style={styles.defaultTag}>SELECTED</Text></View>
+        <Pressable onPress={() => setPaymentMethod("COD")} style={[styles.addressCard, paymentMethod === "COD" && styles.addressSelected]}><Text style={styles.addressName}>Cash on Delivery</Text><Text style={styles.muted}>Pay when your order arrives.</Text>{paymentMethod === "COD" ? <Text style={styles.defaultTag}>SELECTED</Text> : null}</Pressable>
+        <Pressable onPress={() => setPaymentMethod("ONLINE")} style={[styles.addressCard, paymentMethod === "ONLINE" && styles.addressSelected]}><Text style={styles.addressName}>Pay Online</Text><Text style={styles.muted}>UPI, cards and supported methods through Razorpay.</Text>{paymentMethod === "ONLINE" ? <Text style={styles.defaultTag}>SELECTED</Text> : null}</Pressable>
         <Text style={styles.sectionTitle}>Order note (optional)</Text>
         <TextInput value={note} onChangeText={setNote} placeholder="Any delivery or preparation instructions" placeholderTextColor="#94A3B8" multiline style={styles.noteInput} maxLength={500} />
         <View style={styles.summary}>
           <View style={styles.row}><Text style={styles.muted}>Items ({cartQuery.data?.totalItems || 0})</Text><Text style={styles.value}>₹{Number(cartQuery.data?.subtotal || 0).toFixed(2)}</Text></View>
           <Text style={styles.muted}>Delivery fee and taxes are calculated by the server when the order is placed.</Text>
-          <Pressable disabled={placeOrder.isPending || !cartQuery.data?.totalItems} onPress={submitOrder} style={styles.primary}>{placeOrder.isPending ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryText}>Place COD order</Text>}</Pressable>
+          <Pressable disabled={placeOrder.isPending || !cartQuery.data?.totalItems} onPress={submitOrder} style={styles.primary}>{placeOrder.isPending ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryText}>{paymentMethod === "COD" ? "Place COD order" : "Place order & pay online"}</Text>}</Pressable>
         </View>
         {!!error && <Text style={styles.error}>{error}</Text>}
+        {!!pendingOrderId && !!error && <Pressable onPress={() => router.replace({ pathname: "/order/[id]", params: { id: String(pendingOrderId) } })} style={styles.secondary}><Text style={styles.secondaryText}>Open order to retry payment</Text></Pressable>}
       </ScrollView>
     </SafeAreaView>
   );
