@@ -24,6 +24,8 @@ import com.fos.in.modules.messaging.service.ConversationService;
 import com.fos.in.modules.messaging.service.NotificationService;
 import com.fos.in.modules.order.entity.CustomerOrder;
 import com.fos.in.modules.order.enums.OrderStatus;
+import com.fos.in.modules.order.enums.PaymentMethod;
+import com.fos.in.modules.order.enums.PaymentStatus;
 import com.fos.in.modules.order.repository.CustomerOrderRepository;
 import com.fos.in.modules.order.service.OrderStatusHistoryService;
 import com.fos.in.modules.payment.dto.PaymentResponse;
@@ -279,6 +281,9 @@ public class DeliveryServiceImpl implements DeliveryService {
 		if (assignment.getAssignmentStatus() != DeliveryAssignmentStatus.PICKED_UP
 				|| order.getStatus() != OrderStatus.OUT_FOR_DELIVERY) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "Pick up this order before completing delivery");
+		}
+		if (order.getPaymentMethod() == PaymentMethod.COD && order.getPaymentStatus() != PaymentStatus.PAID) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "Collect the cash payment before marking this order delivered");
 		}
 
 		LocalDateTime deliveredAt = LocalDateTime.now();
