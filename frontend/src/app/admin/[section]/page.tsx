@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { AdminWorkspace } from "@/components/admin/admin-workspace";
 
-const sections = ["orders", "kitchens", "customers", "delivery", "payments", "reports", "support", "settings"];
+const sections = ["orders", "kitchens", "customers", "users", "delivery", "payments", "refunds", "reports", "security-events", "settings"];
 
 export function generateStaticParams() {
   return sections.map((section) => ({ section }));
