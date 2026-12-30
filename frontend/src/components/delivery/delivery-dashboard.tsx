@@ -6,7 +6,7 @@ import { Bike, CheckCircle2, Clock3, LoaderCircle, MapPin, Phone, RefreshCw, Shi
 import { GlassCard } from "@/components/common/glass-card";
 import { SectionHeading } from "@/components/common/section-heading";
 import { TextArea } from "@/components/form";
-import { getApi, postApi } from "@/services/api";
+import { getApi, patchApi, postApi } from "@/services/api";
 import { useToast } from "@/providers/toast-provider";
 import { useAuthStore } from "@/stores/auth-store";
 
@@ -57,6 +57,8 @@ export function DeliveryDashboard() {
   const [tab, setTab] = useState<Tab>("PENDING");
   const [rejecting, setRejecting] = useState<Assignment | null>(null);
   const [completing, setCompleting] = useState<Assignment | null>(null);
+  const [available, setAvailable] = useState(true);
+  const [availabilityBusy, setAvailabilityBusy] = useState(false);
 
   const load = useCallback(async (initial = false) => {
     if (initial) setLoading(true); else setRefreshing(true);
@@ -66,6 +68,7 @@ export function DeliveryDashboard() {
   }, [toast]);
 
   useEffect(() => { void load(true); }, [load]);
+  useEffect(() => { void getApi<{ available: boolean }>("/delivery/availability").then((result) => setAvailable(result.available)).catch((error) => toast("error", "Could not load availability", errorText(error))); }, [toast]);
   useEffect(() => {
     const interval = window.setInterval(() => void load(false), 15000);
     return () => window.clearInterval(interval);
@@ -88,6 +91,16 @@ export function DeliveryDashboard() {
     finally { setBusyId(null); }
   }
 
+  async function toggleAvailability() {
+    setAvailabilityBusy(true);
+    try {
+      const result = await patchApi<{ available: boolean }, { available: boolean }>("/delivery/availability", { available: !available });
+      setAvailable(result.available);
+      toast("success", result.available ? "You are online" : "You are offline", result.available ? "The kitchen can assign new deliveries to you." : "You will not receive new delivery assignments.");
+    } catch (error) { toast("error", "Could not update availability", errorText(error)); }
+    finally { setAvailabilityBusy(false); }
+  }
+
   async function collectCash(assignment: Assignment) {
     if (!window.confirm(`Confirm that ₹${Number(assignment.totalAmount).toFixed(2)} cash has been collected for order #${assignment.orderNumber}?`)) return;
     setBusyId(assignment.id);
@@ -101,7 +114,7 @@ export function DeliveryDashboard() {
 
   return <div className="space-y-6">
     <SectionHeading eyebrow="Delivery partner workspace" title={`Hello, ${user?.fullName?.split(" ")[0] || "there"}`} description="Manage your assigned orders, pickup hand-offs and completed deliveries."
-      action={<button type="button" onClick={() => void load(false)} disabled={refreshing} className="inline-flex items-center justify-center gap-2 rounded-xl border border-border px-4 py-3 text-xs font-bold"><RefreshCw size={14} className={refreshing ? "animate-spin" : ""}/>Refresh</button>}/>
+      action={<div className="flex flex-col gap-2 sm:flex-row"><button type="button" onClick={() => void toggleAvailability()} disabled={availabilityBusy} className={`inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-3 text-xs font-extrabold disabled:opacity-50 ${available ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "border-border text-muted-foreground"}`}>{availabilityBusy ? <LoaderCircle size={14} className="animate-spin"/> : <span className={`size-2 rounded-full ${available ? "bg-emerald-500" : "bg-muted-foreground"}`}/>} {available ? "Online · Available" : "Offline"}</button><button type="button" onClick={() => void load(false)} disabled={refreshing} className="inline-flex items-center justify-center gap-2 rounded-xl border border-border px-4 py-3 text-xs font-bold"><RefreshCw size={14} className={refreshing ? "animate-spin" : ""}/>Refresh</button></div>}/>
     <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
       <GlassCard padding="md"><div className="flex items-center justify-between"><p className="text-xs text-muted-foreground">New assignments</p><Clock3 className="size-4 text-primary"/></div><p className="mt-2 text-2xl font-extrabold text-foreground">{pending.length}</p></GlassCard>
       <GlassCard padding="md"><div className="flex items-center justify-between"><p className="text-xs text-muted-foreground">In progress</p><Bike className="size-4 text-primary"/></div><p className="mt-2 text-2xl font-extrabold text-foreground">{active.length}</p></GlassCard>
