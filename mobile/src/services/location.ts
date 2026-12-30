@@ -67,7 +67,11 @@ export async function startBackgroundDeliveryLocationUpdates(assignmentId: numbe
     if (!background.granted) return false;
 
     const rawIds = await SecureStore.getItemAsync(ACTIVE_ASSIGNMENT_KEY);
-    const ids = rawIds ? (JSON.parse(rawIds) as string[]) : [];
+    let ids: string[] = [];
+    if (rawIds) {
+      try { ids = JSON.parse(rawIds) as string[]; }
+      catch { ids = [rawIds]; }
+    }
     const nextIds = [...new Set([...ids, String(assignmentId)])];
     await SecureStore.setItemAsync(ACTIVE_ASSIGNMENT_KEY, JSON.stringify(nextIds));
     const alreadyStarted = await Location.hasStartedLocationUpdatesAsync(DELIVERY_LOCATION_TASK);
