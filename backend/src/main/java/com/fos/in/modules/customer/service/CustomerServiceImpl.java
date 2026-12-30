@@ -47,7 +47,7 @@ public class CustomerServiceImpl implements CustomerService {
 		user.setPhone(phone);
 		user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
 		user.setRole(UserRole.CUSTOMER);
-		user.setStatus(UserStatus.PENDING);
+		user.setStatus(UserStatus.ACTIVE);
 		user.setEmailVerified(false);
 		user.setPhoneVerified(false);
 
