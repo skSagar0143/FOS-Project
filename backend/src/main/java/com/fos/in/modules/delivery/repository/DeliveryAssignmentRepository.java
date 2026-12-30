@@ -15,6 +15,8 @@ public interface DeliveryAssignmentRepository extends JpaRepository<DeliveryAssi
 
 	List<DeliveryAssignment> findAllByDeliveryPersonIdOrderByAssignedAtDesc(Long deliveryPersonId);
 
+	List<DeliveryAssignment> findAllByOrder_Kitchen_IdOrderByAssignedAtDesc(Long kitchenId);
+
 	List<DeliveryAssignment> findAllByDeliveryPersonIdAndDeliveredAtIsNullOrderByAssignedAtDesc(Long deliveryPersonId);
 
 	boolean existsByOrderId(Long orderId);
