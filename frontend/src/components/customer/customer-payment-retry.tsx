@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useState} from "react";
-import {useParams,useRouter} from "next/navigation";
+import {useParams} from "next/navigation";
 import {CreditCard,LoaderCircle} from "lucide-react";
 import {GlassCard} from "@/components/common/glass-card";
 import {getApi,postApi} from "@/services/api";
@@ -9,7 +9,7 @@ import {useAuthStore} from "@/stores/auth-store";
 type Order={id:number;orderNumber:string;status:string;paymentMethod:string;paymentStatus:string};
 type Payment={razorpayOrderId:string;razorpayKeyId:string;amount:number;currency:string;orderNumber:string};
 declare global{interface Window{Razorpay?:new(options:Record<string,unknown>)=>{open:()=>void;on:(event:string,callback:(response:unknown)=>void)=>void}}}
-export function CustomerPendingPayment(){const params=useParams<{id:string}>();const router=useRouter();const {toast}=useToast();const token=useAuthStore(s=>s.accessToken);const [order,setOrder]=useState<Order|null>(null);const [busy,setBusy]=useState(false);
+export function CustomerPendingPayment(){const params=useParams<{id:string}>();const {toast}=useToast();const token=useAuthStore(s=>s.accessToken);const [order,setOrder]=useState<Order|null>(null);const [busy,setBusy]=useState(false);
  useEffect(()=>{if(!token)return;getApi<Order>("/customers/orders/"+params.id).then(setOrder).catch(()=>setOrder(null));},[token,params.id]);
  async function retry(){if(!order)return;setBusy(true);try{const p=await postApi<Payment>("/customers/payments/orders/"+order.id+"/online",{});if(!p.razorpayKeyId||!p.razorpayOrderId)throw new Error("Online payment is not configured for this kitchen");if(!window.Razorpay){await new Promise<void>((resolve,reject)=>{const s=document.createElement("script");s.src="https://checkout.razorpay.com/v1/checkout.js";s.onload=()=>resolve();s.onerror=()=>reject(new Error("Could not load Razorpay"));document.body.appendChild(s);});}if(!window.Razorpay)throw new Error("Razorpay is unavailable");const r=new window.Razorpay({key:p.razorpayKeyId,amount:Math.round(p.amount*100),currency:p.currency||"INR",name:"FoodOrderSystem",description:"Order "+p.orderNumber,order_id:p.razorpayOrderId,handler:async(response:unknown)=>{const v=response as {razorpay_order_id:string;razorpay_payment_id:string;razorpay_signature:string};try{await postApi("/customers/payments/verify",{razorpayOrderId:v.razorpay_order_id,razorpayPaymentId:v.razorpay_payment_id,razorpaySignature:v.razorpay_signature});toast("success","Payment successful");window.location.reload();}catch(e){toast("error","Payment verification failed",e instanceof Error?e.message:"Please contact support.");}},modal:{ondismiss:()=>toast("info","Payment remains pending","You can retry when ready.")}});r.on("payment.failed",()=>toast("error","Payment failed","Please try again."));r.open();}catch(e){toast("error","Could not start payment",e instanceof Error?e.message:"Please try again.");}finally{setBusy(false);}}
  if(!order||order.status==="CANCELLED"||order.status==="REJECTED"||order.paymentMethod!=="ONLINE"||order.paymentStatus==="PAID"||order.paymentStatus==="REFUNDED")return null;
