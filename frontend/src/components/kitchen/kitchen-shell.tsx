@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useTheme } from "next-themes";
 import {
   Activity, Bell, ChefHat, ChevronDown, ChevronLeft, ClipboardList, LayoutDashboard,
@@ -17,7 +17,6 @@ import {
   useSettingsStore,
   type VisualTheme,
   type BackgroundPreset,
-  type NavigationLayout,
 } from "@/stores/settings-store";
 import { useToast } from "@/providers/toast-provider";
 
@@ -68,19 +67,19 @@ const layoutOptions: { value: NavigationLayout; label: string; description: stri
 function AppearanceSettings({ onClose }: { onClose: () => void }) {
   const { theme, setTheme } = useTheme();
   const settings = useSettingsStore();
-  const [activeTab, setActiveTab] = useState<"appearance" | "layout">("appearance");
+  const [activeTab, setActiveTab] = useState<"appearance" | "navigation">("appearance");\n  const sidebarExpanded = settings.sidebarExpanded;
 
   const selectClass = "w-full rounded-xl border border-[var(--color-glass-border)] bg-[var(--color-surface-raised)] px-3 py-2 text-xs font-semibold text-[var(--color-text-primary)] outline-none focus:ring-2 focus:ring-[var(--color-accent)]/40";
 
   return (
-    <div className="glass-overlay absolute right-0 top-[calc(100%+12px)] z-[60] w-[min(92vw,390px)] overflow-hidden rounded-2xl text-[var(--color-text-primary)]">
+    <div className="fixed inset-0 z-[80] flex items-start justify-end bg-black/35 p-3 pt-[88px] backdrop-blur-[2px] sm:p-6 sm:pt-[92px]" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><div role="dialog" aria-modal="true" aria-label="Workspace settings" className="glass-overlay w-[min(92vw,390px)] overflow-hidden rounded-2xl text-[var(--color-text-primary)]">
       <div className="flex items-center justify-between border-b border-[var(--color-glass-border)] px-4 py-3.5">
         <div className="flex items-center gap-2"><span className="rounded-lg bg-[var(--color-accent)]/15 p-2 text-[var(--color-accent)]"><SlidersHorizontal size={16}/></span><div><p className="text-sm font-bold">Workspace settings</p><p className="text-[10px] text-[var(--color-text-tertiary)]">Personalize your kitchen workspace</p></div></div>
         <button onClick={onClose} aria-label="Close settings" className="rounded-lg p-2 text-[var(--color-text-tertiary)] hover:bg-[var(--color-surface-active)]"><X size={16}/></button>
       </div>
       <div className="grid grid-cols-2 gap-1 border-b border-[var(--color-glass-border)] p-2">
         <button onClick={() => setActiveTab("appearance")} className={cn("rounded-lg px-3 py-2 text-xs font-bold",activeTab==="appearance" ? "bg-[var(--color-accent)]/15 text-[var(--color-accent)]" : "text-[var(--color-text-tertiary)] hover:bg-[var(--color-surface-active)]")}><Palette size={14} className="mr-2 inline"/>Appearance</button>
-        <button onClick={() => setActiveTab("layout")} className={cn("rounded-lg px-3 py-2 text-xs font-bold",activeTab==="layout" ? "bg-[var(--color-accent)]/15 text-[var(--color-accent)]" : "text-[var(--color-text-tertiary)] hover:bg-[var(--color-surface-active)]")}><PanelLeft size={14} className="mr-2 inline"/>Navigation</button>
+        <button onClick={() => setActiveTab("navigation")} className={cn("rounded-lg px-3 py-2 text-xs font-bold",activeTab==="navigation" ? "bg-[var(--color-accent)]/15 text-[var(--color-accent)]" : "text-[var(--color-text-tertiary)] hover:bg-[var(--color-surface-active)]")}><PanelLeft size={14} className="mr-2 inline"/>Navigation</button>
       </div>
       <div className="max-h-[min(68vh,580px)] space-y-5 overflow-y-auto p-4">
         {activeTab === "appearance" ? <>
@@ -110,9 +109,12 @@ function AppearanceSettings({ onClose }: { onClose: () => void }) {
             <label className="space-y-1.5 text-xs font-bold">Font size<select value={settings.fontSize} onChange={(event) => settings.setFontSize(event.target.value as "small"|"medium"|"large")} className={selectClass}><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option></select></label>
             <label className="space-y-1.5 text-xs font-bold">Density<select value={settings.spacing} onChange={(event) => settings.setSpacing(event.target.value as "compact"|"comfortable")} className={selectClass}><option value="compact">Compact</option><option value="comfortable">Comfortable</option></select></label>
           </section>
-        </> : <section className="space-y-2">
-          <p className="text-xs font-bold">Navigation layout</p>
-          {layoutOptions.map(({value,label,description,icon:Icon}) => <button key={value} onClick={() => settings.setNavigationLayout(value)} className={cn("flex w-full items-center gap-3 rounded-xl border p-3 text-left transition",settings.navigationLayout===value ? "border-[var(--color-accent)] bg-[var(--color-accent)]/10" : "border-[var(--color-glass-border)] hover:bg-[var(--color-surface-active)]")}><span className="rounded-lg bg-[var(--color-surface-active)] p-2 text-[var(--color-accent)]"><Icon size={16}/></span><span className="min-w-0 flex-1"><span className="block text-xs font-bold">{label}</span><span className="mt-0.5 block text-[10px] text-[var(--color-text-tertiary)]">{description}</span></span>{settings.navigationLayout===value && <Check size={15} className="text-[var(--color-accent)]"/>}</button>)}
+        </> : <section className="space-y-3">
+          <div><p className="text-xs font-bold">Sidebar visibility</p><p className="mt-1 text-[10px] text-[var(--color-text-tertiary)]">Choose whether the kitchen sidebar starts expanded or collapsed. Your choice is saved on this device.</p></div>
+          <button type="button" role="switch" aria-checked={sidebarExpanded} onClick={() => settings.setSidebarExpanded(!sidebarExpanded)} className="flex w-full items-center justify-between rounded-xl border border-[var(--color-glass-border)] bg-[var(--color-surface-raised)] p-3 text-left">
+            <span className="flex items-center gap-3"><span className="rounded-lg bg-[var(--color-accent)]/15 p-2 text-[var(--color-accent)]"><PanelLeft size={17}/></span><span><span className="block text-xs font-bold">Expanded sidebar</span><span className="mt-0.5 block text-[10px] text-[var(--color-text-tertiary)]">{sidebarExpanded ? "Sidebar opens with labels visible" : "Sidebar opens in compact icon mode"}</span></span></span>
+            <span className={cn("relative h-6 w-11 rounded-full transition-colors",sidebarExpanded ? "bg-[var(--color-accent)]" : "bg-[var(--color-text-muted)]/40")}><span className={cn("absolute top-0.5 size-5 rounded-full bg-white shadow transition-transform",sidebarExpanded ? "translate-x-[22px]" : "translate-x-0.5")}/></span>
+          </button>
         </section>}
       </div>
       <div className="flex items-center justify-between border-t border-[var(--color-glass-border)] px-4 py-3">
@@ -133,7 +135,7 @@ export function KitchenShell({ children }: { children: ReactNode }) {
   const [loggingOut, setLoggingOut] = useState(false);
   const user = useAuthStore((state) => state.user);
   const clearSession = useAuthStore((state) => state.clearSession);
-  const navigationLayout = useSettingsStore((state) => state.navigationLayout);
+  const sidebarExpanded = useSettingsStore((state) => state.sidebarExpanded);\n  const setSidebarExpanded = useSettingsStore((state) => state.setSidebarExpanded);
   const { toast } = useToast();
 
   const handleLogout = async () => {
@@ -173,7 +175,7 @@ export function KitchenShell({ children }: { children: ReactNode }) {
           <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--color-accent)] text-[#071018] shadow-lg"><ChefHat size={22}/></span>
           {!sidebarCollapsed && <span className="min-w-0"><span className="block truncate text-sm font-extrabold tracking-tight">FoodOrderSystem</span><span className="mt-0.5 block text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--color-text-tertiary)]">Kitchen workspace</span></span>}
         </Link>
-        {!sidebarCollapsed && navigationLayout === "collapsible-sidebar" && <button onClick={() => setCollapsed(true)} className="hidden rounded-lg p-2 text-[var(--color-text-tertiary)] hover:bg-[var(--color-surface-active)] lg:block" aria-label="Collapse sidebar"><ChevronLeft size={17}/></button>}
+        <button onClick={() => setSidebarExpanded(!sidebarExpanded)} className="rounded-lg p-2 text-[var(--color-text-tertiary)] hover:bg-[var(--color-surface-active)]" aria-label={sidebarExpanded ? "Collapse sidebar" : "Expand sidebar"} title={sidebarExpanded ? "Collapse sidebar" : "Expand sidebar"}>{sidebarExpanded ? <ChevronLeft size={17}/> : <Menu size={17}/>}</button>
       </div>
       {!sidebarCollapsed && <p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--color-text-tertiary)]">Manage kitchen</p>}
       <nav className="flex-1 space-y-1 overflow-y-auto" aria-label="Kitchen navigation">
@@ -198,14 +200,13 @@ export function KitchenShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen text-foreground">
       {!isTopNavigation && !isMobileDrawer && <div className="fixed inset-y-0 left-0 z-30 hidden lg:block">{sidebar}</div>}
-      {mobileOpen && <div className={cn("fixed inset-0 z-50", !isMobileDrawer && "lg:hidden")}><button className="absolute inset-0 bg-black/50 backdrop-blur-sm" aria-label="Close navigation" onClick={() => setMobileOpen(false)}/><div className="relative h-full w-[min(86vw,300px)]">{sidebar}<button onClick={() => setMobileOpen(false)} className="absolute right-3 top-4 rounded-lg p-2 text-[var(--color-text-tertiary)]" aria-label="Close menu"><X size={18}/></button></div></div>}
-      <div className={cn("min-h-screen transition-[padding] duration-200",!isTopNavigation && !isMobileDrawer && (sidebarCollapsed ? "lg:pl-[88px]" : "lg:pl-[264px]"))}>
+      {mobileOpen && <div className="fixed inset-0 z-50 lg:hidden"><button className="absolute inset-0 bg-black/50 backdrop-blur-sm" aria-label="Close navigation" onClick={() => setMobileOpen(false)}/><div className="relative h-full w-[min(86vw,300px)]">{sidebar}<button onClick={() => setMobileOpen(false)} className="absolute right-3 top-4 rounded-lg p-2 text-[var(--color-text-tertiary)]" aria-label="Close menu"><X size={18}/></button></div></div>}
+      <div className={cn("min-h-screen transition-[padding] duration-200",sidebarCollapsed ? "lg:pl-[88px]" : "lg:pl-[264px]")}>
         <header className="glass-topbar sticky top-0 z-40 flex min-h-[76px] items-center justify-between gap-3 border-b px-4 py-3 sm:px-7">
           <div className="flex min-w-0 items-center gap-3">
-            <button onClick={() => setMobileOpen(true)} className={cn("rounded-xl border border-[var(--color-glass-border)] bg-[var(--color-surface-raised)] p-2.5 text-[var(--color-text-secondary)]", !isMobileDrawer && "lg:hidden")} aria-label="Open navigation"><Menu size={19}/></button>
+            <button onClick={() => setMobileOpen(true)} className="rounded-xl border border-[var(--color-glass-border)] bg-[var(--color-surface-raised)] p-2.5 text-[var(--color-text-secondary)] lg:hidden" aria-label="Open navigation"><Menu size={19}/></button>
             <div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--color-text-tertiary)]">Kitchen workspace</p><p className="truncate text-sm font-bold text-[var(--color-text-primary)]">Operations & management</p></div>
           </div>
-          {isTopNavigation && <nav className="hidden min-w-0 flex-1 items-center justify-center gap-1 overflow-x-auto px-3 lg:flex" aria-label="Top navigation">{navLinks.map(({label,href,icon:Icon}) => <Link key={href} href={href} title={label} className={cn("flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-2 text-[11px] font-semibold",isActive(href) ? "bg-[var(--color-accent)]/15 text-[var(--color-accent)]" : "text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-active)]")}><Icon size={14}/>{label}</Link>)}</nav>}
           <div className="flex shrink-0 items-center gap-2">
             <span className="hidden rounded-full border border-[var(--color-glass-border)] bg-[var(--color-surface-raised)] px-3 py-1.5 text-[10px] font-bold capitalize text-[var(--color-text-secondary)] xl:inline-flex">{roleLabel}</span>
             <button className="relative rounded-xl border border-[var(--color-glass-border)] bg-[var(--color-surface-raised)] p-2.5 text-[var(--color-text-secondary)] hover:text-[var(--color-accent)]" aria-label="Notifications"><Bell size={18}/></button>
@@ -217,10 +218,10 @@ export function KitchenShell({ children }: { children: ReactNode }) {
               <button onClick={() => {setProfileOpen(!profileOpen);setSettingsOpen(false);}} aria-label="User account menu" aria-expanded={profileOpen} className={cn("flex items-center gap-2 rounded-xl border p-1.5 pr-2.5 transition",profileOpen ? "border-[var(--color-accent)] bg-[var(--color-accent)]/10" : "border-[var(--color-glass-border)] bg-[var(--color-surface-raised)] hover:bg-[var(--color-surface-active)]")}>
                 <span className="flex size-8 items-center justify-center rounded-lg bg-[var(--color-accent)]/15 text-xs font-extrabold text-[var(--color-accent)]">{initials}</span><ChevronDown size={14} className="text-[var(--color-text-tertiary)]"/>
               </button>
-              {profileOpen && <div className="glass-overlay absolute right-0 top-[calc(100%+12px)] z-[60] w-64 overflow-hidden rounded-2xl">
+              {profileOpen && <div className="fixed inset-0 z-[80] bg-black/30 backdrop-blur-[2px]" onMouseDown={(event) => { if (event.target === event.currentTarget) setProfileOpen(false); }}><div role="dialog" aria-modal="true" aria-label="User account menu" className="glass-overlay absolute right-3 top-[84px] w-64 overflow-hidden rounded-2xl sm:right-6">
                 <div className="border-b border-[var(--color-glass-border)] p-4"><p className="truncate text-sm font-bold text-[var(--color-text-primary)]">{displayName}</p><p className="mt-1 truncate text-[11px] text-[var(--color-text-tertiary)]">{user?.email || user?.phone || "Kitchen account"}</p><span className="mt-2 inline-flex rounded-full bg-[var(--color-accent)]/15 px-2 py-1 text-[9px] font-bold capitalize text-[var(--color-accent)]">{roleLabel}</span></div>
                 <div className="p-2"><Link href="/kitchen/profile" onClick={() => setProfileOpen(false)} className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-active)]"><UserRound size={15}/>Account profile</Link><button onClick={handleLogout} disabled={loggingOut} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-bold text-red-500 hover:bg-red-500/10 disabled:opacity-60">{loggingOut ? <LoaderCircle size={15} className="animate-spin"/> : <LogOut size={15}/>}{loggingOut ? "Signing out..." : "Sign out"}</button></div>
-              </div>}
+              </div></div>}
             </div>
           </div>
         </header>
