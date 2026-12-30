@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import {
   Activity, Bell, ChevronDown, ChevronLeft, CreditCard,
-  LayoutDashboard, LogOut, Menu, Package, Settings, ShieldCheck,
+  LayoutDashboard, LogOut, Menu, MessageSquare, Package, Settings, ShieldCheck,
   Store, Truck, Users, X, LoaderCircle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -24,6 +24,7 @@ const navigation = [
   { label: "Refunds", href: "/admin/refunds", icon: CreditCard },
   { label: "Reports", href: "/admin/reports", icon: Activity },
   { label: "Security events", href: "/admin/security-events", icon: Activity },
+  { label: "Support", href: "/admin/support", icon: MessageSquare },
 ];
 
 const utilityNavigation = [
