@@ -35,7 +35,7 @@ export default function KitchenProfileScreen() {
     onError: (error) => setMessage(getApiErrorMessage(error)),
   });
   async function uploadFile(kind: "logo" | "fssai") {
-    if (!kitchen?.id) return;
+    if (!kitchen?.id) { setMessage("Create the kitchen profile first, then upload files."); return; }
     setUploading(kind); setMessage("");
     try {
       let uri = ""; let name = ""; let type = "";
@@ -69,7 +69,7 @@ export default function KitchenProfileScreen() {
     } catch (error) { setMessage(getApiErrorMessage(error)); }
   }
   async function saveProfile() {
-    if (!kitchen?.id || !user?.id) return;
+    if (!user?.id) return;
     if (!form.kitchenName?.trim() || !form.ownerName?.trim() || !form.email?.trim() || !form.phone?.trim() || !form.addressLine1?.trim() || !form.city?.trim() || !form.state?.trim() || !form.postalCode?.trim()) {
       setMessage("Complete all required kitchen and address fields."); return;
     }
@@ -85,30 +85,34 @@ export default function KitchenProfileScreen() {
       freeDeliveryMinOrderAmount: Number(form.freeDeliveryMinOrderAmount || 0),
     };
     try {
-      await putApi<Kitchen, KitchenPayload>(`/kitchen/${kitchen.id}`, payload);
-      setMessage("Kitchen profile saved.");
+      if (kitchen?.id) {
+        await putApi<Kitchen, KitchenPayload>(`/kitchen/${kitchen.id}`, payload);
+        setMessage("Kitchen profile saved.");
+      } else {
+        await postApi<Kitchen, KitchenPayload>("/kitchen", payload);
+        setMessage("Kitchen profile created. You can now upload its logo and FSSAI certificate.");
+      }
       await client.invalidateQueries({ queryKey: ["mobile", "accessible-kitchens"] });
     } catch (error) { setMessage(getApiErrorMessage(error)); }
     finally { setSaving(false); }
   }
   function field<K extends keyof Kitchen>(key: K, value: Kitchen[K]) { setForm((current) => ({ ...current, [key]: value })); }
   if (kitchens.isLoading) return <SafeAreaView style={styles.safe}><ActivityIndicator color="#EA580C" /></SafeAreaView>;
-  if (!kitchen) return <SafeAreaView style={styles.safe}><Text style={styles.error}>No kitchen is assigned to this owner account.</Text></SafeAreaView>;
   return (
     <SafeAreaView style={styles.safe}>
-      <View style={styles.header}><Pressable onPress={() => router.back()} style={styles.back}><Text style={styles.backText}>‹</Text></Pressable><Text style={styles.title}>Kitchen profile</Text></View>
+      <View style={styles.header}><Pressable onPress={() => router.back()} style={styles.back}><Text style={styles.backText}>‹</Text></Pressable><Text style={styles.title}>{kitchen ? "Kitchen profile" : "Create kitchen"}</Text></View>
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.availability}>
+        {kitchen ? <View style={styles.availability}>
           <View style={{ flex: 1 }}><Text style={styles.availabilityTitle}>Accepting orders</Text><Text style={styles.availabilitySub}>{status.data?.statusMessage || "Checking kitchen status…"}</Text></View>
           <Switch value={Boolean(status.data?.manuallyOpen)} onValueChange={(value) => updateAvailability.mutate(value)} disabled={updateAvailability.isPending} trackColor={{ true: "#16A34A" }} />
-        </View>
+        </View> : null}
         <View style={styles.card}>
           <Text style={styles.section}>Branding & compliance</Text>
           {form.logoUrl ? <Image source={{ uri: form.logoUrl }} style={styles.logo} /> : <View style={styles.logoFallback}><Text style={styles.muted}>No kitchen logo</Text></View>}
-          <Pressable onPress={() => uploadFile("logo")} disabled={uploading !== null} style={styles.secondary}>{uploading === "logo" ? <ActivityIndicator color="#C2410C" /> : <Text style={styles.secondaryText}>Upload kitchen logo</Text>}</Pressable>
+          <Pressable onPress={() => uploadFile("logo")} disabled={uploading !== null || !kitchen} style={styles.secondary}>{uploading === "logo" ? <ActivityIndicator color="#C2410C" /> : <Text style={styles.secondaryText}>Upload kitchen logo</Text>}</Pressable>
           <Field label="FSSAI license number" value={form.fssaiLicenseNumber || ""} onChangeText={(v) => field("fssaiLicenseNumber", v)} />
-          <Pressable onPress={() => uploadFile("fssai")} disabled={uploading !== null} style={styles.secondary}>{uploading === "fssai" ? <ActivityIndicator color="#C2410C" /> : <Text style={styles.secondaryText}>{kitchen.fssaiLicenseDocumentUrl ? "Replace FSSAI PDF" : "Upload FSSAI PDF"}</Text>}</Pressable>
-          {kitchen.fssaiLicenseDocumentUrl ? <Text style={styles.muted}>FSSAI document uploaded.</Text> : <Text style={styles.muted}>No FSSAI document uploaded.</Text>}
+          <Pressable onPress={() => uploadFile("fssai")} disabled={uploading !== null || !kitchen} style={styles.secondary}>{uploading === "fssai" ? <ActivityIndicator color="#C2410C" /> : <Text style={styles.secondaryText}>{kitchen?.fssaiLicenseDocumentUrl ? "Replace FSSAI PDF" : "Upload FSSAI PDF"}</Text>}</Pressable>
+          {kitchen?.fssaiLicenseDocumentUrl ? <Text style={styles.muted}>FSSAI document uploaded.</Text> : <Text style={styles.muted}>{kitchen ? "No FSSAI document uploaded." : "Create the kitchen first to upload its certificate."}</Text>}
         </View>
         <View style={styles.card}>
           <Text style={styles.section}>Kitchen details</Text>
@@ -140,7 +144,7 @@ export default function KitchenProfileScreen() {
           <Toggle label="Free delivery enabled" value={Boolean(form.freeDeliveryEnabled)} onChange={(v) => field("freeDeliveryEnabled", v)} />
           <Field label="Free delivery minimum order (₹)" value={String(form.freeDeliveryMinOrderAmount ?? "")} onChangeText={(v) => field("freeDeliveryMinOrderAmount", Number(v))} keyboardType="decimal-pad" />
         </View>
-        <Pressable disabled={saving} onPress={saveProfile} style={styles.primary}>{saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryText}>Save kitchen profile</Text>}</Pressable>
+        <Pressable disabled={saving} onPress={saveProfile} style={styles.primary}>{saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryText}>{kitchen ? "Save kitchen profile" : "Create kitchen"}</Text>}</Pressable>
         {!!message && <Text style={styles.message}>{message}</Text>}
       </ScrollView>
     </SafeAreaView>
