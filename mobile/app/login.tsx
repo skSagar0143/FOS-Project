@@ -79,6 +79,10 @@ export default function LoginScreen() {
           <Pressable accessibilityRole="button" onPress={handleLogin} disabled={loading} style={({ pressed }) => [styles.button, pressed && styles.pressed, loading && styles.disabled]}>
             {loading ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>Sign in</Text>}
           </Pressable>
+          <View style={styles.linkRow}>
+            <Pressable onPress={() => router.push("/forgot-password")}><Text style={styles.link}>Forgot password?</Text></Pressable>
+            <Pressable onPress={() => router.push("/register")}><Text style={styles.link}>Create account</Text></Pressable>
+          </View>
           <Text style={styles.note}>Your account role determines which workspace opens after sign-in.</Text>
         </View>
         <Text style={styles.footer}>TS Kitchen · Tast & See</Text>
@@ -104,6 +108,8 @@ const styles = StyleSheet.create({
   buttonText: { color: "#FFFFFF", fontSize: 16, fontWeight: "800" },
   pressed: { opacity: 0.86 },
   disabled: { opacity: 0.65 },
+  linkRow: { flexDirection: "row", justifyContent: "space-between", marginTop: 16 },
+  link: { color: "#C2410C", fontSize: 11, fontWeight: "800" },
   note: { color: "#64748B", fontSize: 11, textAlign: "center", marginTop: 16, lineHeight: 17 },
   footer: { color: "#94A3B8", textAlign: "center", fontSize: 12, marginTop: 26 },
 });
