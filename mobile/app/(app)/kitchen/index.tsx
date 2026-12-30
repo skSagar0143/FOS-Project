@@ -9,6 +9,7 @@ interface Kitchen { id: number; kitchenName: string; isOpen?: boolean; adminEnab
 const sections = [
   ["Orders", "/kitchen/orders", ["KITCHEN_OWNER", "KITCHEN_MANAGER", "KITCHEN_STAFF"]],
   ["Menu & food items", "/kitchen/menu", ["KITCHEN_OWNER"]],
+  ["Coupons & offers", "/kitchen/coupons", ["KITCHEN_OWNER"]],
   ["Inventory", "/kitchen/inventory", ["KITCHEN_OWNER", "KITCHEN_MANAGER", "KITCHEN_STAFF"]],
   ["Staff members", "/kitchen/members", ["KITCHEN_OWNER"]],
   ["Delivery management", "/kitchen/deliveries", ["KITCHEN_OWNER", "KITCHEN_MANAGER"]],
@@ -29,7 +30,7 @@ export default function KitchenWorkspaceScreen() {
         {query.error ? <Text style={styles.error}>{getApiErrorMessage(query.error)}</Text> : null}
         {!query.isLoading && !kitchen ? <View style={styles.card}><Text style={styles.cardTitle}>No accessible kitchen</Text><Text style={styles.muted}>This account has not been assigned to a kitchen yet.</Text></View> : null}
         <Text style={styles.section}>Manage your kitchen</Text>
-        {sections.filter(([, , roles]) => roles.includes(user?.role || "")).map(([label, href]) => <Pressable key={href} onPress={() => router.push(href as never)} style={styles.linkCard}><Text style={styles.linkTitle}>{label}</Text><Text style={styles.arrow}>›</Text></Pressable>)}
+        {sections.filter((section) => (section[2] as readonly string[]).includes(user?.role || "")).map(([label, href]) => <Pressable key={href} onPress={() => router.push(href as never)} style={styles.linkCard}><Text style={styles.linkTitle}>{label}</Text><Text style={styles.arrow}>›</Text></Pressable>)}
       </ScrollView>
     </SafeAreaView>
   );
