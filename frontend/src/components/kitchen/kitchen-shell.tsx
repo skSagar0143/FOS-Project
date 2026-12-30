@@ -8,7 +8,7 @@ import {
   Activity, Bell, ChefHat, ChevronDown, ChevronLeft, ClipboardList, LayoutDashboard,
   LogOut, Menu, MessageSquare, Settings, ShoppingBasket, Star, Truck,
   Users, Wallet, X, LoaderCircle, Tags, Utensils, UserRound, Palette, Sun, Moon,
-  Monitor, PanelLeft, PanelTop, RotateCcw, Check, SlidersHorizontal,
+  Monitor, PanelLeft, RotateCcw, Check, SlidersHorizontal,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { authApi } from "@/services/auth-api";
