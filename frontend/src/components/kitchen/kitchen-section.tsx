@@ -9,8 +9,14 @@ import { KitchenCustomers, KitchenMessages, KitchenReviews } from "@/components/
 import { KitchenDelivery } from "@/components/kitchen/kitchen-delivery";
 import { KitchenProfile } from "@/components/kitchen/kitchen-profile";
 import { KitchenInventory } from "@/components/kitchen/kitchen-inventory";
+import { GlassCard } from "@/components/common/glass-card";
+import { useAuthStore } from "@/stores/auth-store";
 
 export function KitchenSection({ section }: { section: string }) {
+  const role = useAuthStore((state) => state.user?.role);
+  if (role === "KITCHEN_STAFF" && !["orders", "inventory"].includes(section)) {
+    return <GlassCard padding="lg"><p className="text-sm font-bold text-foreground">This section is not available to kitchen staff.</p><p className="mt-1 text-xs text-muted-foreground">Your access includes order processing and inventory updates. Contact the kitchen owner if you need additional permissions.</p></GlassCard>;
+  }
   switch (section) {
     case "orders": return <KitchenOrders />;
     case "menu": return <KitchenMenu initialTab="items" />;
