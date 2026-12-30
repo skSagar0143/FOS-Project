@@ -1,0 +1,56 @@
+{
+  "expo": {
+    "name": "TS Kitchen",
+    "slug": "ts-kitchen",
+    "scheme": "tskitchen",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "plugins": [
+      "expo-router",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": "Allow TS Kitchen to securely protect your sign-in."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "TS Kitchen uses your location to set delivery addresses and help delivery partners navigate and update active deliveries.",
+          "locationAlwaysAndWhenInUsePermission": "TS Kitchen uses location during an active delivery when you explicitly enable delivery tracking.",
+          "isAndroidBackgroundLocationEnabled": false,
+          "isAndroidForegroundServiceEnabled": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow TS Kitchen to select food and profile photos.",
+          "cameraPermission": "Allow TS Kitchen to take food and profile photos."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#F97316"
+        }
+      ]
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "in.tskitchen.app"
+    },
+    "android": {
+      "package": "in.tskitchen.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#111827"
+      }
+    },
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
