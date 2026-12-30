@@ -6,6 +6,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.fos.in.modules.admin.dto.PlatformSettingsResponse;
+import com.fos.in.modules.admin.enums.AdminAuditAction;
+import com.fos.in.modules.admin.enums.AdminAuditTargetType;
 import com.fos.in.modules.admin.dto.PlatformSettingsUpdateRequest;
 import com.fos.in.modules.admin.entity.PlatformSettings;
 import com.fos.in.modules.admin.repository.PlatformSettingsRepository;
@@ -21,6 +23,7 @@ public class PlatformSettingsServiceImpl implements PlatformSettingsService {
 	private static final Long SETTINGS_ID = 1L;
 	private final PlatformSettingsRepository platformSettingsRepository;
 	private final UserRepository userRepository;
+	private final AdminAuditLogService adminAuditLogService;
 
 	@Override
 	public PlatformSettingsResponse getSettings() {
@@ -38,7 +41,10 @@ public class PlatformSettingsServiceImpl implements PlatformSettingsService {
 		settings.setSupportResponseSlaHours(request.getSupportResponseSlaHours());
 		settings.setUpdatedBy(admin);
 		settings.setUpdatedAt(LocalDateTime.now());
-		return map(platformSettingsRepository.save(settings));
+		PlatformSettings saved = platformSettingsRepository.save(settings);
+		adminAuditLogService.logForUser(admin, AdminAuditAction.PLATFORM_SETTINGS_UPDATED,
+				AdminAuditTargetType.PLATFORM_SETTINGS, SETTINGS_ID, "Platform settings were updated.");
+		return map(saved);
 	}
 
 	@Override
