@@ -26,7 +26,7 @@ public class RegistrationRequest {
 	@Size(max = 150, message = "Email cannot exceed 150 characters")
 	private String email;
 
-	@Pattern(regexp = "^[0-9]{10,15}$", message = "Enter a valid phone number")
+	@Pattern(regexp = "^(?:[6-9][0-9]{9})?$", message = "Enter a valid 10-digit Indian mobile number")
 	private String phone;
 
 	@NotBlank(message = "Password is required")
