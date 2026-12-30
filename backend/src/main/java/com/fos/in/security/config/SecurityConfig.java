@@ -19,6 +19,9 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import com.fos.in.modules.tenant.context.TenantContext;
+import com.fos.in.modules.tenant.repository.TenantRepository;
+
 @Configuration
 @EnableMethodSecurity
 public class SecurityConfig {
@@ -85,22 +88,36 @@ public class SecurityConfig {
 	}
 
 	@Bean
-	public CorsConfigurationSource corsConfigurationSource() {
+	public CorsConfigurationSource corsConfigurationSource(TenantRepository tenantRepository) {
+		return request -> {
+			String origin = request.getHeader("Origin");
+			if (origin == null || origin.isBlank()) {
+				return null;
+			}
 
-		CorsConfiguration configuration = new CorsConfiguration();
+			boolean allowed = "http://localhost:3000".equals(origin);
+			String currentTenantId = TenantContext.getTenantId();
 
-		configuration.setAllowedOrigins(List.of("http://localhost:3000"));
+			if (!allowed && currentTenantId != null && !"__platform__".equals(currentTenantId)) {
+				allowed = tenantRepository.findByIdAndActiveTrue(currentTenantId)
+						.map(tenant -> origin.equals(tenant.getPrimaryDomain()))
+						.orElse(false);
+			} else if (!allowed) {
+				TenantContext.setTenantId("__platform__");
+				try {
+					allowed = tenantRepository.findByPrimaryDomainAndActiveTrue(origin).isPresent();
+				} finally {
+					TenantContext.clear();
+				}
+			}
 
-		configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-
-		configuration.setAllowedHeaders(List.of("*"));
-		configuration.setAllowCredentials(true);
-		configuration.setMaxAge(3600L);
-
-		UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-
-		source.registerCorsConfiguration("/**", configuration);
-
-		return source;
+			CorsConfiguration configuration = new CorsConfiguration();
+			configuration.setAllowedOrigins(allowed ? List.of(origin) : List.of());
+			configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+			configuration.setAllowedHeaders(List.of("*"));
+			configuration.setAllowCredentials(true);
+			configuration.setMaxAge(3600L);
+			return configuration;
+		};
 	}
 }

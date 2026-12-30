@@ -13,4 +13,6 @@ public interface TenantRepository extends JpaRepository<Tenant, String> {
     Optional<Tenant> findByIdAndActiveTrue(String id);
 
     boolean existsBySlug(String slug);
+
+    Optional<Tenant> findByPrimaryDomainAndActiveTrue(String primaryDomain);
 }
