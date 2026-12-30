@@ -31,11 +31,14 @@ public class JwtAuthenticationConverterConfig {
 
 		String tokenTenantId = jwt.getClaimAsString("tenantId");
 		String currentTenantId = TenantContext.getTenantId();
-		if (tokenTenantId == null || !tokenTenantId.equals(currentTenantId)) {
+		String role = jwt.getClaimAsString("role");
+		if (currentTenantId == null) {
+			if (!"SUPER_ADMIN".equals(role) || tokenTenantId == null || tokenTenantId.isBlank()) {
+				throw new BadCredentialsException("Platform access requires a super administrator token");
+			}
+		} else if (!currentTenantId.equals(tokenTenantId)) {
 			throw new BadCredentialsException("Access token does not belong to this restaurant");
 		}
-
-		String role = jwt.getClaimAsString("role");
 
 		if (role == null || role.isBlank()) {
 			return Collections.emptyList();

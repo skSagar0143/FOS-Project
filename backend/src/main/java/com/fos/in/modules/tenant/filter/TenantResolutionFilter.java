@@ -4,6 +4,8 @@ import java.io.IOException;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import com.fos.in.modules.tenant.context.TenantContext;
@@ -17,6 +19,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 
 @Component
+@Order(Ordered.HIGHEST_PRECEDENCE)
 @RequiredArgsConstructor
 public class TenantResolutionFilter extends OncePerRequestFilter {
 
@@ -26,7 +29,8 @@ public class TenantResolutionFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getRequestURI();
-        return !path.startsWith("/api/")
+        return "OPTIONS".equalsIgnoreCase(request.getMethod())
+                || !path.startsWith("/api/")
                 || path.startsWith("/api/platform/")
                 || path.startsWith("/api/tenants/platform/");
     }
