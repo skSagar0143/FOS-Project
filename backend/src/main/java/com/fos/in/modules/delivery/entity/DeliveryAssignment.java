@@ -1,5 +1,6 @@
 package com.fos.in.modules.delivery.entity;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 import com.fos.in.modules.delivery.enums.DeliveryAssignmentStatus;
@@ -62,6 +63,14 @@ public class DeliveryAssignment {
 
 	@Column(length = 500)
 	private String deliveryNote;
+
+	@Column(precision = 10, scale = 7)
+	private BigDecimal currentLatitude;
+
+	@Column(precision = 10, scale = 7)
+	private BigDecimal currentLongitude;
+
+	private LocalDateTime locationUpdatedAt;
 
 	@PrePersist
 	protected void onCreate() {
