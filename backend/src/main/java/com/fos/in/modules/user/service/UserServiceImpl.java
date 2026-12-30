@@ -7,8 +7,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.fos.in.modules.admin.service.PlatformSettingsService;
+import com.fos.in.modules.user.dto.ChangePasswordRequest;
 import com.fos.in.modules.user.dto.RegistrationRequest;
 import com.fos.in.modules.user.dto.StaffRegistrationRequest;
+import com.fos.in.modules.user.dto.UserProfileUpdateRequest;
 import com.fos.in.modules.user.dto.UserResponse;
 import com.fos.in.modules.user.dto.UserStatusUpdateRequest;
 import com.fos.in.modules.user.entity.User;
@@ -38,31 +40,15 @@ public class UserServiceImpl implements UserService {
 		if (!platformSettingsService.isCustomerRegistrationEnabled()) {
 			throw new IllegalStateException("Customer registration is temporarily disabled");
 		}
-
 		String email = normalizeEmail(request.getEmail());
 		String phone = normalizePhone(request.getPhone());
-		if (email == null && phone == null) {
-			throw new IllegalArgumentException("Email or phone number is required");
-		}
-		if (email != null && userRepository.existsByEmail(email)) {
-			throw new IllegalArgumentException("Email is already registered");
-		}
-		if (phone != null && userRepository.existsByPhone(phone)) {
-			throw new IllegalArgumentException("Phone number is already registered");
-		}
+		if (email == null && phone == null) throw new IllegalArgumentException("Email or phone number is required");
+		if (email != null && userRepository.existsByEmail(email)) throw new IllegalArgumentException("Email is already registered");
+		if (phone != null && userRepository.existsByPhone(phone)) throw new IllegalArgumentException("Phone number is already registered");
 
-		User user = User.builder()
-				.fullName(request.getFullName().trim())
-				.email(email)
-				.phone(phone)
-				.passwordHash(passwordEncoder.encode(request.getPassword()))
-				.role(UserRole.CUSTOMER)
-				.status(UserStatus.ACTIVE)
-				.emailVerified(false)
-				.phoneVerified(false)
-				.failedLoginAttempts(0)
-				.build();
-
+		User user = User.builder().fullName(request.getFullName().trim()).email(email).phone(phone)
+				.passwordHash(passwordEncoder.encode(request.getPassword())).role(UserRole.CUSTOMER)
+				.status(UserStatus.ACTIVE).emailVerified(false).phoneVerified(false).failedLoginAttempts(0).build();
 		User savedUser = userRepository.save(user);
 		log.info("[USER SERVICE] Registration successful. User ID: {}, Role: {}, Status: {}",
 				savedUser.getId(), savedUser.getRole(), savedUser.getStatus());
@@ -73,9 +59,8 @@ public class UserServiceImpl implements UserService {
 	@Override
 	@Transactional(readOnly = true)
 	public UserResponse getUserById(Long id) {
-		User user = userRepository.findById(id)
-				.orElseThrow(() -> new IllegalArgumentException("User not found with ID: " + id));
-		return userMapper.toResponse(user);
+		return userMapper.toResponse(userRepository.findById(id)
+				.orElseThrow(() -> new IllegalArgumentException("User not found with ID: " + id)));
 	}
 
 	@Override
@@ -88,37 +73,27 @@ public class UserServiceImpl implements UserService {
 	public UserResponse createStaff(StaffRegistrationRequest request) {
 		String email = normalizeEmail(request.getEmail());
 		String phone = normalizePhone(request.getPhone());
-		if (email != null && userRepository.existsByEmail(email)) {
-			throw new IllegalArgumentException("Email already registered");
-		}
-		if (phone != null && userRepository.existsByPhone(phone)) {
-			throw new IllegalArgumentException("Phone number already registered");
-		}
-
+		if (email != null && userRepository.existsByEmail(email)) throw new IllegalArgumentException("Email already registered");
+		if (phone != null && userRepository.existsByPhone(phone)) throw new IllegalArgumentException("Phone number already registered");
 		UserRole role;
 		try {
 			role = UserRole.valueOf(request.getRole().trim().toUpperCase());
 		} catch (IllegalArgumentException ex) {
 			throw new IllegalArgumentException("Invalid staff role");
 		}
-		if (role != UserRole.KITCHEN_MANAGER && role != UserRole.KITCHEN_STAFF
-				&& role != UserRole.DELIVERY_PERSON) {
+		if (role != UserRole.KITCHEN_MANAGER && role != UserRole.KITCHEN_STAFF && role != UserRole.DELIVERY_PERSON) {
 			throw new IllegalArgumentException("You cannot create this user role");
 		}
-
 		User user = userMapper.toEntity(request, passwordEncoder.encode(request.getPassword()), role);
 		user.setEmail(email);
 		user.setPhone(phone);
 		user.setStatus(UserStatus.ACTIVE);
-		User savedUser = userRepository.save(user);
-		log.info("Staff account created successfully. User ID: {}, Role: {}", savedUser.getId(), savedUser.getRole());
-		return userMapper.toResponse(savedUser);
+		return userMapper.toResponse(userRepository.save(user));
 	}
 
 	@Override
 	public UserResponse updateUserStatus(Long userId, UserStatusUpdateRequest request) {
-		User user = userRepository.findById(userId)
-				.orElseThrow(() -> new IllegalArgumentException("User not found"));
+		User user = findUser(userId);
 		if (user.getRole() == UserRole.KITCHEN_OWNER || user.getRole() == UserRole.SUPER_ADMIN) {
 			throw new IllegalArgumentException("Owner and super admin status cannot be changed here");
 		}
@@ -130,9 +105,7 @@ public class UserServiceImpl implements UserService {
 		} else {
 			refreshTokenService.revokeAllUserTokens(user);
 		}
-		User updatedUser = userRepository.save(user);
-		log.info("User status updated. User ID: {}, Status: {}", updatedUser.getId(), updatedUser.getStatus());
-		return userMapper.toResponse(updatedUser);
+		return userMapper.toResponse(userRepository.save(user));
 	}
 
 	@Override
@@ -140,6 +113,58 @@ public class UserServiceImpl implements UserService {
 	public List<UserResponse> getActiveKitchenOwners() {
 		return userRepository.findAllByRoleAndStatus(UserRole.KITCHEN_OWNER, UserStatus.ACTIVE)
 				.stream().map(userMapper::toResponse).toList();
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public UserResponse getMyProfile(Long userId) {
+		return userMapper.toResponse(findUser(userId));
+	}
+
+	@Override
+	public UserResponse updateMyProfile(Long userId, UserProfileUpdateRequest request) {
+		User user = findUser(userId);
+		if (request.getFullName() != null && !request.getFullName().isBlank()) {
+			user.setFullName(request.getFullName().trim());
+		}
+		String email = normalizeEmail(request.getEmail());
+		if (email != null && !email.equalsIgnoreCase(user.getEmail())) {
+			userRepository.findByEmail(email).filter(existing -> !existing.getId().equals(userId))
+					.ifPresent(existing -> { throw new IllegalArgumentException("Email is already registered"); });
+			user.setEmail(email);
+			user.setEmailVerified(false);
+		}
+		String phone = normalizePhone(request.getPhone());
+		if (phone != null && !phone.equals(user.getPhone())) {
+			userRepository.findByPhone(phone).filter(existing -> !existing.getId().equals(userId))
+					.ifPresent(existing -> { throw new IllegalArgumentException("Phone number is already registered"); });
+			user.setPhone(phone);
+			user.setPhoneVerified(false);
+		}
+		if ((user.getEmail() == null || user.getEmail().isBlank())
+				&& (user.getPhone() == null || user.getPhone().isBlank())) {
+			throw new IllegalArgumentException("At least one email or phone number must remain on the account");
+		}
+		return userMapper.toResponse(userRepository.save(user));
+	}
+
+	@Override
+	public void changePassword(Long userId, ChangePasswordRequest request) {
+		User user = findUser(userId);
+		if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPasswordHash())) {
+			throw new IllegalArgumentException("Current password is incorrect");
+		}
+		if (passwordEncoder.matches(request.getNewPassword(), user.getPasswordHash())) {
+			throw new IllegalArgumentException("New password must be different from the current password");
+		}
+		user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+		userRepository.save(user);
+		refreshTokenService.revokeAllUserTokens(user);
+		log.info("Password changed and refresh sessions revoked for user ID: {}", userId);
+	}
+
+	private User findUser(Long userId) {
+		return userRepository.findById(userId).orElseThrow(() -> new IllegalArgumentException("User not found"));
 	}
 
 	private String normalizeEmail(String email) {
