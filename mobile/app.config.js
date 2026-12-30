@@ -2,6 +2,13 @@ const app = require("./app.json").expo;
 
 module.exports = () => ({
   ...app,
+  extra: {
+    ...app.extra,
+    eas: {
+      ...app.extra?.eas,
+      projectId: process.env.EXPO_PUBLIC_EAS_PROJECT_ID || app.extra?.eas?.projectId,
+    },
+  },
   plugins: [
     ...(app.plugins || []),
     [
