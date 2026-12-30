@@ -8,6 +8,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -15,6 +16,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.fos.in.modules.delivery.dto.CompleteDeliveryRequest;
 import com.fos.in.modules.delivery.dto.DeliveryAssignmentResponse;
+import com.fos.in.modules.delivery.dto.DeliveryAvailabilityRequest;
+import com.fos.in.modules.delivery.dto.DeliveryAvailabilityResponse;
 import com.fos.in.modules.delivery.dto.RespondDeliveryAssignmentRequest;
 import com.fos.in.modules.delivery.service.DeliveryService;
 import com.fos.in.modules.payment.dto.PaymentResponse;
@@ -29,6 +32,20 @@ import lombok.RequiredArgsConstructor;
 public class DeliveryController {
 
 	private final DeliveryService deliveryService;
+
+	@GetMapping("/availability")
+	public ResponseEntity<DeliveryAvailabilityResponse> getMyAvailability(@AuthenticationPrincipal Jwt jwt) {
+		Long deliveryPersonId = jwt.getClaim("userId");
+		return ResponseEntity.ok(new DeliveryAvailabilityResponse(deliveryService.getMyAvailability(deliveryPersonId)));
+	}
+
+	@PatchMapping("/availability")
+	public ResponseEntity<DeliveryAvailabilityResponse> updateMyAvailability(@AuthenticationPrincipal Jwt jwt,
+			@Valid @RequestBody DeliveryAvailabilityRequest request) {
+		Long deliveryPersonId = jwt.getClaim("userId");
+		return ResponseEntity.ok(
+				new DeliveryAvailabilityResponse(deliveryService.updateMyAvailability(deliveryPersonId, request.getAvailable())));
+	}
 
 	@GetMapping
 	public ResponseEntity<List<DeliveryAssignmentResponse>> getMyDeliveries(@AuthenticationPrincipal Jwt jwt) {
