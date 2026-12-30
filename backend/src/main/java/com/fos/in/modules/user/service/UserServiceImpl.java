@@ -7,6 +7,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.fos.in.modules.admin.service.PlatformSettingsService;
 import com.fos.in.modules.user.dto.RegistrationRequest;
 import com.fos.in.modules.user.dto.StaffRegistrationRequest;
 import com.fos.in.modules.user.dto.UserResponse;
@@ -30,11 +31,15 @@ public class UserServiceImpl implements UserService {
 	private final UserMapper userMapper;
 	private final PasswordEncoder passwordEncoder;
 	private final RefreshTokenService refreshTokenService;
+	private final PlatformSettingsService platformSettingsService;
 
 	@Override
 	public UserResponse registerUser(RegistrationRequest request) {
 
 		log.info("[USER SERVICE] UserServiceImpl.registerUser() - START");
+		if (!platformSettingsService.isCustomerRegistrationEnabled()) {
+			throw new IllegalStateException("Customer registration is temporarily disabled");
+		}
 
 		String email = request.getEmail() == null || request.getEmail().isBlank() ? null
 				: request.getEmail().trim().toLowerCase();
