@@ -9,7 +9,7 @@ import { getStoredRefreshToken, useAuthStore } from "@/stores/auth-store";
 import { useToast } from "@/providers/toast-provider";
 
 const links = [
-  { href: "/kitchens", label: "Explore kitchens" },
+  { href: "/#menu", label: "Menu" },
   { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
 ];
