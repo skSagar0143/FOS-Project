@@ -55,7 +55,7 @@ export async function reverseGeocodeCoordinates(coordinates: Coordinates): Promi
     place.postalCode,
   ].filter(Boolean).join(", ");
 }
-const ACTIVE_ASSIGNMENT_KEY = "ts-kitchen.active-delivery-assignment";
+const ACTIVE_ASSIGNMENT_KEY = "ts-kitchen.active-delivery-assignments";
 
 export async function startBackgroundDeliveryLocationUpdates(assignmentId: number): Promise<boolean> {
   const foreground = await Location.requestForegroundPermissionsAsync();
@@ -66,7 +66,10 @@ export async function startBackgroundDeliveryLocationUpdates(assignmentId: numbe
     const background = await Location.requestBackgroundPermissionsAsync();
     if (!background.granted) return false;
 
-    await SecureStore.setItemAsync(ACTIVE_ASSIGNMENT_KEY, String(assignmentId));
+    const rawIds = await SecureStore.getItemAsync(ACTIVE_ASSIGNMENT_KEY);
+    const ids = rawIds ? (JSON.parse(rawIds) as string[]) : [];
+    const nextIds = [...new Set([...ids, String(assignmentId)])];
+    await SecureStore.setItemAsync(ACTIVE_ASSIGNMENT_KEY, JSON.stringify(nextIds));
     const alreadyStarted = await Location.hasStartedLocationUpdatesAsync(DELIVERY_LOCATION_TASK);
     if (!alreadyStarted) {
       await Location.startLocationUpdatesAsync(DELIVERY_LOCATION_TASK, {
@@ -88,7 +91,18 @@ export async function startBackgroundDeliveryLocationUpdates(assignmentId: numbe
   }
 }
 
-export async function stopBackgroundDeliveryLocationUpdates(): Promise<void> {
+export async function stopBackgroundDeliveryLocationUpdates(assignmentId?: number): Promise<void> {
+  const rawIds = await SecureStore.getItemAsync(ACTIVE_ASSIGNMENT_KEY);
+  let ids: string[] = [];
+  if (rawIds) {
+    try { ids = JSON.parse(rawIds) as string[]; }
+    catch { ids = [rawIds]; }
+  }
+  const remaining = assignmentId == null ? [] : ids.filter((id) => id !== String(assignmentId));
+  if (remaining.length) {
+    await SecureStore.setItemAsync(ACTIVE_ASSIGNMENT_KEY, JSON.stringify(remaining));
+    return;
+  }
   try {
     const started = await Location.hasStartedLocationUpdatesAsync(DELIVERY_LOCATION_TASK);
     if (started) await Location.stopLocationUpdatesAsync(DELIVERY_LOCATION_TASK);
