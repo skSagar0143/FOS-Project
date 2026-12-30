@@ -49,7 +49,12 @@ import com.fos.in.modules.order.enums.PaymentMethod;
 import com.fos.in.modules.order.enums.PaymentStatus;
 import com.fos.in.modules.order.mapper.OrderMapper;
 import com.fos.in.modules.order.repository.CustomerOrderRepository;
+import com.fos.in.modules.payment.dto.RefundRequest;
+import com.fos.in.modules.payment.dto.RefundResponse;
+import com.fos.in.modules.payment.entity.Payment;
+import com.fos.in.modules.payment.repository.PaymentRepository;
 import com.fos.in.modules.payment.service.PaymentService;
+import com.fos.in.modules.payment.service.RefundService;
 import com.fos.in.modules.user.entity.User;
 import com.fos.in.modules.user.enums.UserRole;
 import com.fos.in.modules.user.enums.UserStatus;
@@ -73,6 +78,8 @@ public class OrderServiceImpl implements OrderService {
 	private final KitchenRepository kitchenRepository;
 	private final DeliveryFeeService deliveryFeeService;
 	private final PaymentService paymentService;
+	private final PaymentRepository paymentRepository;
+	private final RefundService refundService;
 	private final OrderStatusHistoryService orderStatusHistoryService;
 	private final CartService cartService;
 	private final ConversationService conversationService;
@@ -342,6 +349,29 @@ public class OrderServiceImpl implements OrderService {
 			throw new IllegalStateException("Only newly placed orders can be cancelled");
 		}
 
+		RefundResponse cancellationRefund = null;
+
+		// Automatically initiate a Razorpay refund when a paid online order is cancelled.
+		if (order.getPaymentMethod() == PaymentMethod.ONLINE
+				&& (order.getPaymentStatus() == PaymentStatus.PAID
+						|| order.getPaymentStatus() == PaymentStatus.PARTIALLY_REFUNDED)) {
+
+			Payment paidPayment = paymentRepository.findAllByOrderIdOrderByCreatedAtDesc(orderId).stream()
+					.filter(payment -> payment.getPaymentMethod() == PaymentMethod.ONLINE)
+					.filter(payment -> payment.getPaymentStatus() == PaymentStatus.PAID
+							|| payment.getPaymentStatus() == PaymentStatus.PARTIALLY_REFUNDED)
+					.findFirst()
+					.orElseThrow(() -> new IllegalStateException(
+							"Paid online payment record was not found; cancellation cannot safely proceed"));
+
+			RefundRequest refundRequest = new RefundRequest();
+			refundRequest.setReason("Customer cancelled order " + order.getOrderNumber());
+			cancellationRefund = refundService.createRefund(paidPayment.getId(), refundRequest,
+					"customer-cancel-order-" + orderId + "-payment-" + paidPayment.getId());
+			log.info("Refund {} initiated for customer-cancelled order {} with status {}",
+					cancellationRefund.getId(), order.getOrderNumber(), cancellationRefund.getRefundStatus());
+		}
+
 		// Release coupon usage if this order used a coupon.
 		CouponUsage couponUsage = couponUsageRepository.findByOrderId(orderId).orElse(null);
 
@@ -368,8 +398,12 @@ public class OrderServiceImpl implements OrderService {
 
 		CustomerOrder updatedOrder = orderRepository.save(order);
 
-		notificationService.createNotification(customerId, "Order cancelled",
-				"Your order " + updatedOrder.getOrderNumber() + " has been cancelled successfully.",
+		String cancellationMessage = "Your order " + updatedOrder.getOrderNumber() + " has been cancelled successfully.";
+		if (cancellationRefund != null) {
+			cancellationMessage += " Your online refund of ₹" + cancellationRefund.getAmount()
+					+ " has been submitted with status " + cancellationRefund.getRefundStatus() + ".";
+		}
+		notificationService.createNotification(customerId, "Order cancelled", cancellationMessage,
 				NotificationType.ORDER_CANCELLED, "ORDER", updatedOrder.getId());
 
 		log.info("Order {} cancelled by customer {}", updatedOrder.getOrderNumber(), customerId);
