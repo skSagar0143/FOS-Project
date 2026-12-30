@@ -44,7 +44,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
 	}
 
 	@Override
-	@Transactional
+	@Transactional(noRollbackFor = { IllegalArgumentException.class, IllegalStateException.class })
 	public PasswordResetResponse resetPassword(ResetPasswordRequest request) {
 		if (!request.getNewPassword().equals(request.getConfirmPassword())) {
 			throw new IllegalArgumentException("Passwords do not match");
