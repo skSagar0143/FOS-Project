@@ -6,6 +6,7 @@ import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { ArrowLeft, KeyRound, Mail } from "lucide-react";
+import { TextInput } from "@/components/form";
 
 const forgotSchema = z.object({ email: z.email("Enter a valid email address.") });
 const resetSchema = z.object({
@@ -33,7 +34,7 @@ export function ForgotPasswordForm() {
     <form className="space-y-5" onSubmit={handleSubmit(onSubmit)} noValidate>
       <div>
         <label className={labelClass} htmlFor="forgot-email">Email address</label>
-        <div className="relative"><Mail className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><input id="forgot-email" type="email" autoComplete="email" placeholder="you@example.com" className={fieldClass + " pl-11"} {...register("email")} /></div>
+        <div className="relative"><Mail className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><TextInput id="forgot-email" type="email" autoComplete="email" placeholder="you@example.com" className={fieldClass + " mt-0 pl-11"} {...register("email")} /></div>
         {errors.email && <p className={errorClass}>{errors.email.message}</p>}
       </div>
       {notice && <p role="status" className="rounded-xl border border-secondary/30 bg-secondary/10 px-4 py-3 text-sm font-semibold text-foreground">{notice}</p>}
@@ -53,12 +54,12 @@ export function ResetPasswordForm() {
     <form className="space-y-5" onSubmit={handleSubmit(onSubmit)} noValidate>
       <div>
         <label className={labelClass} htmlFor="reset-token">Reset token</label>
-        <div className="relative"><KeyRound className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><input id="reset-token" placeholder="Paste the token from your email" className={fieldClass + " pl-11"} {...register("token")} /></div>
+        <div className="relative"><KeyRound className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><TextInput id="reset-token" placeholder="Paste the token from your email" className={fieldClass + " mt-0 pl-11"} {...register("token")} /></div>
         {errors.token && <p className={errorClass}>{errors.token.message}</p>}
       </div>
       <div>
         <label className={labelClass} htmlFor="reset-password">New password</label>
-        <input id="reset-password" type="password" autoComplete="new-password" placeholder="At least 8 characters" className={fieldClass} {...register("password")} />
+        <TextInput id="reset-password" type="password" autoComplete="new-password" placeholder="At least 8 characters" className={fieldClass + " mt-0"} {...register("password")} />
         {errors.password && <p className={errorClass}>{errors.password.message}</p>}
       </div>
       <div>
