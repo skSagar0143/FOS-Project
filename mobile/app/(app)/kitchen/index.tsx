@@ -3,16 +3,21 @@ import { router } from "expo-router";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { getApi, getApiErrorMessage } from "@/services/api";
+import { useAuthStore } from "@/stores/auth-store";
 
 interface Kitchen { id: number; kitchenName: string; isOpen?: boolean; adminEnabled?: boolean; }
 const sections = [
-  ["Orders", "/kitchen/orders"], ["Menu & food items", "/kitchen/menu"],
-  ["Inventory", "/kitchen/inventory"], ["Staff members", "/kitchen/members"],
-  ["Delivery management", "/kitchen/deliveries"], ["Reports", "/kitchen/reports"],
-  ["Operating hours", "/kitchen/settings"],
+  ["Orders", "/kitchen/orders", ["KITCHEN_OWNER", "KITCHEN_MANAGER", "KITCHEN_STAFF"]],
+  ["Menu & food items", "/kitchen/menu", ["KITCHEN_OWNER"]],
+  ["Inventory", "/kitchen/inventory", ["KITCHEN_OWNER", "KITCHEN_MANAGER", "KITCHEN_STAFF"]],
+  ["Staff members", "/kitchen/members", ["KITCHEN_OWNER"]],
+  ["Delivery management", "/kitchen/deliveries", ["KITCHEN_OWNER", "KITCHEN_MANAGER"]],
+  ["Reports", "/kitchen/reports", ["KITCHEN_OWNER", "KITCHEN_MANAGER"]],
+  ["Operating hours", "/kitchen/settings", ["KITCHEN_OWNER"]],
 ] as const;
 
 export default function KitchenWorkspaceScreen() {
+  const user = useAuthStore((state) => state.user);
   const query = useQuery({ queryKey: ["mobile", "accessible-kitchens"], queryFn: () => getApi<Kitchen[]>("/kitchen/accessible") });
   const kitchen = query.data?.[0];
   return (
@@ -24,7 +29,7 @@ export default function KitchenWorkspaceScreen() {
         {query.error ? <Text style={styles.error}>{getApiErrorMessage(query.error)}</Text> : null}
         {!query.isLoading && !kitchen ? <View style={styles.card}><Text style={styles.cardTitle}>No accessible kitchen</Text><Text style={styles.muted}>This account has not been assigned to a kitchen yet.</Text></View> : null}
         <Text style={styles.section}>Manage your kitchen</Text>
-        {sections.map(([label, href]) => <Pressable key={href} onPress={() => router.push(href as never)} style={styles.linkCard}><Text style={styles.linkTitle}>{label}</Text><Text style={styles.arrow}>›</Text></Pressable>)}
+        {sections.filter(([, , roles]) => roles.includes(user?.role || "")).map(([label, href]) => <Pressable key={href} onPress={() => router.push(href as never)} style={styles.linkCard}><Text style={styles.linkTitle}>{label}</Text><Text style={styles.arrow}>›</Text></Pressable>)}
       </ScrollView>
     </SafeAreaView>
   );
