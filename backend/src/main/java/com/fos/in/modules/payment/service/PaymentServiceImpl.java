@@ -133,6 +133,21 @@ public class PaymentServiceImpl implements PaymentService {
 			throw new IllegalStateException("Invalid order amount");
 		}
 
+		// Reuse the active Razorpay order so repeated clicks or retries cannot create
+		// multiple independently payable payment records for the same customer order.
+		Payment existingPendingPayment = paymentRepository.findAllByOrderIdOrderByCreatedAtDesc(order.getId()).stream()
+				.filter(existing -> existing.getPaymentMethod() == PaymentMethod.ONLINE)
+				.filter(existing -> existing.getPaymentStatus() == PaymentStatus.PENDING)
+				.filter(existing -> existing.getProviderOrderId() != null && !existing.getProviderOrderId().isBlank())
+				.findFirst().orElse(null);
+
+		if (existingPendingPayment != null) {
+			return OnlinePaymentResponse.builder().paymentId(existingPendingPayment.getId()).orderId(order.getId())
+					.orderNumber(order.getOrderNumber()).razorpayOrderId(existingPendingPayment.getProviderOrderId())
+					.razorpayKeyId(razorpayProperties.getKeyId()).amount(existingPendingPayment.getAmount())
+					.currency(existingPendingPayment.getCurrency()).build();
+		}
+
 		// Convert INR into paise
 		long amountInPaise;
 
