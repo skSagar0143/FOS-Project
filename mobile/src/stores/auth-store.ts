@@ -26,10 +26,16 @@ export const useAuthStore = create<AuthState>((set) => ({
     try {
       const accessToken = await SecureStore.getItemAsync(ACCESS_TOKEN_KEY);
       const refreshToken = await SecureStore.getItemAsync(REFRESH_TOKEN_KEY);
-      set({ accessToken, isHydrated: true });
-      if (!refreshToken) {
-        set({ accessToken: null });
+      const rawUser = await SecureStore.getItemAsync("ts-kitchen.user");
+      let user: AuthUser | null = null;
+      if (rawUser) {
+        try {
+          user = JSON.parse(rawUser) as AuthUser;
+        } catch {
+          user = null;
+        }
       }
+      set({ accessToken: refreshToken ? accessToken : null, user, isHydrated: true });
     } catch {
       set({ accessToken: null, isHydrated: true });
     }
