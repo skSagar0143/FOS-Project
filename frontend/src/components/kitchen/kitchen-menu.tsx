@@ -8,6 +8,7 @@ import { SectionHeading } from "@/components/common/section-heading";
 import { CheckboxInput, NumberInput, SearchInput, SelectInput, TextArea, TextInput } from "@/components/form";
 import { deleteApi, getApi, postApi, putApi } from "@/services/api";
 import { useToast } from "@/providers/toast-provider";
+import { useAuthStore } from "@/stores/auth-store";
 
 type Category = { id: number; name: string; description?: string; displayOrder: number; active: boolean };
 type FoodItem = {
@@ -35,6 +36,7 @@ function currency(value: number) {
 
 export function KitchenMenu({ initialTab = "items" }: { initialTab?: "items" | "categories" }) {
   const { toast } = useToast();
+  const user = useAuthStore((state) => state.user);
   const [categories, setCategories] = useState<Category[]>([]);
   const [items, setItems] = useState<FoodItem[]>([]);
   const [loading, setLoading] = useState(true);
