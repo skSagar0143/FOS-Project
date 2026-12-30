@@ -12,6 +12,10 @@ CREATE TABLE IF NOT EXISTS tenants (
   updated_at DATETIME NOT NULL
 );
 
+INSERT INTO tenants (tenant_id, slug, display_name, active, app_name, created_at, updated_at)
+VALUES ('ts-kitchen', 'ts-kitchen', 'TS Kitchen', TRUE, 'TS Kitchen', NOW(), NOW())
+ON DUPLICATE KEY UPDATE display_name = VALUES(display_name), active = TRUE, updated_at = NOW();
+
 ALTER TABLE users ADD COLUMN tenant_id VARCHAR(64) NULL;
 UPDATE users SET tenant_id = 'ts-kitchen' WHERE tenant_id IS NULL;
 ALTER TABLE users MODIFY tenant_id VARCHAR(64) NOT NULL;
@@ -203,3 +207,41 @@ CREATE UNIQUE INDEX uk_coupon_tenant_code ON coupons (tenant_id, code);
 
 ALTER TABLE food_categories DROP INDEX uk_food_category_name;
 CREATE UNIQUE INDEX uk_food_category_tenant_name ON food_categories (tenant_id, name);
+
+-- Prevent tenant-owned rows from referencing a nonexistent tenant.
+ALTER TABLE users ADD CONSTRAINT fk_users_tenant FOREIGN KEY (tenant_id) REFERENCES tenants (tenant_id) ON UPDATE CASCADE ON DELETE RESTRICT;
+ALTER TABLE refresh_tokens ADD CONSTRAINT fk_refresh_tokens_tenant FOREIGN KEY (tenant_id) REFERENCES tenants (tenant_id) ON UPDATE CASCADE ON DELETE RESTRICT;
+ALTER TABLE kitchens ADD CONSTRAINT fk_kitchens_tenant FOREIGN KEY (tenant_id) REFERENCES tenants (tenant_id) ON UPDATE CASCADE ON DELETE RESTRICT;
+ALTER TABLE customer_addresses ADD CONSTRAINT fk_customer_addresses_tenant FOREIGN KEY (tenant_id) REFERENCES tenants (tenant_id) ON UPDATE CASCADE ON DELETE RESTRICT;
+ALTER TABLE admin_audit_logs ADD CONSTRAINT fk_admin_audit_logs_tenant FOREIGN KEY (tenant_id) REFERENCES tenants (tenant_id) ON UPDATE CASCADE ON DELETE RESTRICT;
+ALTER TABLE security_events ADD CONSTRAINT fk_security_events_tenant FOREIGN KEY (tenant_id) REFERENCES tenants (tenant_id) ON UPDATE CASCADE ON DELETE RESTRICT;
+ALTER TABLE carts ADD CONSTRAINT fk_carts_tenant FOREIGN KEY (tenant_id) REFERENCES tenants (tenant_id) ON UPDATE CASCADE ON DELETE RESTRICT;
+ALTER TABLE cart_items ADD CONSTRAINT fk_cart_items_tenant FOREIGN KEY (tenant_id) REFERENCES tenants (tenant_id) ON UPDATE CASCADE ON DELETE RESTRICT;
+ALTER TABLE coupons ADD CONSTRAINT fk_coupons_tenant FOREIGN KEY (tenant_id) REFERENCES tenants (tenant_id) ON UPDATE CASCADE ON DELETE RESTRICT;
+ALTER TABLE coupon_usages ADD CONSTRAINT fk_coupon_usages_tenant FOREIGN KEY (tenant_id) REFERENCES tenants (tenant_id) ON UPDATE CASCADE ON DELETE RESTRICT;
+ALTER TABLE delivery_assignments ADD CONSTRAINT fk_delivery_assignments_tenant FOREIGN KEY (tenant_id) REFERENCES tenants (tenant_id) ON UPDATE CASCADE ON DELETE RESTRICT;
+ALTER TABLE kitchen_inventory_items ADD CONSTRAINT fk_kitchen_inventory_items_tenant FOREIGN KEY (tenant_id) REFERENCES tenants (tenant_id) ON UPDATE CASCADE ON DELETE RESTRICT;
+ALTER TABLE kitchen_closures ADD CONSTRAINT fk_kitchen_closures_tenant FOREIGN KEY (tenant_id) REFERENCES tenants (tenant_id) ON UPDATE CASCADE ON DELETE RESTRICT;
+ALTER TABLE kitchen_members ADD CONSTRAINT fk_kitchen_members_tenant FOREIGN KEY (tenant_id) REFERENCES tenants (tenant_id) ON UPDATE CASCADE ON DELETE RESTRICT;
+ALTER TABLE kitchen_operating_hours ADD CONSTRAINT fk_kitchen_operating_hours_tenant FOREIGN KEY (tenant_id) REFERENCES tenants (tenant_id) ON UPDATE CASCADE ON DELETE RESTRICT;
+ALTER TABLE food_categories ADD CONSTRAINT fk_food_categories_tenant FOREIGN KEY (tenant_id) REFERENCES tenants (tenant_id) ON UPDATE CASCADE ON DELETE RESTRICT;
+ALTER TABLE food_items ADD CONSTRAINT fk_food_items_tenant FOREIGN KEY (tenant_id) REFERENCES tenants (tenant_id) ON UPDATE CASCADE ON DELETE RESTRICT;
+ALTER TABLE chat_messages ADD CONSTRAINT fk_chat_messages_tenant FOREIGN KEY (tenant_id) REFERENCES tenants (tenant_id) ON UPDATE CASCADE ON DELETE RESTRICT;
+ALTER TABLE conversations ADD CONSTRAINT fk_conversations_tenant FOREIGN KEY (tenant_id) REFERENCES tenants (tenant_id) ON UPDATE CASCADE ON DELETE RESTRICT;
+ALTER TABLE conversation_participants ADD CONSTRAINT fk_conversation_participants_tenant FOREIGN KEY (tenant_id) REFERENCES tenants (tenant_id) ON UPDATE CASCADE ON DELETE RESTRICT;
+ALTER TABLE device_tokens ADD CONSTRAINT fk_device_tokens_tenant FOREIGN KEY (tenant_id) REFERENCES tenants (tenant_id) ON UPDATE CASCADE ON DELETE RESTRICT;
+ALTER TABLE kitchen_email_configurations ADD CONSTRAINT fk_kitchen_email_configurations_tenant FOREIGN KEY (tenant_id) REFERENCES tenants (tenant_id) ON UPDATE CASCADE ON DELETE RESTRICT;
+ALTER TABLE notifications ADD CONSTRAINT fk_notifications_tenant FOREIGN KEY (tenant_id) REFERENCES tenants (tenant_id) ON UPDATE CASCADE ON DELETE RESTRICT;
+ALTER TABLE notification_deliveries ADD CONSTRAINT fk_notification_deliveries_tenant FOREIGN KEY (tenant_id) REFERENCES tenants (tenant_id) ON UPDATE CASCADE ON DELETE RESTRICT;
+ALTER TABLE notification_preferences ADD CONSTRAINT fk_notification_preferences_tenant FOREIGN KEY (tenant_id) REFERENCES tenants (tenant_id) ON UPDATE CASCADE ON DELETE RESTRICT;
+ALTER TABLE otp_records ADD CONSTRAINT fk_otp_records_tenant FOREIGN KEY (tenant_id) REFERENCES tenants (tenant_id) ON UPDATE CASCADE ON DELETE RESTRICT;
+ALTER TABLE customer_orders ADD CONSTRAINT fk_customer_orders_tenant FOREIGN KEY (tenant_id) REFERENCES tenants (tenant_id) ON UPDATE CASCADE ON DELETE RESTRICT;
+ALTER TABLE order_items ADD CONSTRAINT fk_order_items_tenant FOREIGN KEY (tenant_id) REFERENCES tenants (tenant_id) ON UPDATE CASCADE ON DELETE RESTRICT;
+ALTER TABLE order_status_history ADD CONSTRAINT fk_order_status_history_tenant FOREIGN KEY (tenant_id) REFERENCES tenants (tenant_id) ON UPDATE CASCADE ON DELETE RESTRICT;
+ALTER TABLE payments ADD CONSTRAINT fk_payments_tenant FOREIGN KEY (tenant_id) REFERENCES tenants (tenant_id) ON UPDATE CASCADE ON DELETE RESTRICT;
+ALTER TABLE payment_attempts ADD CONSTRAINT fk_payment_attempts_tenant FOREIGN KEY (tenant_id) REFERENCES tenants (tenant_id) ON UPDATE CASCADE ON DELETE RESTRICT;
+ALTER TABLE payment_refunds ADD CONSTRAINT fk_payment_refunds_tenant FOREIGN KEY (tenant_id) REFERENCES tenants (tenant_id) ON UPDATE CASCADE ON DELETE RESTRICT;
+ALTER TABLE razorpay_webhook_events ADD CONSTRAINT fk_razorpay_webhook_events_tenant FOREIGN KEY (tenant_id) REFERENCES tenants (tenant_id) ON UPDATE CASCADE ON DELETE RESTRICT;
+ALTER TABLE food_item_reviews ADD CONSTRAINT fk_food_item_reviews_tenant FOREIGN KEY (tenant_id) REFERENCES tenants (tenant_id) ON UPDATE CASCADE ON DELETE RESTRICT;
+ALTER TABLE kitchen_reviews ADD CONSTRAINT fk_kitchen_reviews_tenant FOREIGN KEY (tenant_id) REFERENCES tenants (tenant_id) ON UPDATE CASCADE ON DELETE RESTRICT;
+ALTER TABLE support_tickets ADD CONSTRAINT fk_support_tickets_tenant FOREIGN KEY (tenant_id) REFERENCES tenants (tenant_id) ON UPDATE CASCADE ON DELETE RESTRICT;
