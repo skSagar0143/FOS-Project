@@ -22,7 +22,7 @@ type CustomerReport = { newCustomers: number; repeatCustomers: number; uniqueOrd
 type PaymentReport = { paymentStatuses: { paymentStatus: string; totalPayments: number; totalAmount: number }[] };
 type KitchenReport = { kitchenId: number; kitchenName: string; totalOrders: number; totalRevenue: number };
 
-function dateValue(date: Date) { return date.toISOString().slice(0, 10); }
+function dateValue(date: Date) { const year = date.getFullYear(); const month = String(date.getMonth() + 1).padStart(2, "0"); const day = String(date.getDate()).padStart(2, "0"); return year + "-" + month + "-" + day; }
 function currency(value?: number | null) {
   return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(value ?? 0);
 }
