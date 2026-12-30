@@ -37,7 +37,7 @@ public class KitchenController {
 	}
 
 	@GetMapping("/accessible")
-	@PreAuthorize("hasAnyRole('KITCHEN_OWNER', 'KITCHEN_MANAGER')")
+	@PreAuthorize("hasAnyRole('KITCHEN_OWNER', 'KITCHEN_MANAGER', 'KITCHEN_STAFF')")
 	public ResponseEntity<List<KitchenResponse>> getAccessibleKitchens(@AuthenticationPrincipal Jwt jwt) {
 		Long userId = Long.valueOf(jwt.getClaim("userId").toString());
 		return ResponseEntity.ok(kitchenService.getAccessibleKitchens(userId));
