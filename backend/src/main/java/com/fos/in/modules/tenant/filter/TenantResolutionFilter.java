@@ -57,9 +57,10 @@ public class TenantResolutionFilter extends OncePerRequestFilter {
                 return;
             }
 
-            TenantContext.setTenantId(requestedTenant.trim());
-            Tenant tenant = tenantRepository.findByIdAndActiveTrue(requestedTenant.trim())
-                    .or(() -> tenantRepository.findBySlugAndActiveTrue(requestedTenant.trim()))
+            String tenantIdentifier = requestedTenant.trim();
+            TenantContext.setTenantId(tenantIdentifier);
+            Tenant tenant = tenantRepository.findByIdAndActiveTrue(tenantIdentifier)
+                    .or(() -> tenantRepository.findBySlugAndActiveTrue(tenantIdentifier))
                     .orElse(null);
 
             if (tenant == null) {
