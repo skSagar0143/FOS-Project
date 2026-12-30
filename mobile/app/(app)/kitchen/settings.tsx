@@ -15,8 +15,8 @@ export default function KitchenSettingsScreen() {
   const client = useQueryClient();
   const [hours, setHours] = useState<Hours[]>([]);
   const [message, setMessage] = useState("");
-  const [closureStart, setClosureStart] = useState(new Date(Date.now() + 86400000).toISOString().slice(0, 19));
-  const [closureEnd, setClosureEnd] = useState(new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 19));
+  const [closureStart, setClosureStart] = useState(toLocalDateTime(new Date(Date.now() + 86400000)));
+  const [closureEnd, setClosureEnd] = useState(toLocalDateTime(new Date(Date.now() + 2 * 86400000)));
   const [closureReason, setClosureReason] = useState("");
   const kitchens = useQuery({ queryKey: ["mobile", "accessible-kitchens"], queryFn: () => getApi<Kitchen[]>("/kitchen/accessible") });
   const kitchenId = kitchens.data?.[0]?.id;
@@ -63,8 +63,8 @@ export default function KitchenSettingsScreen() {
         <View style={styles.card}>
           <Text style={styles.day}>Temporary closures</Text>
           <Text style={styles.muted}>Schedule holidays, maintenance or other planned closures.</Text>
-          <TimeField label="Starts at (YYYY-MM-DDTHH:mm:ss)" value={closureStart} onChangeText={setClosureStart} />
-          <TimeField label="Ends at (YYYY-MM-DDTHH:mm:ss)" value={closureEnd} onChangeText={setClosureEnd} />
+          <DateTimeField label="Starts at (YYYY-MM-DDTHH:mm:ss)" value={closureStart} onChangeText={setClosureStart} />
+          <DateTimeField label="Ends at (YYYY-MM-DDTHH:mm:ss)" value={closureEnd} onChangeText={setClosureEnd} />
           <Text style={styles.label}>Reason</Text>
           <TextInput value={closureReason} onChangeText={setClosureReason} placeholder="Holiday / maintenance" placeholderTextColor="#94A3B8" style={styles.input} />
           <Pressable disabled={createClosure.isPending} onPress={() => createClosure.mutate()} style={styles.primary}>{createClosure.isPending ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryText}>Schedule closure</Text>}</Pressable>
@@ -75,6 +75,13 @@ export default function KitchenSettingsScreen() {
       </ScrollView>
     </SafeAreaView>
   );
+}
+function toLocalDateTime(date: Date): string {
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 19);
+}
+function DateTimeField({ label, value, onChangeText }: { label: string; value: string; onChangeText: (value: string) => void }) {
+  return <View style={{ marginTop: 10 }}><Text style={styles.label}>{label}</Text><TextInput value={value} onChangeText={onChangeText} placeholder="2026-12-31T09:00:00" placeholderTextColor="#94A3B8" style={styles.input} /></View>;
 }
 function TimeField({ label, value, onChangeText }: { label: string; value: string; onChangeText: (value: string) => void }) {
   return <View style={{ flex: 1 }}><Text style={styles.label}>{label} (HH:mm)</Text><TextInput value={value.slice(0, 5)} onChangeText={onChangeText} placeholder="09:00" placeholderTextColor="#94A3B8" style={styles.input} /></View>;
