@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import axios from "axios";
 import { Activity, CalendarDays, Download, IndianRupee, LoaderCircle, RefreshCw, ShoppingBag, TrendingUp } from "lucide-react";
 import { GlassCard } from "@/components/common/glass-card";
