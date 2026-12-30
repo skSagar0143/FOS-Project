@@ -11,6 +11,8 @@ public interface ConversationService {
 
 	Conversation addDeliveryPerson(Long orderId);
 
+	void removeDeliveryPerson(Long orderId, Long deliveryPersonId);
+
 	Conversation getConversationForUser(Long orderId, Long userId);
 
 	void closeConversation(Long orderId, Long userId);
