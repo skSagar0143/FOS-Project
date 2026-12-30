@@ -1,6 +1,7 @@
 package com.fos.in.modules.messaging.service;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -32,51 +33,43 @@ public class PasswordResetServiceImpl implements PasswordResetService {
 
 	@Override
 	public PasswordResetResponse requestReset(ForgotPasswordRequest request) {
-
-		userRepository.findByEmail(request.getEmail().trim()).ifPresent(user -> {
+		findByIdentifier(request.getIdentifier()).ifPresent(user -> {
 			try {
 				otpService.sendOtp(user.getId(), OtpPurpose.PASSWORD_RESET);
 			} catch (RuntimeException exception) {
 				log.warn("Password reset OTP delivery failed for userId={}", user.getId());
 			}
 		});
-
 		return new PasswordResetResponse(REQUEST_MESSAGE);
 	}
 
 	@Override
 	@Transactional
 	public PasswordResetResponse resetPassword(ResetPasswordRequest request) {
-
 		if (!request.getNewPassword().equals(request.getConfirmPassword())) {
 			throw new IllegalArgumentException("Passwords do not match");
 		}
-
-		User user = userRepository.findByEmail(request.getEmail().trim())
+		User user = findByIdentifier(request.getIdentifier())
 				.orElseThrow(() -> new IllegalArgumentException("Invalid or expired reset OTP"));
-
 		otpService.verifyOtp(user.getId(), OtpPurpose.PASSWORD_RESET, request.getOtp());
-
 		user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
-
 		userRepository.save(user);
-
 		revokeAllRefreshTokens(user);
 		log.info("Password reset completed for userId={}", user.getId());
-
 		return new PasswordResetResponse("Password reset successfully. Please log in again.");
 	}
 
+	private Optional<User> findByIdentifier(String identifier) {
+		if (identifier == null || identifier.isBlank()) return Optional.empty();
+		String value = identifier.trim();
+		if (value.contains("@")) return userRepository.findByEmail(value.toLowerCase());
+		return userRepository.findByPhone(value);
+	}
+
 	private void revokeAllRefreshTokens(User user) {
-
 		List<RefreshToken> refreshTokens = refreshTokenRepository.findAllByUserAndRevokedFalse(user);
-
-		for (RefreshToken refreshToken : refreshTokens) {
-			refreshToken.setRevoked(true);
-		}
-
+		for (RefreshToken refreshToken : refreshTokens) refreshToken.setRevoked(true);
 		refreshTokenRepository.saveAll(refreshTokens);
-
 		log.info("Revoked {} refresh tokens for userId={}", refreshTokens.size(), user.getId());
 	}
 }
