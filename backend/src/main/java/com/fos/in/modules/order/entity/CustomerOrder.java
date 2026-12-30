@@ -96,6 +96,12 @@ public class CustomerOrder {
 	@Column(nullable = false, length = 10)
 	private String pincode;
 
+	@Column(precision = 10, scale = 7)
+	private BigDecimal deliveryLatitude;
+
+	@Column(precision = 10, scale = 7)
+	private BigDecimal deliveryLongitude;
+
 	@Column(nullable = false, precision = 10, scale = 2)
 	private BigDecimal subtotal = BigDecimal.ZERO;
 
