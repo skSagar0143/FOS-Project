@@ -1,0 +1,56 @@
+package com.fos.in.modules.delivery.entity;
+
+import java.time.LocalDateTime;
+
+import com.fos.in.modules.order.entity.CustomerOrder;
+import com.fos.in.modules.user.entity.User;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToOne;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+import lombok.Getter;
+import lombok.Setter;
+
+@Entity
+@Table(name = "delivery_assignments", uniqueConstraints = {
+		@UniqueConstraint(name = "uk_delivery_assignment_order", columnNames = "order_id") })
+@Getter
+@Setter
+public class DeliveryAssignment {
+
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
+	private Long id;
+
+	@OneToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "order_id", nullable = false)
+	private CustomerOrder order;
+
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "delivery_person_id", nullable = false)
+	private User deliveryPerson;
+
+	@Column(nullable = false)
+	private LocalDateTime assignedAt;
+
+	private LocalDateTime pickedUpAt;
+
+	private LocalDateTime deliveredAt;
+
+	@Column(length = 500)
+	private String deliveryNote;
+
+	@PrePersist
+	protected void onCreate() {
+		assignedAt = LocalDateTime.now();
+	}
+}

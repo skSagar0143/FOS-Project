@@ -1,0 +1,37 @@
+package com.fos.in.modules.delivery.dto;
+
+import java.time.LocalDateTime;
+
+import lombok.Builder;
+import lombok.Getter;
+
+@Getter
+@Builder
+public class DeliveryAssignmentResponse {
+
+	private Long id;
+
+	private Long orderId;
+
+	private String orderNumber;
+
+	private Long deliveryPersonId;
+
+	private String deliveryPersonName;
+
+	private String customerName;
+
+	private String customerPhone;
+
+	private String deliveryAddress;
+
+	private String orderStatus;
+
+	private LocalDateTime assignedAt;
+
+	private LocalDateTime pickedUpAt;
+
+	private LocalDateTime deliveredAt;
+
+	private String deliveryNote;
+}

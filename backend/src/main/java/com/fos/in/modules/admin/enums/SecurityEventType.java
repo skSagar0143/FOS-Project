@@ -1,0 +1,7 @@
+package com.fos.in.modules.admin.enums;
+
+public enum SecurityEventType {
+
+	REPEATED_ADMIN_LOGIN_FAILURE, ADMIN_ACCOUNT_LOCKED, ADMIN_LOGIN_FROM_NEW_IP, ADMIN_ACCOUNT_DISABLED,
+	SUSPICIOUS_ADMIN_ACTIVITY
+}
