@@ -58,7 +58,7 @@ public class SecurityConfig {
 						.permitAll()
 
 						// Razorpay webhook
-						.requestMatchers("/api/webhooks/razorpay").permitAll()
+						.requestMatchers("/api/webhooks/razorpay", "/api/webhooks/razorpay/**").permitAll()
 
 						// Public password APIs
 						.requestMatchers("/api/auth/password/forgot", "/api/auth/password/reset").permitAll()
