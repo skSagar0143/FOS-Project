@@ -116,6 +116,14 @@ export default function RoleHomeScreen() {
         {loading ? <View style={styles.state}><ActivityIndicator color="#EA580C" size="large" /><Text style={styles.stateText}>Loading your workspace…</Text></View> : null}
         {error ? <View style={styles.errorBox}><Text style={styles.errorText}>Unable to load dashboard data. Check your backend connection and account permissions, then pull to refresh by reopening the app.</Text></View> : null}
 
+        {role === "SUPER_ADMIN" ? (
+          <View style={styles.quickGrid}>
+            {["Users", "Orders", "Kitchens", "Payments", "Refunds"].map((label) => (
+              <Pressable key={label} onPress={() => router.push(`/admin/${label.toLowerCase()}` as never)} style={styles.quickAction}><Text style={styles.quickActionText}>{label}</Text></Pressable>
+            ))}
+          </View>
+        ) : null}
+
         {role === "SUPER_ADMIN" && adminQuery.data ? (
           <>
             <Text style={styles.sectionTitle}>Platform overview</Text>
@@ -158,6 +166,7 @@ export default function RoleHomeScreen() {
 
         {role === "DELIVERY_PERSON" ? (
           <>
+            <Pressable onPress={() => router.push("/deliveries")} style={styles.primaryAction}><Text style={styles.primaryActionTitle}>Open delivery assignments</Text><Text style={styles.primaryActionSub}>Manage availability, pickups and active deliveries</Text></Pressable>
             <Text style={styles.sectionTitle}>Delivery status</Text>
             <View style={styles.kitchenCard}>
               <Text style={styles.cardTitle}>{availabilityQuery.data?.available ? "You are available" : "You are offline"}</Text>
@@ -174,6 +183,10 @@ export default function RoleHomeScreen() {
           </>
         ) : null}
 
+        {["KITCHEN_OWNER", "KITCHEN_MANAGER", "KITCHEN_STAFF"].includes(role) ? (
+          <Pressable onPress={() => router.push("/kitchen")} style={styles.primaryAction}><Text style={styles.primaryActionTitle}>Open kitchen workspace</Text><Text style={styles.primaryActionSub}>Orders, menu, inventory, staff and delivery operations</Text></Pressable>
+        ) : null}
+
         {role === "CUSTOMER" ? (
           <>
             <Text style={styles.sectionTitle}>Start ordering</Text>
@@ -181,6 +194,10 @@ export default function RoleHomeScreen() {
               <Text style={styles.primaryActionTitle}>Explore the menu</Text>
               <Text style={styles.primaryActionSub}>Browse freshly prepared food from TS Kitchen</Text>
             </Pressable>
+            <View style={styles.actionRow}>
+              <Pressable onPress={() => router.push("/orders")} style={styles.quickAction}><Text style={styles.quickActionText}>My orders</Text></Pressable>
+              <Pressable onPress={() => router.push("/cart")} style={styles.quickAction}><Text style={styles.quickActionText}>My cart</Text></Pressable>
+            </View>
             <View style={styles.kitchenCard}>
               <Text style={styles.cardTitle}>Your recent orders</Text>
               <Text style={styles.cardSub}>{ordersQuery.data?.totalElements ?? 0} orders placed with TS Kitchen</Text>
@@ -219,6 +236,10 @@ const styles = StyleSheet.create({
   primaryAction: { backgroundColor: "#EA580C", borderRadius: 18, padding: 19, marginBottom: 12 },
   primaryActionTitle: { color: "#FFFFFF", fontSize: 17, fontWeight: "900" },
   primaryActionSub: { color: "#FFEDD5", fontSize: 12, marginTop: 5 },
+  quickGrid: { flexDirection: "row", flexWrap: "wrap", gap: 9, marginBottom: 18 },
+  actionRow: { flexDirection: "row", gap: 10, marginBottom: 12 },
+  quickAction: { flexGrow: 1, minWidth: "30%", backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E2E8F0", borderRadius: 12, padding: 13, alignItems: "center" },
+  quickActionText: { color: "#C2410C", fontSize: 12, fontWeight: "900" },
   state: { padding: 28, alignItems: "center", gap: 10 },
   stateText: { color: "#64748B", fontSize: 13 },
   errorBox: { padding: 15, backgroundColor: "#FEF2F2", borderRadius: 14, marginBottom: 16 },
