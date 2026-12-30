@@ -219,6 +219,7 @@ public class DeliveryServiceImpl implements DeliveryService {
 			assignment.setRejectedAt(LocalDateTime.now());
 			assignment.setRejectionReason(reason == null || reason.isBlank()
 					? "Delivery person declined the assignment" : reason.trim());
+			conversationService.removeDeliveryPerson(order.getId(), deliveryPersonId);
 			notificationService.createNotification(order.getKitchen().getOwner().getId(), "Delivery assignment declined",
 					"The delivery person declined order " + order.getOrderNumber() + ". Please assign another driver.",
 					NotificationType.GENERAL, "ORDER", order.getId());
