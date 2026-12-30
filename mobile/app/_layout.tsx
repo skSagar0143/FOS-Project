@@ -6,6 +6,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useAuthStore } from "@/stores/auth-store";
 import { restoreSession } from "@/services/api";
+import "@/services/delivery-location-task";
 
 const queryClient = new QueryClient({
   defaultOptions: {
