@@ -8,7 +8,7 @@ const sections = [
   ["Users", "/admin/users"], ["Customers", "/admin/customers"], ["Orders", "/admin/orders"],
   ["Kitchens", "/admin/kitchens"], ["Delivery partners", "/admin/delivery-persons"],
   ["Payments", "/admin/payments"], ["Refunds", "/admin/refunds"], ["Reports", "/admin/reports"],
-  ["Audit logs", "/admin/audit-logs"], ["Security events", "/admin/security-events"],
+  ["Support tickets", "/admin/support"], ["Audit logs", "/admin/audit-logs"], ["Security events", "/admin/security-events"],
   ["Platform settings", "/admin/settings"],
 ] as const;
 export default function AdminWorkspaceScreen() {
