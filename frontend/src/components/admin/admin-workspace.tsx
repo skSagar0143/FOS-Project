@@ -24,11 +24,11 @@ const configs: Record<string, Config> = {
   delivery: { title: "Delivery partners", description: "Delivery-person accounts and account activity.", endpoint: "/admin/delivery-persons", detail: "/admin/delivery-persons", search: "search", statusAction: { endpoint: "/admin/delivery-persons", statusKey: "status" }, filters: [{ label: "Account status", param: "status", values: ["ACTIVE","PENDING","LOCKED","DISABLED"] }] },
   payments: { title: "Payments", description: "Payment records, methods and processing status.", endpoint: "/admin/payments", detail: "/admin/payments", search: "search", filters: [{ label: "Payment status", param: "paymentStatus", values: ["PENDING","PAID","FAILED","REFUNDED","PARTIALLY_REFUNDED"] }] },
   users: { title: "User management", description: "Search platform accounts, review roles and manage account access.", endpoint: "/admin/users", detail: "/admin/users", search: "search", filters: [{ label: "Role", param: "role", values: ["SUPER_ADMIN","KITCHEN_OWNER","KITCHEN_MANAGER","KITCHEN_STAFF","DELIVERY_PERSON","CUSTOMER"] }, { label: "Account status", param: "status", values: ["ACTIVE","PENDING","LOCKED","DISABLED"] }], statusAction: { endpoint: "/admin/users", statusKey: "status" } },
-  refunds: { title: "Refund management", description: "Review refund records and provider processing outcomes. Refund execution is not exposed by the current backend.", endpoint: "/admin/refunds", detail: "/admin/refunds", search: "search", filters: [{ label: "Refund status", param: "refundStatus", values: ["PENDING","PROCESSED","FAILED"] }] },
-  "security-events": { title: "Security events", description: "Monitor authentication and platform security events.", endpoint: "/admin/security-events" },
+  refunds: { title: "Refund management", description: "Review refund records and initiate audited provider refunds.", endpoint: "" },
+  "security-events": { title: "Security events", description: "Monitor authentication and platform security events.", endpoint: "" },
   reports: { title: "Reports & analytics", description: "Platform analytics.", endpoint: "" },
   support: { title: "Support inbox", description: "Support ticket workflow is not yet available in the backend.", endpoint: "" },
-  settings: { title: "Audit logs", description: "Review platform administration activity.", endpoint: "/admin/audit-logs", search: "search" },
+  settings: { title: "Audit logs", description: "Review platform administration activity.", endpoint: "" },
 };
 
 function printable(value: unknown): string {
