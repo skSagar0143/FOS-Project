@@ -22,7 +22,7 @@ function errorText(error:unknown){if(axios.isAxiosError(error)){const d=error.re
 export function KitchenProfile(){
  const {toast}=useToast();const user=useAuthStore(s=>s.user);const [kitchens,setKitchens]=useState<Kitchen[]>([]);const [kitchenId,setKitchenId]=useState("");const [kitchen,setKitchen]=useState<Kitchen|null>(null);const [loading,setLoading]=useState(true);const [saving,setSaving]=useState(false);
  const load=useCallback(async()=>{setLoading(true);try{const data=await getApi<Kitchen[]>("/kitchen/accessible");setKitchens(data||[]);const selected=data?.find(k=>String(k.id)===kitchenId)||data?.[0]||null;setKitchen(selected);if(selected)setKitchenId(String(selected.id));}catch(e){toast("error","Could not load kitchen profile",errorText(e));}finally{setLoading(false);}},[kitchenId,toast]);
- useEffect(()=>{void load();},[]);
+ useEffect(()=>{void load();},[load]);
  async function save(event:FormEvent<HTMLFormElement>){event.preventDefault();if(!kitchen||!user)return;const f=new FormData(event.currentTarget);const payload={
  kitchenName:String(f.get("kitchenName")||"").trim(),ownerName:String(f.get("ownerName")||"").trim(),ownerUserId:user.id,
  email:String(f.get("email")||"").trim(),phone:String(f.get("phone")||"").trim(),alternatePhone:String(f.get("alternatePhone")||"").trim()||null,
