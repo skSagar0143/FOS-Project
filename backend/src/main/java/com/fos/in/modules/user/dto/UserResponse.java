@@ -28,6 +28,8 @@ public class UserResponse {
 	private UserRole role;
 	private UserStatus status;
 
+	private Boolean deliveryAvailable;
+
 	private Boolean emailVerified;
 	private Boolean phoneVerified;
 
