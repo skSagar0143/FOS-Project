@@ -10,6 +10,7 @@ import { useForm } from "react-hook-form";
 import { Eye, EyeOff, UserRound, Mail, Phone, LockKeyhole, LoaderCircle } from "lucide-react";
 import { authApi } from "@/services/auth-api";
 import { useToast } from "@/providers/toast-provider";
+import { TextInput } from "@/components/form";
 
 const registerSchema = z.object({
   fullName: z.string().trim().min(2, "Enter your full name."),
@@ -70,28 +71,28 @@ export function RegisterForm() {
     <form className="space-y-4" onSubmit={handleSubmit(onSubmit)} noValidate>
       <div>
         <label className={labelClass} htmlFor="register-name">Full name</label>
-        <div className="relative"><UserRound className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><input id="register-name" autoComplete="name" placeholder="Your full name" className={fieldClass + " pl-11"} {...register("fullName")} /></div>
+        <div className="relative"><UserRound className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><TextInput id="register-name" autoComplete="name" placeholder="Your full name" className={fieldClass + " mt-0 pl-11"} {...register("fullName")} /></div>
         {errors.fullName && <p className={errorClass}>{errors.fullName.message}</p>}
       </div>
       <div>
         <label className={labelClass} htmlFor="register-email">Email address</label>
-        <div className="relative"><Mail className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><input id="register-email" type="email" autoComplete="email" placeholder="you@example.com" className={fieldClass + " pl-11"} {...register("email")} /></div>
+        <div className="relative"><Mail className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><TextInput id="register-email" type="email" autoComplete="email" placeholder="you@example.com" className={fieldClass + " mt-0 pl-11"} {...register("email")} /></div>
         {errors.email && <p className={errorClass}>{errors.email.message}</p>}
       </div>
       <div>
         <label className={labelClass} htmlFor="register-phone">Mobile number</label>
-        <div className="relative"><Phone className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><input id="register-phone" type="tel" inputMode="numeric" autoComplete="tel" placeholder="10-digit mobile number" className={fieldClass + " pl-11"} {...register("phone")} /></div>
+        <div className="relative"><Phone className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><TextInput id="register-phone" type="tel" inputMode="numeric" autoComplete="tel" placeholder="10-digit mobile number" className={fieldClass + " mt-0 pl-11"} {...register("phone")} /></div>
         {errors.phone && <p className={errorClass}>{errors.phone.message}</p>}
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className={labelClass} htmlFor="register-password">Password</label>
-          <div className="relative"><LockKeyhole className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><input id="register-password" type={showPassword ? "text" : "password"} autoComplete="new-password" placeholder="At least 8 characters" className={fieldClass + " pl-11"} {...register("password")} /></div>
+          <div className="relative"><LockKeyhole className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><TextInput id="register-password" type={showPassword ? "text" : "password"} autoComplete="new-password" placeholder="At least 8 characters" className={fieldClass + " mt-0 pl-11"} {...register("password")} /></div>
           {errors.password && <p className={errorClass}>{errors.password.message}</p>}
         </div>
         <div>
           <label className={labelClass} htmlFor="register-confirm">Confirm password</label>
-          <div className="relative"><LockKeyhole className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><input id="register-confirm" type={showPassword ? "text" : "password"} autoComplete="new-password" placeholder="Repeat password" className={fieldClass + " pl-11"} {...register("confirmPassword")} /></div>
+          <div className="relative"><LockKeyhole className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><TextInput id="register-confirm" type={showPassword ? "text" : "password"} autoComplete="new-password" placeholder="Repeat password" className={fieldClass + " mt-0 pl-11"} {...register("confirmPassword")} /></div>
           {errors.confirmPassword && <p className={errorClass}>{errors.confirmPassword.message}</p>}
         </div>
       </div>
