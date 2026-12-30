@@ -33,7 +33,7 @@ function currency(value: number) {
   return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(Number(value) || 0);
 }
 
-export function KitchenMenu() {
+export function KitchenMenu({ initialTab = "items" }: { initialTab?: "items" | "categories" }) {
   const { toast } = useToast();
   const [categories, setCategories] = useState<Category[]>([]);
   const [items, setItems] = useState<FoodItem[]>([]);
@@ -41,7 +41,7 @@ export function KitchenMenu() {
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("ALL");
-  const [activeTab, setActiveTab] = useState<"items" | "categories">("items");
+  const [activeTab, setActiveTab] = useState<"items" | "categories">(initialTab);
   const [editingItem, setEditingItem] = useState<FoodItem | null>(null);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [itemDialog, setItemDialog] = useState(false);
