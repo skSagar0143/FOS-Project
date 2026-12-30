@@ -38,9 +38,6 @@ export async function registerNativePushToken(): Promise<DeviceTokenResponse> {
 export async function unregisterNativePushToken(): Promise<void> {
   const tokenId = await SecureStore.getItemAsync(REGISTERED_DEVICE_TOKEN_ID);
   if (!tokenId) return;
-  try {
-    await deleteApi<void>(`/devices/tokens/${tokenId}`);
-  } finally {
-    await SecureStore.deleteItemAsync(REGISTERED_DEVICE_TOKEN_ID);
-  }
+  await deleteApi<void>(`/devices/tokens/${tokenId}`);
+  await SecureStore.deleteItemAsync(REGISTERED_DEVICE_TOKEN_ID);
 }
