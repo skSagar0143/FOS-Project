@@ -1,7 +1,7 @@
 import { Platform } from "react-native";
 import * as Notifications from "expo-notifications";
 import * as SecureStore from "expo-secure-store";
-import { postApi } from "@/services/api";
+import { deleteApi, postApi } from "@/services/api";
 
 interface DeviceTokenResponse { id: number; token: string; platform: string; }
 const REGISTERED_DEVICE_TOKEN_ID = "ts-kitchen.registered-device-token-id";
@@ -34,7 +34,6 @@ export async function unregisterNativePushToken(): Promise<void> {
   const tokenId = await SecureStore.getItemAsync(REGISTERED_DEVICE_TOKEN_ID);
   if (!tokenId) return;
   try {
-    const { deleteApi } = await import("@/services/api");
     await deleteApi<void>(`/devices/tokens/${tokenId}`);
   } finally {
     await SecureStore.deleteItemAsync(REGISTERED_DEVICE_TOKEN_ID);
