@@ -206,6 +206,19 @@ public class KitchenOperationsServiceImpl implements KitchenOperationsService {
 	}
 
 	@Override
+	@Transactional
+	public KitchenOperationalStatusResponse updateManualAvailability(Long kitchenId, Long userId, boolean isOpen) {
+
+		Kitchen kitchen = findOwnedKitchen(kitchenId, userId);
+		kitchen.setIsOpen(isOpen);
+		kitchenRepository.save(kitchen);
+
+		log.info("Kitchen manual availability updated. Kitchen ID: {}, Open: {}", kitchenId, isOpen);
+
+		return getOperationalStatus(kitchenId);
+	}
+
+	@Override
 	@Transactional(readOnly = true)
 	public KitchenClosureSummaryResponse getClosureSummary(Long kitchenId, Long userId) {
 
