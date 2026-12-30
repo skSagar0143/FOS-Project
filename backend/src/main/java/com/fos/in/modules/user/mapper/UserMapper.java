@@ -24,7 +24,7 @@ public class UserMapper {
 
 		return UserResponse.builder().id(user.getId()).fullName(user.getFullName()).email(user.getEmail())
 				.phone(user.getPhone()).role(user.getRole()).status(user.getStatus())
-				.emailVerified(user.getEmailVerified()).phoneVerified(user.getPhoneVerified())
+				.deliveryAvailable(user.getDeliveryAvailable()).emailVerified(user.getEmailVerified()).phoneVerified(user.getPhoneVerified())
 				.createdAt(user.getCreatedAt()).updatedAt(user.getUpdatedAt()).build();
 	}
 
