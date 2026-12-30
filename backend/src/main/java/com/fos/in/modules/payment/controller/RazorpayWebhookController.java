@@ -18,8 +18,9 @@ public class RazorpayWebhookController {
 
 	private final RazorpayWebhookService webhookService;
 
-	@PostMapping
-	public ResponseEntity<Void> handleWebhook(@RequestBody String payload,
+	@PostMapping({"", "/{tenantId}"})
+	public ResponseEntity<Void> handleWebhook(@org.springframework.web.bind.annotation.PathVariable(required = false) String tenantId,
+			@RequestBody String payload,
 			@RequestHeader("X-Razorpay-Signature") String signature,
 			@RequestHeader("X-Razorpay-Event-Id") String eventId) {
 

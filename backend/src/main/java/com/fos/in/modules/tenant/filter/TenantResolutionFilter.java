@@ -43,7 +43,15 @@ public class TenantResolutionFilter extends OncePerRequestFilter {
                 return;
             }
 
-            String requestedTenant = request.getHeader(TENANT_HEADER);
+            String requestedTenant = null;
+            String requestPath = request.getRequestURI();
+            String webhookPrefix = "/api/webhooks/razorpay/";
+            if (requestPath.startsWith(webhookPrefix)) {
+                requestedTenant = requestPath.substring(webhookPrefix.length()).split("/")[0];
+            }
+            if (requestedTenant == null || requestedTenant.isBlank()) {
+                requestedTenant = request.getHeader(TENANT_HEADER);
+            }
             if (requestedTenant == null || requestedTenant.isBlank()) {
                 response.sendError(HttpStatus.BAD_REQUEST.value(), "X-Tenant-ID header is required");
                 return;
