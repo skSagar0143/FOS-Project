@@ -92,6 +92,11 @@ public class AuthServiceImpl implements AuthService {
 			throw new IllegalArgumentException("Invalid email/mobile number or password");
 		}
 
+		// Normalize accounts created by older versions before CUSTOMER became the default role.
+		if (user.getRole() == UserRole.USER) {
+			user.setRole(UserRole.CUSTOMER);
+		}
+
 		String accessToken = jwtService.generateAccessToken(user);
 		String refreshToken = refreshTokenService.createRefreshToken(user);
 		user.setLastLoginAt(now);
