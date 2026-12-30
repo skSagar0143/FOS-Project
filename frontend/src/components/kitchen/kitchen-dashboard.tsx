@@ -292,7 +292,11 @@ export function KitchenDashboard() {
       <section>
         <div className="mb-4"><h2 className="text-base font-extrabold text-foreground">Quick access</h2><p className="mt-1 text-xs text-muted-foreground">Common tasks for your kitchen team</p></div>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {quickLinks.filter((item) => item.href !== "/kitchen/staff" || user?.role === "KITCHEN_OWNER").map(({ label, description, href, icon: Icon }) => (
+          {quickLinks.filter((item) => {
+            if (user?.role === "KITCHEN_STAFF") return ["/kitchen/orders", "/kitchen/inventory"].includes(item.href);
+            if (user?.role === "KITCHEN_MANAGER") return item.href !== "/kitchen/staff" && item.href !== "/kitchen/menu";
+            return true;
+          }).map(({ label, description, href, icon: Icon }) => (
             <Link key={href} href={href} className="group rounded-2xl border border-border bg-card/75 p-5 transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg">
               <div className="flex items-center justify-between"><span className="rounded-xl bg-primary/10 p-2.5 text-primary"><Icon size={19} /></span><ArrowRight size={17} className="text-muted-foreground transition group-hover:translate-x-1 group-hover:text-primary" /></div>
               <h3 className="mt-4 text-sm font-extrabold text-foreground">{label}</h3>
