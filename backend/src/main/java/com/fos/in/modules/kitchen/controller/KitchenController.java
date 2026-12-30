@@ -30,56 +30,48 @@ public class KitchenController {
 
 	private final KitchenService kitchenService;
 
-	// Only SUPER_ADMIN can create a kitchen
 	@PostMapping
 	@PreAuthorize("hasRole('SUPER_ADMIN')")
 	public ResponseEntity<KitchenResponse> createKitchen(@Valid @RequestBody KitchenRequest request) {
-
 		return ResponseEntity.status(HttpStatus.CREATED).body(kitchenService.createKitchen(request));
 	}
 
-	// Public kitchen details
+	@GetMapping("/accessible")
+	@PreAuthorize("hasAnyRole('KITCHEN_OWNER', 'KITCHEN_MANAGER')")
+	public ResponseEntity<List<KitchenResponse>> getAccessibleKitchens(@AuthenticationPrincipal Jwt jwt) {
+		Long userId = Long.valueOf(jwt.getClaim("userId").toString());
+		return ResponseEntity.ok(kitchenService.getAccessibleKitchens(userId));
+	}
+
 	@GetMapping("/{id}")
 	public ResponseEntity<KitchenResponse> getKitchenById(@PathVariable Long id) {
-
 		return ResponseEntity.ok(kitchenService.getPublicKitchenById(id));
 	}
 
-	// Public kitchen listing
 	@GetMapping
 	public ResponseEntity<List<KitchenResponse>> getAllKitchens() {
-
 		return ResponseEntity.ok(kitchenService.getPublicKitchens());
 	}
 
-	// Kitchen owner can update only their own kitchen
 	@PutMapping("/{id}")
 	@PreAuthorize("hasRole('KITCHEN_OWNER')")
 	public ResponseEntity<KitchenResponse> updateKitchen(@PathVariable Long id,
 			@Valid @RequestBody KitchenRequest request, @AuthenticationPrincipal Jwt jwt) {
-
 		Long userId = Long.valueOf(jwt.getClaim("userId").toString());
-
 		return ResponseEntity.ok(kitchenService.updateKitchen(id, request, userId));
 	}
 
-	// Only SUPER_ADMIN can delete a kitchen
 	@DeleteMapping("/{id}")
 	@PreAuthorize("hasRole('SUPER_ADMIN')")
 	public ResponseEntity<Void> deleteKitchen(@PathVariable Long id) {
-
 		kitchenService.deleteKitchen(id);
-
 		return ResponseEntity.noContent().build();
 	}
 
-	// Kitchen owner can see their assigned kitchens
 	@GetMapping("/my")
 	@PreAuthorize("hasRole('KITCHEN_OWNER')")
 	public ResponseEntity<List<KitchenResponse>> getMyKitchens(@AuthenticationPrincipal Jwt jwt) {
-
 		Long userId = Long.valueOf(jwt.getClaim("userId").toString());
-
 		return ResponseEntity.ok(kitchenService.getMyKitchens(userId));
 	}
 }
