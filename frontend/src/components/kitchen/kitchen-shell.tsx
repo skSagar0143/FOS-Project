@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useTheme } from "next-themes";
 import {
   Activity, Bell, ChefHat, ChevronDown, ChevronLeft, ClipboardList, LayoutDashboard,
@@ -54,14 +54,6 @@ const backgroundOptions: { value: BackgroundPreset; label: string; color: string
   { value: "blush-ivory", label: "Blush ivory", color: "#f0dce4" },
   { value: "lemon-peach", label: "Lemon peach", color: "#f2e9bf" },
   { value: "sky-lavender", label: "Sky lavender", color: "#dce3f4" },
-];
-
-const layoutOptions: { value: NavigationLayout; label: string; description: string; icon: typeof PanelLeft }[] = [
-  { value: "collapsible-sidebar", label: "Collapsible sidebar", description: "Expand or shrink the side menu", icon: PanelLeft },
-  { value: "expanded-sidebar", label: "Expanded sidebar", description: "Keep the full sidebar open", icon: PanelLeft },
-  { value: "compact-navigation", label: "Compact sidebar", description: "Icons only, more workspace", icon: SlidersHorizontal },
-  { value: "top-navigation", label: "Top navigation", description: "Move menu links to the navbar", icon: PanelTop },
-  { value: "mobile-drawer", label: "Mobile drawer", description: "Open the menu from the menu button", icon: Menu },
 ];
 
 function AppearanceSettings({ onClose }: { onClose: () => void }) {
@@ -121,7 +113,7 @@ function AppearanceSettings({ onClose }: { onClose: () => void }) {
         <button onClick={settings.resetSettings} className="flex items-center gap-1.5 text-[10px] font-bold text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)]"><RotateCcw size={12}/>Reset appearance</button>
         <button onClick={onClose} className="rounded-lg bg-[var(--color-accent)] px-3 py-2 text-[10px] font-bold text-[#071018]">Done</button>
       </div>
-    </div>
+    </div></div>
   );
 }
 
@@ -129,7 +121,6 @@ export function KitchenShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -157,12 +148,8 @@ export function KitchenShell({ children }: { children: ReactNode }) {
   const displayName = user?.fullName?.trim() || "Kitchen team";
   const roleLabel = user?.role?.replaceAll("_", " ").toLowerCase() || "team member";
   const initials = displayName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "KT";
-  const isTopNavigation = navigationLayout === "top-navigation";
-  const isCompact = navigationLayout === "compact-navigation";
-  const isMobileDrawer = navigationLayout === "mobile-drawer";
-  const sidebarCollapsed = navigationLayout === "expanded-sidebar" ? false : isCompact ? true : collapsed;
+  const sidebarCollapsed = !sidebarExpanded;
 
-  const navLinks = [...navigation, ...settingsNavigation];
   const isActive = (href: string) => href === "/kitchen" ? pathname === href : pathname.startsWith(href);
 
   const sidebar = (
@@ -193,13 +180,12 @@ export function KitchenShell({ children }: { children: ReactNode }) {
             sidebarCollapsed && "justify-center px-2")}><Icon size={18}/>{!sidebarCollapsed && <span>{label}</span>}</Link>)}
       </nav>
       {!sidebarCollapsed && <div className="mt-5 rounded-2xl border border-[var(--color-glass-border)] bg-[var(--color-surface-raised)] p-3"><p className="text-xs font-bold">{displayName}</p><p className="mt-1 text-[10px] capitalize text-[var(--color-text-tertiary)]">{roleLabel}</p><p className="mt-2 text-[10px] text-[var(--color-text-tertiary)]">Account actions are in the top-right profile menu.</p></div>}
-      {sidebarCollapsed && navigationLayout === "collapsible-sidebar" && <button onClick={() => setCollapsed(false)} className="mt-3 rounded-xl p-3 text-[var(--color-text-tertiary)] hover:bg-[var(--color-surface-active)]" aria-label="Expand sidebar"><Menu size={18}/></button>}
     </aside>
   );
 
   return (
     <div className="min-h-screen text-foreground">
-      {!isTopNavigation && !isMobileDrawer && <div className="fixed inset-y-0 left-0 z-30 hidden lg:block">{sidebar}</div>}
+      <div className="fixed inset-y-0 left-0 z-30 hidden lg:block">{sidebar}</div>
       {mobileOpen && <div className="fixed inset-0 z-50 lg:hidden"><button className="absolute inset-0 bg-black/50 backdrop-blur-sm" aria-label="Close navigation" onClick={() => setMobileOpen(false)}/><div className="relative h-full w-[min(86vw,300px)]">{sidebar}<button onClick={() => setMobileOpen(false)} className="absolute right-3 top-4 rounded-lg p-2 text-[var(--color-text-tertiary)]" aria-label="Close menu"><X size={18}/></button></div></div>}
       <div className={cn("min-h-screen transition-[padding] duration-200",sidebarCollapsed ? "lg:pl-[88px]" : "lg:pl-[264px]")}>
         <header className="glass-topbar sticky top-0 z-40 flex min-h-[76px] items-center justify-between gap-3 border-b px-4 py-3 sm:px-7">
