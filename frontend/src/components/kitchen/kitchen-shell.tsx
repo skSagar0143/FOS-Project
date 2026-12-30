@@ -21,6 +21,7 @@ import {
 } from "@/stores/settings-store";
 import { useToast } from "@/providers/toast-provider";
 import { RangeInput, SelectInput } from "@/components/form";
+import { KitchenNotifications } from "@/components/kitchen/kitchen-notifications";
 
 const navigation = [
   { label: "Overview", href: "/kitchen", icon: LayoutDashboard },
@@ -205,7 +206,7 @@ export function KitchenShell({ children }: { children: ReactNode }) {
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <span className="hidden rounded-full border border-[var(--color-glass-border)] bg-[var(--color-surface-raised)] px-3 py-1.5 text-[10px] font-bold capitalize text-[var(--color-text-secondary)] xl:inline-flex">{roleLabel}</span>
-            <button className="relative rounded-xl border border-[var(--color-glass-border)] bg-[var(--color-surface-raised)] p-2.5 text-[var(--color-text-secondary)] hover:text-[var(--color-accent)]" aria-label="Notifications"><Bell size={18}/></button>
+            <KitchenNotifications/>
             <div className="relative">
               <button onClick={() => {setSettingsOpen(!settingsOpen);setProfileOpen(false);}} aria-label="Workspace appearance and navigation settings" aria-expanded={settingsOpen} className={cn("rounded-xl border p-2.5 transition",settingsOpen ? "border-[var(--color-accent)] bg-[var(--color-accent)]/15 text-[var(--color-accent)]" : "border-[var(--color-glass-border)] bg-[var(--color-surface-raised)] text-[var(--color-text-secondary)] hover:text-[var(--color-accent)]")}><SlidersHorizontal size={18}/></button>
               {settingsOpen && <AppearanceSettings onClose={() => setSettingsOpen(false)}/>}
