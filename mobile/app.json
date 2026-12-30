@@ -19,7 +19,6 @@
         "expo-location",
         {
           "locationWhenInUsePermission": "TS Kitchen uses your location to set delivery addresses and help delivery partners navigate and update active deliveries.",
-          "locationAlwaysAndWhenInUsePermission": "TS Kitchen uses location during an active delivery when you explicitly enable delivery tracking.",
           "isAndroidBackgroundLocationEnabled": false,
           "isAndroidForegroundServiceEnabled": false
         }
@@ -34,7 +33,6 @@
       [
         "expo-notifications",
         {
-          "icon": "./assets/notification-icon.png",
           "color": "#F97316"
         }
       ]
