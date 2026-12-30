@@ -29,6 +29,7 @@ import com.fos.in.modules.coupon.repository.CouponRepository;
 import com.fos.in.modules.coupon.repository.CouponUsageRepository;
 import com.fos.in.modules.delivery.dto.DeliveryFeeResponse;
 import com.fos.in.modules.delivery.entity.DeliveryAssignment;
+import com.fos.in.modules.delivery.enums.DeliveryAssignmentStatus;
 import com.fos.in.modules.delivery.repository.DeliveryAssignmentRepository;
 import com.fos.in.modules.delivery.service.DeliveryFeeService;
 import com.fos.in.modules.kitchen.dto.KitchenOperationalStatusResponse;
@@ -499,7 +500,8 @@ public class OrderServiceImpl implements OrderService {
 
 		String deliveryNote = null;
 
-		if (assignment != null) {
+		if (assignment != null
+				&& assignment.getAssignmentStatus() != DeliveryAssignmentStatus.REJECTED) {
 
 			if (assignment.getDeliveryPerson() != null) {
 				deliveryPersonName = assignment.getDeliveryPerson().getFullName();
