@@ -220,9 +220,18 @@ export function KitchenOrders() {
       }/>
 
       {loadingKitchens ? (
-        <GlassCard className="flex items-center justify-center gap-3 py-12"><LoaderCircle size={19} className="animate-spin text-primary"}/>Loading accessible kitchens...</GlassCard>
+        <GlassCard className="py-12">
+          <div className="flex items-center justify-center gap-3">
+            <LoaderCircle size={19} className="animate-spin text-primary" />
+            <span className="text-xs font-semibold text-muted-foreground">Loading accessible kitchens...</span>
+          </div>
+        </GlassCard>
       ) : kitchens.length === 0 ? (
-        <GlassCard className="py-12 text-center"><ChefHat size={30} className="mx-auto text-primary"/><h3 className="mt-3 text-sm font-extrabold text-foreground">No kitchen access found</h3><p className="mt-2 text-xs text-muted-foreground">A kitchen must be assigned to your owner or manager account before its orders can appear here.</p></GlassCard>
+        <GlassCard className="py-12 text-center">
+          <ChefHat size={30} className="mx-auto text-primary" />
+          <h3 className="mt-3 text-sm font-extrabold text-foreground">No kitchen access found</h3>
+          <p className="mt-2 text-xs text-muted-foreground">A kitchen must be assigned to your owner or manager account before its orders can appear here.</p>
+        </GlassCard>
       ) : (
         <>
           <GlassCard padding="md">
