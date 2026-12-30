@@ -17,7 +17,7 @@ Native Android and iOS application for the single TS Kitchen deployment. This ap
    - Android emulator: `http://10.0.2.2:8080/api`
    - iOS simulator: `http://localhost:8080/api`
    - Physical phone: use your development computer's LAN IPv4 address, e.g. `http://192.168.x.x:8080/api`. Keep both devices on the same reachable network and allow the backend port through the computer firewall.
-3. Set `GOOGLE_MAPS_API_KEY` in your local build environment and as an EAS environment secret for Android map tiles. Restrict the key to the Android Maps SDK and package `in.tskitchen.app`.
+3. Set `GOOGLE_MAPS_API_KEY` in your local build environment and as an EAS environment secret for Android map tiles. Enable Maps SDK for Android, then restrict the key to the Android Maps SDK, package `in.tskitchen.app`, and the development/release signing SHA-1 fingerprints. Configure the same key as an EAS build environment variable.
 4. Run `npm install`.
 5. Run `npx expo install --fix` and `npx expo-doctor` to validate native package compatibility with SDK 58.
 5. Run `npx expo start` for the JS bundler.
@@ -52,6 +52,7 @@ The app registers the native Android/iOS device token with the existing `/device
 ## Current implementation
 
 - Authentication: sign in, customer registration, forgot/reset password, secure token refresh and role-based access.
+- Public browsing: guests can search and browse the TS Kitchen menu before signing in.
 - Customer: menu search, cart, address book with GPS, checkout (COD and Razorpay), coupon validation, order history, tracking map, reorder, cancellation, payments, reviews, messaging, notifications and support tickets.
 - Kitchen owner: dashboard, kitchen profile and delivery settings, manual open/close, operating hours and planned closures, FSSAI/logo uploads, categories and food items with images, inventory adjustments, staff and delivery-person accounts, delivery assignment, coupons and reports.
 - Delivery partner: availability, assignments, accept/decline, pickup, navigation, COD collection, completion and foreground/background GPS sharing.
