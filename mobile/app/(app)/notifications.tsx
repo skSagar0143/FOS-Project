@@ -6,6 +6,7 @@ import { getApi, getApiErrorMessage, patchApi } from "@/services/api";
 import { registerNativePushToken } from "@/services/push-notifications";
 interface Notification { id: number; title: string; message: string; type: string; read: boolean; createdAt: string; }
 interface Page<T> { content: T[]; totalElements: number; }
+interface Preferences { inAppEnabled: boolean; emailEnabled: boolean; smsEnabled: boolean; pushEnabled: boolean; }
 export default function NotificationsScreen() {
   const client = useQueryClient();
   const query = useQuery({ queryKey: ["mobile", "notifications"], queryFn: () => getApi<Page<Notification>>("/notifications?page=0&size=50") });
@@ -17,7 +18,15 @@ export default function NotificationsScreen() {
     mutationFn: () => patchApi<void>("/notifications/read-all"),
     onSuccess: async () => client.invalidateQueries({ queryKey: ["mobile", "notifications"] }),
   });
-  const push = useMutation({ mutationFn: registerNativePushToken });
+  const push = useMutation({
+    mutationFn: async () => {
+      const token = await registerNativePushToken();
+      const preferences = await getApi<Preferences>("/notifications/preferences");
+      await patchApi<Preferences, Preferences>("/notifications/preferences", { ...preferences, pushEnabled: true });
+      return token;
+    },
+    onSuccess: async () => client.invalidateQueries({ queryKey: ["mobile", "notification-preferences"] }),
+  });
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.header}><Pressable onPress={() => router.back()} style={styles.back}><Text style={styles.backText}>‹</Text></Pressable><Text style={styles.title}>Notifications</Text></View>
