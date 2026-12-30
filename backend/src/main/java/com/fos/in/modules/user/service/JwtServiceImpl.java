@@ -1,4 +1,3 @@
-
 package com.fos.in.modules.user.service;
 
 import java.time.Instant;
@@ -25,21 +24,15 @@ public class JwtServiceImpl implements JwtService {
 
 	@Override
 	public String generateAccessToken(User user) {
-
 		Instant now = Instant.now();
-
-		Instant expiry = now.plus(authProperties.getAccessTokenExpirySeconds(),
-				ChronoUnit.SECONDS);
+		Instant expiry = now.plus(authProperties.getAccessTokenExpirySeconds(), ChronoUnit.SECONDS);
+		String subject = user.getEmail() != null && !user.getEmail().isBlank() ? user.getEmail() : user.getPhone();
 
 		JwtClaimsSet claims = JwtClaimsSet.builder().issuer("food-order-system")
-				.issuedAt(now).expiresAt(expiry).subject(user.getEmail())
-				.claim("userId", user.getId())
-				.claim("role", user.getRole().name()).build();
-
+				.issuedAt(now).expiresAt(expiry).subject(subject)
+				.claim("userId", user.getId()).claim("role", user.getRole().name()).build();
 		JwsHeader header = JwsHeader.with(SignatureAlgorithm.RS256).build();
-
-		return jwtEncoder.encode(JwtEncoderParameters.from(header, claims))
-				.getTokenValue();
+		return jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
 	}
 
 	@Override
