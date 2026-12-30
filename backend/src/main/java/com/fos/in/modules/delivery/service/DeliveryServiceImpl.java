@@ -68,7 +68,8 @@ public class DeliveryServiceImpl implements DeliveryService {
 
 		User deliveryPerson = getUserOrThrow(request.getDeliveryPersonId());
 
-		if (deliveryPerson.getRole() != UserRole.DELIVERY_PERSON || deliveryPerson.getStatus() != UserStatus.ACTIVE) {
+		if (deliveryPerson.getRole() != UserRole.DELIVERY_PERSON || deliveryPerson.getStatus() != UserStatus.ACTIVE
+				|| !Boolean.TRUE.equals(deliveryPerson.getDeliveryAvailable())) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selected user is not an active delivery person");
 		}
 
@@ -119,7 +120,7 @@ public class DeliveryServiceImpl implements DeliveryService {
 		validateKitchenAccess(kitchenId, userId);
 		return userRepository.findAllByRoleAndStatus(UserRole.DELIVERY_PERSON, UserStatus.ACTIVE).stream()
 				.map(person -> new KitchenDeliveryPersonResponse(person.getId(), person.getFullName(),
-						person.getEmail(), person.getPhone()))
+						person.getEmail(), person.getPhone(), Boolean.TRUE.equals(person.getDeliveryAvailable())))
 				.toList();
 	}
 
@@ -130,6 +131,28 @@ public class DeliveryServiceImpl implements DeliveryService {
 		if (!owner && !manager) {
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have access to this kitchen");
 		}
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public boolean getMyAvailability(Long deliveryPersonId) {
+		User deliveryPerson = getUserOrThrow(deliveryPersonId);
+		if (deliveryPerson.getRole() != UserRole.DELIVERY_PERSON) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Delivery partner account required");
+		}
+		return Boolean.TRUE.equals(deliveryPerson.getDeliveryAvailable());
+	}
+
+	@Override
+	public boolean updateMyAvailability(Long deliveryPersonId, boolean available) {
+		User deliveryPerson = getUserOrThrow(deliveryPersonId);
+		if (deliveryPerson.getRole() != UserRole.DELIVERY_PERSON) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Delivery partner account required");
+		}
+		deliveryPerson.setDeliveryAvailable(available);
+		userRepository.save(deliveryPerson);
+		log.info("Delivery partner {} availability changed to {}", deliveryPersonId, available);
+		return available;
 	}
 
 	@Override
