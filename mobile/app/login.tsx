@@ -44,7 +44,7 @@ export default function LoginScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe}><StatusBar style="light" />
       <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <View style={styles.brandMark}><Text style={styles.brandEmoji}>🍲</Text></View>
         <Text style={styles.brand}>TS Kitchen</Text>
