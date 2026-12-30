@@ -139,11 +139,11 @@ function AddKitchenDialog({
     setFormError("");
 
     const phone = form.phone.trim();
-    if (!/^[6-9]\\d{9}$/.test(phone)) {
+    if (!/^[6-9]\d{9}$/.test(phone)) {
       setFormError("Enter a valid 10-digit Indian mobile number.");
       return;
     }
-    if (form.alternatePhone.trim() && !/^[6-9]\\d{9}$/.test(form.alternatePhone.trim())) {
+    if (form.alternatePhone.trim() && !/^[6-9]\d{9}$/.test(form.alternatePhone.trim())) {
       setFormError("Enter a valid alternate mobile number.");
       return;
     }
@@ -219,8 +219,8 @@ function AddKitchenDialog({
               }))} placeholder="Select active kitchen owner" required/>
               <TextInput label="Owner name" value={form.ownerName} onChange={(event) => update("ownerName", event.target.value)} required maxLength={150}/>
               <TextInput label="Kitchen email" type="email" value={form.email} onChange={(event) => update("email", event.target.value)} required maxLength={150} placeholder="kitchen@example.com"/>
-              <TextInput label="Kitchen phone" type="tel" inputMode="numeric" value={form.phone} onChange={(event) => update("phone", event.target.value.replace(/\\D/g, "").slice(0, 10))} required maxLength={10} placeholder="10-digit mobile"/>
-              <TextInput label="Alternate phone" type="tel" inputMode="numeric" value={form.alternatePhone} onChange={(event) => update("alternatePhone", event.target.value.replace(/\\D/g, "").slice(0, 10))} maxLength={10} placeholder="Optional"/>
+              <TextInput label="Kitchen phone" type="tel" inputMode="numeric" value={form.phone} onChange={(event) => update("phone", event.target.value.replace(/\D/g, "").slice(0, 10))} required maxLength={10} placeholder="10-digit mobile"/>
+              <TextInput label="Alternate phone" type="tel" inputMode="numeric" value={form.alternatePhone} onChange={(event) => update("alternatePhone", event.target.value.replace(/\D/g, "").slice(0, 10))} maxLength={10} placeholder="Optional"/>
             </div>
           </section>
 
