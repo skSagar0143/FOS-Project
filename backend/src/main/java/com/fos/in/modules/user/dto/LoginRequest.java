@@ -1,7 +1,5 @@
-
 package com.fos.in.modules.user.dto;
 
-import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -16,8 +14,7 @@ import lombok.Setter;
 @AllArgsConstructor
 public class LoginRequest {
 
-	@NotBlank(message = "Email is required")
-	@Email(message = "Enter a valid email address")
+	@NotBlank(message = "Email or mobile number is required")
 	private String email;
 
 	@NotBlank(message = "Password is required")
