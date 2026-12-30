@@ -43,7 +43,7 @@ export function KitchenReviews(){
 
 export function KitchenMessages(){
  const {toast}=useToast();const [conversations,setConversations]=useState<Conversation[]>([]);const [selected,setSelected]=useState<Conversation|null>(null);const [messages,setMessages]=useState<ChatMessage[]>([]);const [message,setMessage]=useState("");const [loading,setLoading]=useState(true);const [sending,setSending]=useState(false);
- const loadConversations=useCallback(async()=>{setLoading(true);try{const data=await getApi<Conversation[]>("/conversations");setConversations(data||[]);if(selected){const refreshed=(data||[]).find(c=>c.orderId===selected.orderId);if(refreshed)setSelected(refreshed);}}catch(e){toast("error","Could not load conversations",err(e));}finally{setLoading(false);}},[selected,toast]);
+ const loadConversations=useCallback(async()=>{setLoading(true);try{const data=await getApi<Conversation[]>("/conversations");setConversations(data||[]);}catch(e){toast("error","Could not load conversations",err(e));}finally{setLoading(false);}},[toast]);
  const loadMessages=useCallback(async(conversation:Conversation)=>{try{const page=await getApi<Page<ChatMessage>>(`/orders/${conversation.orderId}/messages`,{params:{page:0,size:50,sort:"createdAt,asc"}});setMessages(page.content||[]);await putApi<void>(`/orders/${conversation.orderId}/messages/read`);}catch(e){toast("error","Could not load messages",err(e));}},[toast]);
  useEffect(()=>{void loadConversations();},[loadConversations]);
  useEffect(()=>{if(selected)void loadMessages(selected);},[selected,loadMessages]);
