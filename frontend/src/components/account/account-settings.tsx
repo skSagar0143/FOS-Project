@@ -69,6 +69,8 @@ export function AccountSettings() {
       toast("error", "Contact required", "Keep at least an email address or mobile number on your account.");
       return;
     }
+    const contactChanged = (email || null) !== (profile?.email || null)
+      || (phone || null) !== (profile?.phone || null);
     setSavingProfile(true);
     try {
       const updated = await userApi.updateMyProfile({
@@ -78,7 +80,13 @@ export function AccountSettings() {
       });
       setProfile(updated);
       setUser(updated);
-      toast("success", "Profile updated", "Your account details have been saved.");
+      toast("success", "Profile updated", contactChanged
+        ? "Your contact details changed. Please sign in again."
+        : "Your account details have been saved.");
+      if (contactChanged) {
+        clearSession();
+        router.replace("/auth/login?contactUpdated=1");
+      }
     } catch (error) {
       toast("error", "Could not update profile", getErrorMessage(error));
     } finally {
