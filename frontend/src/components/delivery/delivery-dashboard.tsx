@@ -2,11 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
-import { Bike, CheckCircle2, Clock3, LoaderCircle, MapPin, Phone, RefreshCw, ShieldCheck, Truck, Wallet, XCircle, Navigation } from "lucide-react";
+import { Bike, CheckCircle2, Clock3, LoaderCircle, MapPin, Phone, RefreshCw, ShieldCheck, Truck, Wallet, XCircle, Navigation, MessageCircle, Send } from "lucide-react";
 import { GlassCard } from "@/components/common/glass-card";
 import { SectionHeading } from "@/components/common/section-heading";
 import { TextArea } from "@/components/form";
-import { getApi, patchApi, postApi } from "@/services/api";
+import { getApi, patchApi, postApi, putApi } from "@/services/api";
 import { useToast } from "@/providers/toast-provider";
 import { useAuthStore } from "@/stores/auth-store";
 
@@ -44,6 +44,56 @@ function ActionDialog({ title, description, label, initialValue = "", busy, onCl
       <div className="mt-4"><TextArea label={label} value={value} onChange={(event) => setValue(event.target.value)} rows={3} maxLength={500} placeholder="Optional note..."/></div>
       <div className="mt-4 flex justify-end gap-2"><button type="button" onClick={onClose} disabled={busy} className="rounded-xl border border-border px-4 py-2.5 text-xs font-bold">Cancel</button><button type="button" onClick={() => onSubmit(value)} disabled={busy} className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-extrabold text-primary-foreground disabled:opacity-50">{busy && <LoaderCircle size={14} className="animate-spin"/>}{label === "Reason" ? "Decline assignment" : "Confirm delivery"}</button></div>
     </div>
+  </div>;
+}
+
+type ChatMessage = { id: number; senderId: number; senderName: string; messageType: string; content?: string | null; attachmentUrl?: string | null; createdAt: string };
+type ChatPage = { content: ChatMessage[] };
+
+function DeliveryOrderChat({ orderId }: { orderId: number }) {
+  const { toast } = useToast();
+  const userId = useAuthStore((state) => state.user?.id);
+  const [open, setOpen] = useState(false);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [draft, setDraft] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [sending, setSending] = useState(false);
+  const load = useCallback(async (initial = false) => {
+    if (initial) setLoading(true);
+    try {
+      const result = await getApi<ChatPage>(`/orders/${orderId}/messages?page=0&size=50`);
+      setMessages((result.content || []).slice().reverse());
+      await putApi<void>(`/orders/${orderId}/messages/read`);
+    } catch (error) {
+      if (initial) toast("error", "Could not load order chat", errorText(error));
+    } finally { if (initial) setLoading(false); }
+  }, [orderId, toast]);
+  useEffect(() => {
+    if (!open) return;
+    void load(true);
+    const interval = window.setInterval(() => void load(false), 8000);
+    return () => window.clearInterval(interval);
+  }, [open, load]);
+  async function send(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const content = draft.trim();
+    if (!content) return;
+    setSending(true);
+    try {
+      await postApi(`/orders/${orderId}/messages`, { messageType: "TEXT", content });
+      setDraft("");
+      await load(false);
+    } catch (error) { toast("error", "Could not send message", errorText(error)); }
+    finally { setSending(false); }
+  }
+  return <div className="border-t border-border pt-3">
+    <button type="button" onClick={() => setOpen((value) => !value)} className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-[11px] font-bold text-foreground"><MessageCircle size={14}/> {open ? "Hide order chat" : "Message customer / kitchen"}</button>
+    {open && <div className="mt-3 rounded-xl border border-border bg-background/60 p-3">
+      <div className="mb-3 flex max-h-64 min-h-24 flex-col gap-2 overflow-y-auto">
+        {loading ? <div className="flex flex-1 items-center justify-center py-5"><LoaderCircle size={16} className="animate-spin text-primary"/></div> : messages.length === 0 ? <p className="py-5 text-center text-xs text-muted-foreground">No messages yet. Start the conversation.</p> : messages.map((message) => <div key={message.id} className={`max-w-[88%] rounded-xl px-3 py-2 ${message.senderId === userId ? "self-end bg-primary/10" : "self-start bg-muted"}`}><p className="text-[10px] font-bold text-foreground">{message.senderId === userId ? "You" : message.senderName}</p><p className="mt-1 whitespace-pre-wrap break-words text-xs text-foreground">{message.content || message.attachmentUrl || "Attachment"}</p><p className="mt-1 text-right text-[9px] text-muted-foreground">{dateText(message.createdAt)}</p></div>)}
+      </div>
+      <form onSubmit={send} className="flex items-end gap-2"><div className="min-w-0 flex-1"><TextArea aria-label="Message" value={draft} onChange={(event) => setDraft(event.target.value)} rows={2} maxLength={5000} placeholder="Write a message..."/></div><button type="submit" disabled={sending || !draft.trim()} aria-label="Send message" className="mb-1 flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground disabled:opacity-50">{sending ? <LoaderCircle size={15} className="animate-spin"/> : <Send size={15}/>}</button></form>
+    </div>}
   </div>;
 }
 
@@ -137,6 +187,7 @@ export function DeliveryDashboard() {
         <div className="rounded-xl border border-border bg-background/55 p-3"><p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground"><MapPin size={13}/>Delivery address</p><p className="mt-2 text-sm leading-6 text-foreground">{assignment.deliveryAddress}</p><a href={mapUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-[11px] font-bold text-primary"><Navigation size={13}/>Open directions</a></div>
         {assignment.rejectionReason && <p className="rounded-xl bg-destructive/10 p-3 text-xs text-destructive">Declined: {assignment.rejectionReason}</p>}
         {assignment.deliveryNote && <p className="rounded-xl bg-muted p-3 text-xs text-muted-foreground">Delivery note: {assignment.deliveryNote}</p>}
+        {state !== "REJECTED" && <DeliveryOrderChat orderId={assignment.orderId}/>}
         <div className="flex flex-wrap gap-2 border-t border-border pt-4">
           {state==="ASSIGNED" && <><button type="button" disabled={isBusy} onClick={() => void action(assignment,"accept",{},"Assignment accepted")} className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-xs font-extrabold text-primary-foreground disabled:opacity-50">{isBusy?<LoaderCircle size={14} className="animate-spin"/>:<ShieldCheck size={14}/>}Accept delivery</button><button type="button" disabled={isBusy} onClick={() => setRejecting(assignment)} className="rounded-xl border border-destructive/30 px-4 py-3 text-xs font-bold text-destructive disabled:opacity-50">Decline</button></>}
           {state==="ACCEPTED" && <button type="button" disabled={isBusy} onClick={() => void action(assignment,"pickup",{},"Order picked up")} className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-xs font-extrabold text-primary-foreground disabled:opacity-50">{isBusy?<LoaderCircle size={14} className="animate-spin"/>:<Bike size={14}/>}Confirm pickup</button>}
