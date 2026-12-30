@@ -38,7 +38,7 @@ A platform super administrator calls POST /api/platform/tenants with:
   "slug": "new-restaurant",
   "displayName": "New Restaurant",
   "appName": "New Restaurant",
-  "primaryDomain": "new-restaurant.example.com",
+  "primaryDomain": "https://new-restaurant.example.com",
   "logoUrl": "https://cdn.example.com/new-restaurant/logo.png"
 }
 ```
