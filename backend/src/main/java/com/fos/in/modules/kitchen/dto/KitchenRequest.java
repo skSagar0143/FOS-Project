@@ -69,6 +69,9 @@ public class KitchenRequest {
 	private String logoUrl;
 	private String description;
 
+	@Size(max = 50)
+	private String fssaiLicenseNumber;
+
 	@DecimalMin("-90.0")
 	@DecimalMax("90.0")
 	private BigDecimal latitude;
