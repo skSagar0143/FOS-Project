@@ -7,6 +7,8 @@ import java.util.Collections;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.authentication.BadCredentialsException;
+import com.fos.in.modules.tenant.context.TenantContext;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
@@ -26,6 +28,12 @@ public class JwtAuthenticationConverterConfig {
 	}
 
 	private Collection<GrantedAuthority> extractAuthorities(Jwt jwt) {
+
+		String tokenTenantId = jwt.getClaimAsString("tenantId");
+		String currentTenantId = TenantContext.getTenantId();
+		if (tokenTenantId == null || !tokenTenantId.equals(currentTenantId)) {
+			throw new BadCredentialsException("Access token does not belong to this restaurant");
+		}
 
 		String role = jwt.getClaimAsString("role");
 

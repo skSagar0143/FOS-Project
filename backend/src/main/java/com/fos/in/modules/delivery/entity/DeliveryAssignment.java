@@ -1,5 +1,6 @@
 package com.fos.in.modules.delivery.entity;
 
+import org.hibernate.annotations.TenantId;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
@@ -79,4 +80,8 @@ public class DeliveryAssignment {
 			assignmentStatus = DeliveryAssignmentStatus.ASSIGNED;
 		}
 	}
+
+	@TenantId
+	@Column(name = "tenant_id", nullable = false, length = 64, updatable = false)
+	private String tenantId;
 }

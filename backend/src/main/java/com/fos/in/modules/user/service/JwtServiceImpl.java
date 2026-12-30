@@ -30,7 +30,8 @@ public class JwtServiceImpl implements JwtService {
 
 		JwtClaimsSet claims = JwtClaimsSet.builder().issuer("food-order-system")
 				.issuedAt(now).expiresAt(expiry).subject(subject)
-				.claim("userId", user.getId()).claim("role", user.getRole().name()).build();
+				.claim("userId", user.getId()).claim("role", user.getRole().name())
+				.claim("tenantId", com.fos.in.modules.tenant.context.TenantContext.getTenantId()).build();
 		JwsHeader header = JwsHeader.with(SignatureAlgorithm.RS256).build();
 		return jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
 	}

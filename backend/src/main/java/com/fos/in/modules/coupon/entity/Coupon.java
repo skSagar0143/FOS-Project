@@ -1,6 +1,7 @@
 
 package com.fos.in.modules.coupon.entity;
 
+import org.hibernate.annotations.TenantId;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
@@ -30,7 +31,7 @@ import lombok.Setter;
 
 @Entity
 @Table(name = "coupons", uniqueConstraints = {
-		@UniqueConstraint(name = "uk_coupon_code", columnNames = "code") }, indexes = {
+		@UniqueConstraint(name = "uk_coupon_tenant_code", columnNames = {"tenant_id", "code"}) }, indexes = {
 				@Index(name = "idx_coupon_active", columnList = "active"),
 				@Index(name = "idx_coupon_validity", columnList = "starts_at,ends_at") })
 @Getter
@@ -101,4 +102,8 @@ public class Coupon {
 	protected void onUpdate() {
 		updatedAt = LocalDateTime.now();
 	}
+
+	@TenantId
+	@Column(name = "tenant_id", nullable = false, length = 64, updatable = false)
+	private String tenantId;
 }

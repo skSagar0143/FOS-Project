@@ -1,6 +1,7 @@
 
 package com.fos.in.modules.menu.entity;
 
+import org.hibernate.annotations.TenantId;
 import java.time.LocalDateTime;
 
 import jakarta.persistence.Column;
@@ -18,7 +19,7 @@ import lombok.Setter;
 
 @Entity
 @Table(name = "food_categories", uniqueConstraints = {
-		@UniqueConstraint(name = "uk_food_category_name", columnNames = "name") })
+		@UniqueConstraint(name = "uk_food_category_tenant_name", columnNames = {"tenant_id", "name"}) })
 @Getter
 @Setter
 @NoArgsConstructor
@@ -57,4 +58,8 @@ public class FoodCategory {
 	protected void onUpdate() {
 		updatedAt = LocalDateTime.now();
 	}
+
+	@TenantId
+	@Column(name = "tenant_id", nullable = false, length = 64, updatable = false)
+	private String tenantId;
 }
