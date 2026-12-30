@@ -21,5 +21,7 @@ public interface KitchenService {
 
 	List<KitchenResponse> getMyKitchens(Long userId);
 
+	List<KitchenResponse> getAccessibleKitchens(Long userId);
+
 	List<KitchenResponse> getPublicKitchens();
 }
