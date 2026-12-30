@@ -3,7 +3,6 @@ package com.fos.in.modules.tenant.config;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
 
 import com.fos.in.modules.tenant.entity.Tenant;
 import com.fos.in.modules.tenant.repository.TenantRepository;
@@ -19,7 +18,6 @@ public class TenantBootstrap implements ApplicationRunner {
     private final TenantRepository tenantRepository;
 
     @Override
-    @Transactional
     public void run(ApplicationArguments args) {
         com.fos.in.modules.tenant.context.TenantContext.setTenantId("ts-kitchen");
         try {
