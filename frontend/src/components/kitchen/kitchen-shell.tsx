@@ -220,7 +220,7 @@ export function KitchenShell({ children }: { children: ReactNode }) {
             </div>
           </div>
         </header>
-        {navigationLayout === "top" && <nav aria-label="Kitchen top navigation" className="glass-nav hidden overflow-x-auto border-b px-4 py-2 lg:flex lg:items-center lg:gap-1 xl:px-7">{[...navigation,...settingsNavigation].map(({label,href,icon:Icon}) => <Link key={href} href={href} className={cn("flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition",isActive(href) ? "bg-[var(--color-accent)]/15 text-[var(--color-accent)]" : "text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-active)]")}><Icon size={15}/>{label}</Link>)}</nav>}
+        {navigationLayout === "top" && <nav aria-label="Kitchen top navigation" className="glass-nav hidden overflow-x-auto border-b px-4 py-2 lg:flex lg:items-center lg:gap-1 xl:px-7">{[...visibleNavigation,...settingsNavigation].map(({label,href,icon:Icon}) => <Link key={href} href={href} className={cn("flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition",isActive(href) ? "bg-[var(--color-accent)]/15 text-[var(--color-accent)]" : "text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-active)]")}><Icon size={15}/>{label}</Link>)}</nav>}
         <main className="mx-auto w-full max-w-[1600px] px-3 py-5 sm:px-5 sm:py-7 lg:px-7 lg:py-9">{children}</main>
         <footer className="px-7 pb-7 text-center text-[11px] text-[var(--color-text-tertiary)]">FoodOrderSystem Kitchen · Kitchen operations workspace</footer>
       </div>
