@@ -19,8 +19,6 @@ function getErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : "Something went wrong.";
 }
 
-const inputClass = "mt-2 h-11 w-full rounded-xl border border-border bg-background/90 px-3 text-sm text-foreground outline-none focus:border-primary focus:ring-4 focus:ring-primary/10";
-
 export function AccountSettings() {
   const router = useRouter();
   const { toast } = useToast();
