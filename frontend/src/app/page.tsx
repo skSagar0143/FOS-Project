@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Search, SlidersHorizontal, Clock3, Leaf, Drumstick, UtensilsCrossed, RefreshCw, ShoppingBag, Plus, LoaderCircle } from "lucide-react";
 import { PublicLayout } from "@/components/layout";
 import { getApi } from "@/services/api";
@@ -33,6 +34,7 @@ interface FoodItem {
 const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
 
 export default function Home() {
+  const router = useRouter();
   const user = useAuthStore((state) => state.user);
   const { toast } = useToast();
   const [addingItemId, setAddingItemId] = useState<number | null>(null);
@@ -63,7 +65,7 @@ export default function Home() {
   }, []);
 
   async function addToCart(item: FoodItem) {
-    if (!user) { window.location.href = "/auth/login?next=%2F"; return; }
+    if (!user) { router.push("/auth/login?next=%2F"); return; }
     if (user.role !== "CUSTOMER") { toast("info", "Customer account required", "Sign in with a customer account to place an order."); return; }
     setAddingItemId(item.id);
     try {
