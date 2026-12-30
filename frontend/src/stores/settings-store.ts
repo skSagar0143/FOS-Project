@@ -24,14 +24,14 @@ interface SettingsState {
   glassBlur: number;
   fontSize: FontSize;
   spacing: Spacing;
-  navigationLayout: NavigationLayout;
+  sidebarExpanded: boolean;
   setVisualTheme: (theme: VisualTheme) => void;
   setBackgroundPreset: (preset: BackgroundPreset) => void;
   setGlassTransparency: (value: number) => void;
   setGlassBlur: (value: number) => void;
   setFontSize: (value: FontSize) => void;
   setSpacing: (value: Spacing) => void;
-  setNavigationLayout: (value: NavigationLayout) => void;
+  setSidebarExpanded: (value: boolean) => void;
   resetSettings: () => void;
 }
 
@@ -42,7 +42,7 @@ const defaultSettings = {
   glassBlur: 18,
   fontSize: "medium" as FontSize,
   spacing: "comfortable" as Spacing,
-  navigationLayout: "collapsible-sidebar" as NavigationLayout,
+  sidebarExpanded: true,
 };
 
 export const useSettingsStore = create<SettingsState>()(
@@ -57,7 +57,7 @@ export const useSettingsStore = create<SettingsState>()(
         set({ glassBlur: Math.min(40, Math.max(0, glassBlur)) }),
       setFontSize: (fontSize) => set({ fontSize }),
       setSpacing: (spacing) => set({ spacing }),
-      setNavigationLayout: (navigationLayout) => set({ navigationLayout }),
+      setSidebarExpanded: (sidebarExpanded) => set({ sidebarExpanded }),
       resetSettings: () => set(defaultSettings),
     }),
     {
@@ -70,7 +70,7 @@ export const useSettingsStore = create<SettingsState>()(
         glassBlur: state.glassBlur,
         fontSize: state.fontSize,
         spacing: state.spacing,
-        navigationLayout: state.navigationLayout,
+        sidebarExpanded: state.sidebarExpanded,
       }),
     },
   ),
