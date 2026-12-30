@@ -25,7 +25,7 @@ Before deploying the tenant-aware backend to an existing database, back up the d
 
 backend/src/main/resources/db/migration/V1__shared_database_tenant_id.sql
 
-This one-time script creates the tenants registry table, adds tenant_id to tenant-owned tables, assigns all existing rows to ts-kitchen, adds tenant indexes and changes user email/phone, coupon code and food-category name uniqueness to be tenant-scoped.
+This one-time script creates the tenants registry table, adds tenant_id to tenant-owned tables, assigns all existing rows to ts-kitchen, adds tenant indexes and foreign keys to the tenant registry, and changes user email/phone, coupon code and food-category name uniqueness to be tenant-scoped. It also seeds the ts-kitchen tenant registry row.
 
 The script is not automatically executed by Spring Boot. Run it once before deploying this code. TenantBootstrap creates the initial ts-kitchen registry row if it does not already exist.
 
