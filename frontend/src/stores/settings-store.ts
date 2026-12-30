@@ -10,13 +10,6 @@ export type BackgroundPreset =
   | "sky-lavender";
 export type FontSize = "small" | "medium" | "large";
 export type Spacing = "compact" | "comfortable";
-export type NavigationLayout =
-  | "collapsible-sidebar"
-  | "expanded-sidebar"
-  | "top-navigation"
-  | "compact-navigation"
-  | "mobile-drawer";
-
 interface SettingsState {
   visualTheme: VisualTheme;
   backgroundPreset: BackgroundPreset;
