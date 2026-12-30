@@ -8,6 +8,7 @@ Native Android and iOS application for the single TS Kitchen deployment. This ap
 - npm
 - Android Studio for Android emulator/device builds
 - Xcode on macOS for local iOS simulator/device builds
+- Expo/EAS account for cloud development and release builds
 
 ## Setup
 
@@ -15,20 +16,44 @@ Native Android and iOS application for the single TS Kitchen deployment. This ap
 2. Set `EXPO_PUBLIC_API_BASE_URL` to the backend URL ending in `/api`.
    - Android emulator: `http://10.0.2.2:8080/api`
    - iOS simulator: `http://localhost:8080/api`
-   - Physical phone: use the computer's LAN IP, e.g. `http://192.168.x.x:8080/api`, and ensure both devices can reach it.
+   - Physical phone: use your development computer's LAN IPv4 address, e.g. `http://192.168.x.x:8080/api`. Keep both devices on the same reachable network and allow the backend port through the computer firewall.
 3. Run `npm install`.
-4. Run `npx expo install --fix` to align Expo native package versions with the installed SDK.
-5. Run `npx expo start`.
+4. Run `npx expo install --fix` and `npx expo-doctor` to validate native package compatibility with SDK 58.
+5. Run `npx expo start` for the JS bundler.
 
-## Security and device capabilities
+## Native development builds
 
-- Access and refresh tokens are stored with Expo SecureStore.
-- The app requests foreground location only when a location feature is used.
-- Background location is not enabled in this initial setup. Delivery tracking will be designed as an explicit active-delivery feature and configured separately after its backend contract and platform permissions are verified.
-- Push notification registration will use the existing `/devices/tokens` backend API.
+This app includes native Razorpay, maps, push notification and background-location modules. Expo Go is not sufficient for the complete app.
 
-## Current implementation stage
+- Android development APK: `eas build --profile development --platform android`
+- iOS development build: `eas build --profile development --platform ios`
+- Start the dev-client bundler: `npx expo start --dev-client`
+- Android internal preview APK: `eas build --profile preview --platform android`
+- Production Android AAB: `eas build --profile production --platform android`
+- Production iOS build: `eas build --profile production --platform ios`
 
-Foundation: app configuration, typed auth models, secure token storage, API client with refresh handling, role-aware session routing, and location permission/current-position helpers. Customer, kitchen owner, admin, and delivery workflows are being built on this foundation.
+The first EAS build requires linking the Expo project and configuring the Android/iOS signing credentials.
 
-The existing Next.js website remains a separate responsive web client.
+## Backend integration
+
+- API base URL is configured by `EXPO_PUBLIC_API_BASE_URL`; endpoint paths in the app omit the `/api` prefix.
+- The app uses the existing authentication, order, kitchen, delivery, messaging, support, payment and admin APIs.
+- Access and refresh tokens are stored with Expo SecureStore. Sign-out revokes the refresh token when the backend is reachable and always clears local credentials.
+- Online checkout uses the native Razorpay SDK and verifies the payment signature with the backend. Configure Razorpay credentials in the backend before testing online payments.
+- Customer address GPS and map views use device coordinates. Orders retain delivery coordinates for tracking.
+- During a picked-up delivery, the delivery partner is asked whether to share location in the background. If allowed, the Android foreground service/iOS background location task posts location to the authenticated delivery API. Sharing is stopped when the delivery is completed or the user signs out. Foreground-only sharing remains available if background permission is declined.
+- Background location requires a development or release build, not Expo Go. It is subject to OS battery controls and may be throttled by the device.
+
+## Push notification setup
+
+The app registers the native Android/iOS device token with the existing `/devices/tokens` endpoint. Before real push delivery can work, configure Android FCM credentials and iOS APNs credentials in EAS/backend Firebase settings. The in-app notification list does not depend on those credentials.
+
+## Current implementation
+
+- Authentication: sign in, customer registration, forgot/reset password, secure token refresh and role-based access.
+- Customer: menu search, cart, address book with GPS, checkout (COD and Razorpay), coupon validation, order history, tracking map, reorder, cancellation, payments, reviews, messaging, notifications and support tickets.
+- Kitchen owner: dashboard, order workflow, categories and food items, image upload, inventory, staff, delivery assignment, coupons, reports and operating hours.
+- Delivery partner: availability, assignments, accept/decline, pickup, navigation, COD collection, completion and foreground/background GPS sharing.
+- Admin: dashboard, user/customer/kitchen/delivery-person management, orders, payments, refunds, reports, audit logs, security events and platform settings.
+
+The current website remains a separate Next.js client and will be audited and made responsive across phone, tablet and desktop after the native workflows are completed.
