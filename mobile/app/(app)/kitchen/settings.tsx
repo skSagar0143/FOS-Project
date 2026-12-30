@@ -27,7 +27,26 @@ export default function KitchenSettingsScreen() {
     },
     enabled: Boolean(kitchenId),
   });
-  useEffect(() => { if (hoursQuery.data) setHours(hoursQuery.data); }, [hoursQuery.data]);
+  useEffect(() => {
+    if (!hoursQuery.data) return;
+    if (hoursQuery.data.length === 7) {
+      setHours(hoursQuery.data);
+      return;
+    }
+    if (hoursQuery.data.length === 0) {
+      // Suggested editable defaults only; nothing is sent to the backend until Save is pressed.
+      setHours(days.map((dayOfWeek) => ({
+        dayOfWeek,
+        opensAt: "09:00",
+        closesAt: "21:00",
+        closed: false,
+      })));
+      setMessage("Suggested hours loaded (09:00–21:00 daily). Review and edit them before saving.");
+      return;
+    }
+    setHours(hoursQuery.data);
+    setMessage("The backend returned an incomplete weekly schedule. Please contact support before saving.");
+  }, [hoursQuery.data]);
   const closures = useQuery({ queryKey: ["mobile", "kitchen-closures", kitchenId], queryFn: () => getApi<Closure[]>(`/kitchen/${kitchenId}/operations/closures`), enabled: Boolean(kitchenId) });
   const createClosure = useMutation({
     mutationFn: () => postApi<Closure, { startsAt: string; endsAt: string; reason: string }>(`/kitchen/${kitchenId}/operations/closures`, { startsAt: closureStart, endsAt: closureEnd, reason: closureReason.trim() }),
@@ -51,7 +70,7 @@ export default function KitchenSettingsScreen() {
     <SafeAreaView style={styles.safe}>
       <View style={styles.header}><Pressable onPress={() => router.back()} style={styles.back}><Text style={styles.backText}>‹</Text></Pressable><Text style={styles.title}>Operating hours</Text></View>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.muted}>Set the weekly hours when customers can place orders.</Text>
+        <Text style={styles.muted}>Set the weekly hours when customers can place orders. Suggested hours are editable and are not saved until you press Save.</Text>
         {hoursQuery.isLoading ? <ActivityIndicator color="#EA580C" /> : null}
         {hoursQuery.error ? <Text style={styles.error}>{getApiErrorMessage(hoursQuery.error)}</Text> : null}
         {hours.map((day, index) => <View key={day.dayOfWeek} style={styles.card}>
