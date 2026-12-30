@@ -11,7 +11,7 @@ import { useToast } from "@/providers/toast-provider";
 import { useAuthStore } from "@/stores/auth-store";
 
 type Kitchen = { id: number; kitchenName: string };
-type DeliveryPerson = { id: number; fullName: string; email?: string; phone?: string };
+type DeliveryPerson = { id: number; fullName: string; email?: string; phone?: string; available: boolean };
 type Assignment = {
   id: number; orderId: number; orderNumber: string; deliveryPersonId: number; deliveryPersonName: string;
   customerName: string; customerPhone: string; deliveryAddress: string; orderStatus: string;
@@ -116,6 +116,7 @@ export function KitchenDelivery() {
     const existing = assignmentByOrder.get(order.id);
     return !existing || existing.assignmentStatus === "REJECTED";
   });
+  const availablePeople = people.filter((person) => person.available);
   const pending = assignments.filter((a) => (a.assignmentStatus || "ASSIGNED") === "ASSIGNED");
   const accepted = assignments.filter((a) => a.assignmentStatus === "ACCEPTED" || a.assignmentStatus === "PICKED_UP");
   const completed = assignments.filter((a) => a.assignmentStatus === "DELIVERED" || Boolean(a.deliveredAt));
@@ -154,7 +155,7 @@ export function KitchenDelivery() {
       {kitchens.length > 1 && <GlassCard padding="md"><div className="max-w-sm"><SelectInput label="Kitchen" value={kitchenId} onChange={(e) => setKitchenId(e.target.value)} options={kitchens.map((k) => ({ value: String(k.id), label: k.kitchenName }))}/></div></GlassCard>}
       {loading ? <GlassCard className="flex justify-center py-12"><LoaderCircle size={20} className="animate-spin text-primary"/></GlassCard> : !kitchens.length ? <GlassCard padding="lg" className="py-12 text-center"><Truck className="mx-auto size-8 text-muted-foreground"/><p className="mt-3 font-bold text-foreground">Create your kitchen first</p><p className="mt-1 text-sm text-muted-foreground">Delivery management will appear here once your kitchen is available.</p></GlassCard> : <>
         <section className="grid gap-3 grid-cols-2 xl:grid-cols-4">
-          <GlassCard padding="md"><p className="text-xs text-muted-foreground">Active drivers</p><p className="mt-2 text-2xl font-extrabold text-foreground">{people.length}</p><p className="mt-1 text-[10px] text-muted-foreground">Available accounts</p></GlassCard>
+          <GlassCard padding="md"><p className="text-xs text-muted-foreground">Active drivers</p><p className="mt-2 text-2xl font-extrabold text-foreground">{availablePeople.length}</p><p className="mt-1 text-[10px] text-muted-foreground">Online delivery accounts</p></GlassCard>
           <GlassCard padding="md"><p className="text-xs text-muted-foreground">Awaiting response</p><p className="mt-2 text-2xl font-extrabold text-foreground">{pending.length}</p><p className="mt-1 text-[10px] text-muted-foreground">Assigned to drivers</p></GlassCard>
           <GlassCard padding="md"><p className="text-xs text-muted-foreground">In progress</p><p className="mt-2 text-2xl font-extrabold text-foreground">{accepted.length}</p><p className="mt-1 text-[10px] text-muted-foreground">Accepted or picked up</p></GlassCard>
           <GlassCard padding="md"><p className="text-xs text-muted-foreground">Delivered</p><p className="mt-2 text-2xl font-extrabold text-foreground">{completed.length}</p><p className="mt-1 text-[10px] text-muted-foreground">Completed assignments</p></GlassCard>
@@ -166,8 +167,8 @@ export function KitchenDelivery() {
             const existing = assignmentByOrder.get(order.id);
             return <div key={order.id} className="grid gap-3 rounded-xl border border-border bg-background/55 p-4 lg:grid-cols-[minmax(0,1fr)_260px_auto] lg:items-center">
               <div className="min-w-0"><p className="text-sm font-extrabold text-foreground">#{order.orderNumber}</p><p className="mt-1 text-xs text-muted-foreground">{order.customerName || order.deliveryName} · {order.deliveryPhone}</p><p className="mt-1 truncate text-[11px] text-muted-foreground">{order.addressLine1}, {order.city}</p>{existing?.rejectionReason && <p className="mt-1 text-[11px] text-destructive">Previous driver declined: {existing.rejectionReason}</p>}</div>
-              <SelectInput aria-label={`Delivery person for order ${order.orderNumber}`} value={selectedPeople[order.id] || ""} onChange={(e) => setSelectedPeople((current) => ({ ...current, [order.id]: e.target.value }))} placeholder="Select delivery person" options={people.map((p) => ({ value: String(p.id), label: p.fullName + (p.phone ? ` · ${p.phone}` : "") }))}/>
-              <button type="button" onClick={() => void assign(order.id)} disabled={busyOrder === order.id || people.length === 0} className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-xs font-bold text-primary-foreground disabled:opacity-50">{busyOrder === order.id ? <LoaderCircle size={14} className="animate-spin"/> : <UserPlus size={14}/>} {existing ? "Reassign" : "Assign"}</button>
+              <SelectInput aria-label={`Delivery person for order ${order.orderNumber}`} value={selectedPeople[order.id] || ""} onChange={(e) => setSelectedPeople((current) => ({ ...current, [order.id]: e.target.value }))} placeholder="Select delivery person" options={availablePeople.map((p) => ({ value: String(p.id), label: p.fullName + (p.phone ? ` · ${p.phone}` : "") }))}/>
+              <button type="button" onClick={() => void assign(order.id)} disabled={busyOrder === order.id || availablePeople.length === 0} className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-xs font-bold text-primary-foreground disabled:opacity-50">{busyOrder === order.id ? <LoaderCircle size={14} className="animate-spin"/> : <UserPlus size={14}/>} {existing ? "Reassign" : "Assign"}</button>
             </div>;
           })}</div>}
         </GlassCard>
@@ -182,7 +183,7 @@ export function KitchenDelivery() {
 
         <GlassCard padding="md">
           <div className="mb-3 flex items-center gap-2"><Users size={17} className="text-primary"/><h2 className="text-sm font-extrabold text-foreground">Active delivery people</h2></div>
-          {people.length === 0 ? <p className="py-6 text-center text-xs text-muted-foreground">No active delivery people. {role === "KITCHEN_OWNER" ? "Create the first delivery account above." : "Ask the kitchen owner to add a driver."}</p> : <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{people.map((p) => <div key={p.id} className="rounded-xl border border-border bg-background/55 p-3"><p className="text-xs font-bold text-foreground">{p.fullName}</p>{p.phone && <p className="mt-1 text-[11px] text-muted-foreground">{p.phone}</p>}{p.email && <p className="mt-1 truncate text-[11px] text-muted-foreground">{p.email}</p>}</div>)}</div>}
+          {people.length === 0 ? <p className="py-6 text-center text-xs text-muted-foreground">No active delivery people. {role === "KITCHEN_OWNER" ? "Create the first delivery account above." : "Ask the kitchen owner to add a driver."}</p> : <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{people.map((p) => <div key={p.id} className="rounded-xl border border-border bg-background/55 p-3"><div className="flex items-center justify-between gap-2"><p className="text-xs font-bold text-foreground">{p.fullName}</p><span className={`rounded-full px-2 py-1 text-[9px] font-bold ${p.available ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "bg-muted text-muted-foreground"}`}>{p.available ? "Online" : "Offline"}</span></div>{p.phone && <p className="mt-1 text-[11px] text-muted-foreground">{p.phone}</p>}{p.email && <p className="mt-1 truncate text-[11px] text-muted-foreground">{p.email}</p>}</div>)}</div>}
         </GlassCard>
       </>}
       {showAddDriver && <AddDeliveryPersonDialog close={() => setShowAddDriver(false)} save={createDriver} busy={creatingDriver}/>}
