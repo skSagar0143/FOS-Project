@@ -28,6 +28,10 @@ import com.fos.in.modules.payment.mapper.PaymentAttemptMapper;
 import com.fos.in.modules.payment.mapper.PaymentMapper;
 import com.fos.in.modules.payment.repository.PaymentAttemptRepository;
 import com.fos.in.modules.payment.repository.PaymentRepository;
+import com.fos.in.modules.user.entity.User;
+import com.fos.in.modules.user.enums.UserRole;
+import com.fos.in.modules.user.enums.UserStatus;
+import com.fos.in.modules.user.repository.UserRepository;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -46,6 +50,7 @@ public class PaymentServiceImpl implements PaymentService {
 	private final PaymentAttemptRepository paymentAttemptRepository;
 	private final PaymentAttemptMapper paymentAttemptMapper;
 	private final NotificationService notificationService;
+	private final UserRepository userRepository;
 
 	@Override
 	public PaymentResponse createCodPayment(CustomerOrder order) {
@@ -259,12 +264,26 @@ public class PaymentServiceImpl implements PaymentService {
 				order.getCustomer().getId(), "Payment successful", "Your online payment of ₹" + savedPayment.getAmount()
 						+ " for order " + order.getOrderNumber() + " was successful.",
 				NotificationType.PAYMENT_SUCCESS, "ORDER", order.getId());
+
+		notifyKitchenOfPaidOrder(order);
 		log.info("Razorpay payment verified with server for order: {}", order.getOrderNumber());
 
 		return PaymentVerificationResponse.builder().paymentId(savedPayment.getId()).orderId(order.getId())
 				.orderNumber(order.getOrderNumber()).paymentStatus(savedPayment.getPaymentStatus())
 				.razorpayPaymentId(savedPayment.getProviderPaymentId()).paidAt(savedPayment.getPaidAt())
 				.message("Payment verified successfully").build();
+	}
+
+	private void notifyKitchenOfPaidOrder(CustomerOrder order) {
+
+		List<User> kitchenUsers = userRepository.findAllByRoleInAndStatus(
+				List.of(UserRole.KITCHEN_OWNER, UserRole.KITCHEN_MANAGER, UserRole.KITCHEN_STAFF), UserStatus.ACTIVE);
+
+		for (User kitchenUser : kitchenUsers) {
+			notificationService.createNotification(kitchenUser.getId(), "New online order received",
+					"Online payment for order " + order.getOrderNumber() + " was successful. Please review the order.",
+					NotificationType.ORDER_PLACED, "ORDER", order.getId());
+		}
 	}
 
 	private void recordPaymentAttempt(Payment payment, String providerPaymentId, PaymentStatus status,
