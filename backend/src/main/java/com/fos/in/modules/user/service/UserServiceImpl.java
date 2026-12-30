@@ -167,4 +167,13 @@ public class UserServiceImpl implements UserService {
 		return userMapper.toResponse(updatedUser);
 	}
 
+	@Override
+	@Transactional(readOnly = true)
+	public List<UserResponse> getActiveKitchenOwners() {
+
+		log.info("Fetching active kitchen owners");
+
+		return userRepository.findAllByRoleAndStatus(UserRole.KITCHEN_OWNER, UserStatus.ACTIVE).stream()
+				.map(userMapper::toResponse).toList();
+	}
 }

@@ -1,4 +1,3 @@
-
 package com.fos.in.modules.user.controller;
 
 import java.util.List;
@@ -25,24 +24,29 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequestMapping("/api/users")
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('KITCHEN_OWNER')")
 public class UserController {
 
 	private final UserService userService;
 
+	// Kitchen owner: get user details
 	@GetMapping("/{id}")
+	@PreAuthorize("hasRole('KITCHEN_OWNER')")
 	public ResponseEntity<UserResponse> getUserById(@PathVariable Long id) {
 
 		return ResponseEntity.ok(userService.getUserById(id));
 	}
 
+	// Kitchen owner: get users
 	@GetMapping
+	@PreAuthorize("hasRole('KITCHEN_OWNER')")
 	public ResponseEntity<List<UserResponse>> getAllUsers() {
 
 		return ResponseEntity.ok(userService.getAllUsers());
 	}
 
+	// Kitchen owner: create staff
 	@PostMapping("/staff")
+	@PreAuthorize("hasRole('KITCHEN_OWNER')")
 	public ResponseEntity<UserResponse> createStaff(@Valid @RequestBody StaffRegistrationRequest request) {
 
 		UserResponse response = userService.createStaff(request);
@@ -50,7 +54,9 @@ public class UserController {
 		return ResponseEntity.status(HttpStatus.CREATED).body(response);
 	}
 
+	// Kitchen owner: update staff status
 	@PatchMapping("/{id}/status")
+	@PreAuthorize("hasRole('KITCHEN_OWNER')")
 	public ResponseEntity<UserResponse> updateUserStatus(@PathVariable Long id,
 			@Valid @RequestBody UserStatusUpdateRequest request) {
 
@@ -59,4 +65,11 @@ public class UserController {
 		return ResponseEntity.ok(response);
 	}
 
+	// SUPER_ADMIN: list active kitchen owners for kitchen assignment
+	@GetMapping("/kitchen-owners")
+	@PreAuthorize("hasRole('SUPER_ADMIN')")
+	public ResponseEntity<List<UserResponse>> getActiveKitchenOwners() {
+
+		return ResponseEntity.ok(userService.getActiveKitchenOwners());
+	}
 }

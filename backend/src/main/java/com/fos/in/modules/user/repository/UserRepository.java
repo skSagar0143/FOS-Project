@@ -76,4 +76,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
 	long countByRoleAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(UserRole role, LocalDateTime start,
 			LocalDateTime end);
+
+	List<User> findAllByRoleAndStatus(UserRole role, UserStatus status);
 }

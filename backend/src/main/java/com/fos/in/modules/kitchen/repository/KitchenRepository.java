@@ -53,4 +53,6 @@ public interface KitchenRepository extends JpaRepository<Kitchen, Long> {
 			""")
 	Page<Kitchen> searchAdminKitchens(@Param("search") String search, @Param("adminEnabled") Boolean adminEnabled,
 			@Param("isOpen") Boolean isOpen, Pageable pageable);
+
+	boolean existsByIdAndOwnerId(Long id, Long ownerId);
 }

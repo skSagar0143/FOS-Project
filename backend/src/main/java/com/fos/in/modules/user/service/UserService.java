@@ -19,4 +19,6 @@ public interface UserService {
 	UserResponse createStaff(StaffRegistrationRequest request);
 
 	UserResponse updateUserStatus(Long userId, UserStatusUpdateRequest request);
+
+	List<UserResponse> getActiveKitchenOwners();
 }

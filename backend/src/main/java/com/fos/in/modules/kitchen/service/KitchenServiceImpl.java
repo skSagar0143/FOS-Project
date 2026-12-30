@@ -1,4 +1,3 @@
-
 package com.fos.in.modules.kitchen.service;
 
 import java.util.List;
@@ -30,9 +29,10 @@ public class KitchenServiceImpl implements KitchenService {
 	private final UserRepository userRepository;
 	private final FileStorageUrlValidator fileStorageUrlValidator;
 
+	// SUPER_ADMIN creates kitchen and assigns an existing owner
 	@Override
 	@Transactional
-	public KitchenResponse createKitchen(KitchenRequest request, Long userId) {
+	public KitchenResponse createKitchen(KitchenRequest request) {
 
 		validateLogoUrl(request.getLogoUrl());
 
@@ -44,19 +44,25 @@ public class KitchenServiceImpl implements KitchenService {
 			throw new IllegalArgumentException("Kitchen phone already exists");
 		}
 
-		User owner = userRepository.findById(userId).orElseThrow(() -> new IllegalArgumentException("User not found"));
+		User owner = userRepository.findById(request.getOwnerUserId())
+				.orElseThrow(() -> new IllegalArgumentException("Selected kitchen owner not found"));
 
-		if (owner.getRole() != UserRole.KITCHEN_OWNER || owner.getStatus() != UserStatus.ACTIVE) {
-			throw new IllegalArgumentException("Only active kitchen owners can create a kitchen");
+		if (owner.getRole() != UserRole.KITCHEN_OWNER) {
+			throw new IllegalArgumentException("Selected user is not a kitchen owner");
+		}
+
+		if (owner.getStatus() != UserStatus.ACTIVE) {
+			throw new IllegalArgumentException("Selected kitchen owner is not active");
 		}
 
 		Kitchen kitchen = kitchenMapper.toEntity(request);
+
 		kitchen.setOwner(owner);
 		kitchen.setAdminEnabled(true);
 
 		Kitchen savedKitchen = kitchenRepository.save(kitchen);
 
-		log.info("Kitchen created successfully. ID: {}, Owner ID: {}", savedKitchen.getId(), userId);
+		log.info("Kitchen created successfully. Kitchen ID: {}, Owner ID: {}", savedKitchen.getId(), owner.getId());
 
 		return kitchenMapper.toResponse(savedKitchen);
 	}
@@ -77,6 +83,7 @@ public class KitchenServiceImpl implements KitchenService {
 		return kitchenRepository.findAll().stream().map(kitchenMapper::toResponse).toList();
 	}
 
+	// Kitchen owner can update only their own kitchen
 	@Override
 	@Transactional
 	public KitchenResponse updateKitchen(Long id, KitchenRequest request, Long userId) {
@@ -87,11 +94,13 @@ public class KitchenServiceImpl implements KitchenService {
 
 		if (!existingKitchen.getEmail().equalsIgnoreCase(request.getEmail())
 				&& kitchenRepository.existsByEmail(request.getEmail())) {
+
 			throw new IllegalArgumentException("Kitchen email already exists");
 		}
 
 		if (!existingKitchen.getPhone().equals(request.getPhone())
 				&& kitchenRepository.existsByPhone(request.getPhone())) {
+
 			throw new IllegalArgumentException("Kitchen phone already exists");
 		}
 
@@ -104,15 +113,16 @@ public class KitchenServiceImpl implements KitchenService {
 		return kitchenMapper.toResponse(updatedKitchen);
 	}
 
+	// Only SUPER_ADMIN can call this through the controller
 	@Override
 	@Transactional
-	public void deleteKitchen(Long id, Long userId) {
+	public void deleteKitchen(Long id) {
 
-		Kitchen kitchen = findOwnedKitchen(id, userId);
+		Kitchen kitchen = findKitchen(id);
 
 		kitchenRepository.delete(kitchen);
 
-		log.info("Kitchen deleted. ID: {}, Owner ID: {}", id, userId);
+		log.info("Kitchen deleted successfully. ID: {}", id);
 	}
 
 	@Override
@@ -130,6 +140,13 @@ public class KitchenServiceImpl implements KitchenService {
 	public List<KitchenResponse> getPublicKitchens() {
 
 		return kitchenRepository.findAllByAdminEnabledTrue().stream().map(kitchenMapper::toPublicResponse).toList();
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<KitchenResponse> getMyKitchens(Long userId) {
+
+		return kitchenRepository.findAllByOwnerId(userId).stream().map(kitchenMapper::toResponse).toList();
 	}
 
 	private Kitchen findKitchen(Long id) {

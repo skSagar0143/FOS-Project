@@ -1,4 +1,3 @@
-
 package com.fos.in.modules.kitchen.service;
 
 import java.util.List;
@@ -12,13 +11,15 @@ public interface KitchenService {
 
 	List<KitchenResponse> getAllKitchens();
 
-	KitchenResponse createKitchen(KitchenRequest request, Long userId);
+	KitchenResponse createKitchen(KitchenRequest request);
 
 	KitchenResponse updateKitchen(Long id, KitchenRequest request, Long userId);
 
-	void deleteKitchen(Long id, Long userId);
+	void deleteKitchen(Long id);
 
 	KitchenResponse getPublicKitchenById(Long id);
+
+	List<KitchenResponse> getMyKitchens(Long userId);
 
 	List<KitchenResponse> getPublicKitchens();
 }

@@ -8,6 +8,7 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -30,6 +31,10 @@ public class KitchenRequest {
 	@Size(max = 150)
 	private String ownerName;
 
+	@NotNull(message = "Please select a kitchen owner")
+	@Positive(message = "Invalid kitchen owner ID")
+	private Long ownerUserId;
+	
 	@NotBlank
 	@Email
 	@Size(max = 150)

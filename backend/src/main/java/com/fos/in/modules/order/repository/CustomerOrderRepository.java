@@ -225,4 +225,47 @@ public interface CustomerOrderRepository extends JpaRepository<CustomerOrder, Lo
 			""", nativeQuery = true)
 	long countRepeatCustomers(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
 
+	long countByKitchenIdAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(Long kitchenId, LocalDateTime start,
+			LocalDateTime end);
+
+	long countByKitchenIdAndStatusAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(Long kitchenId, OrderStatus status,
+			LocalDateTime start, LocalDateTime end);
+
+	@Query("""
+			SELECT COALESCE(SUM(o.totalAmount), 0)
+			FROM CustomerOrder o
+			WHERE o.kitchen.id = :kitchenId
+			  AND o.createdAt >= :start
+			  AND o.createdAt < :end
+			  AND o.paymentStatus IN :paymentStatuses
+			""")
+	BigDecimal getGrossPaidRevenue(@Param("kitchenId") Long kitchenId, @Param("start") LocalDateTime start,
+			@Param("end") LocalDateTime end, @Param("paymentStatuses") List<PaymentStatus> paymentStatuses);
+
+	@Query("""
+			SELECT COUNT(DISTINCT o.customer.id)
+			FROM CustomerOrder o
+			WHERE o.kitchen.id = :kitchenId
+			  AND o.createdAt >= :start
+			  AND o.createdAt < :end
+			""")
+	long countDistinctCustomersToday(@Param("kitchenId") Long kitchenId, @Param("start") LocalDateTime start,
+			@Param("end") LocalDateTime end);
+
+	@Query("""
+			SELECT
+			    o.orderNumber AS orderNumber,
+			    o.customer.fullName AS customerName,
+			    o.status AS status,
+			    o.totalAmount AS totalAmount,
+			    o.createdAt AS createdAt
+			FROM CustomerOrder o
+			WHERE o.kitchen.id = :kitchenId
+			  AND o.createdAt >= :start
+			  AND o.createdAt < :end
+			ORDER BY o.createdAt DESC
+			""")
+	List<RecentOrderProjection> findRecentOrdersToday(@Param("kitchenId") Long kitchenId,
+			@Param("start") LocalDateTime start, @Param("end") LocalDateTime end, Pageable pageable);
+
 }
