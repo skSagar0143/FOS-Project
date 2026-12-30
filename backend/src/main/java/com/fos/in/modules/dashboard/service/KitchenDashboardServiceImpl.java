@@ -40,8 +40,10 @@ public class KitchenDashboardServiceImpl implements KitchenDashboardService {
 
 		boolean isActiveManager = kitchenMemberRepository.existsByKitchenIdAndUserIdAndMembershipStatusAndMemberRole(
 				kitchenId, userId, KitchenMemberStatus.ACTIVE, KitchenMemberRole.KITCHEN_MANAGER);
+		boolean isActiveStaff = kitchenMemberRepository.existsByKitchenIdAndUserIdAndMembershipStatusAndMemberRole(
+				kitchenId, userId, KitchenMemberStatus.ACTIVE, KitchenMemberRole.KITCHEN_STAFF);
 
-		if (!isOwner && !isActiveManager) {
+		if (!isOwner && !isActiveManager && !isActiveStaff) {
 			throw new org.springframework.security.access.AccessDeniedException(
 					"You do not have access to this kitchen dashboard.");
 		}
