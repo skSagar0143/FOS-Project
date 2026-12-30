@@ -20,6 +20,7 @@ import {
   type NavigationLayout,
 } from "@/stores/settings-store";
 import { useToast } from "@/providers/toast-provider";
+import { RangeInput, SelectInput } from "@/components/form";
 
 const navigation = [
   { label: "Overview", href: "/kitchen", icon: LayoutDashboard },
@@ -64,7 +65,6 @@ function AppearanceSettings({ onClose }: { onClose: () => void }) {
   const sidebarExpanded = settings.sidebarExpanded;
   const navigationLayout = settings.navigationLayout;
 
-  const selectClass = "w-full rounded-xl border border-[var(--color-glass-border)] bg-[var(--color-surface-raised)] px-3 py-2 text-xs font-semibold text-[var(--color-text-primary)] outline-none focus:ring-2 focus:ring-[var(--color-accent)]/40";
 
   return (
     <div className="fixed inset-0 z-[80] flex items-start justify-center bg-black/40 p-2 pt-[82px] backdrop-blur-[3px] sm:justify-end sm:p-6 sm:pt-[92px]" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><div role="dialog" aria-modal="true" aria-label="Workspace settings" className="glass-overlay flex max-h-[calc(100dvh-96px)] w-full max-w-[440px] flex-col overflow-hidden rounded-2xl text-[var(--color-text-primary)]">
@@ -97,12 +97,12 @@ function AppearanceSettings({ onClose }: { onClose: () => void }) {
             </div>
           </section>
           <section className="space-y-3">
-            <div><div className="mb-1.5 flex justify-between text-xs"><span className="font-bold">Glass transparency</span><span className="text-[var(--color-text-tertiary)]">{settings.glassTransparency}%</span></div><input aria-label="Glass transparency" type="range" min="20" max="95" value={settings.glassTransparency} onChange={(event) => settings.setGlassTransparency(Number(event.target.value))} className="w-full accent-[var(--color-accent)]"/></div>
-            <div><div className="mb-1.5 flex justify-between text-xs"><span className="font-bold">Glass blur</span><span className="text-[var(--color-text-tertiary)]">{settings.glassBlur}px</span></div><input aria-label="Glass blur" type="range" min="0" max="40" value={settings.glassBlur} onChange={(event) => settings.setGlassBlur(Number(event.target.value))} className="w-full accent-[var(--color-accent)]"/></div>
+            <div><div className="mb-1.5 flex justify-between text-xs"><span className="font-bold">Glass transparency</span><span className="text-[var(--color-text-tertiary)]">{settings.glassTransparency}%</span></div><RangeInput aria-label="Glass transparency" min={20} max={95} value={settings.glassTransparency} onChange={(event) => settings.setGlassTransparency(Number(event.target.value))}/></div>
+            <div><div className="mb-1.5 flex justify-between text-xs"><span className="font-bold">Glass blur</span><span className="text-[var(--color-text-tertiary)]">{settings.glassBlur}px</span></div><RangeInput aria-label="Glass blur" min={0} max={40} value={settings.glassBlur} onChange={(event) => settings.setGlassBlur(Number(event.target.value))}/></div>
           </section>
           <section className="grid grid-cols-2 gap-3">
-            <label className="space-y-1.5 text-xs font-bold">Font size<select value={settings.fontSize} onChange={(event) => settings.setFontSize(event.target.value as "small"|"medium"|"large")} className={selectClass}><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option></select></label>
-            <label className="space-y-1.5 text-xs font-bold">Density<select value={settings.spacing} onChange={(event) => settings.setSpacing(event.target.value as "compact"|"comfortable")} className={selectClass}><option value="compact">Compact</option><option value="comfortable">Comfortable</option></select></label>
+            <SelectInput label="Font size" value={settings.fontSize} onChange={(event) => settings.setFontSize(event.target.value as "small"|"medium"|"large")} options={[{value:"small",label:"Small"},{value:"medium",label:"Medium"},{value:"large",label:"Large"}]}/>
+            <SelectInput label="Density" value={settings.spacing} onChange={(event) => settings.setSpacing(event.target.value as "compact"|"comfortable")} options={[{value:"compact",label:"Compact"},{value:"comfortable",label:"Comfortable"}]}/>
           </section>
         </> : <section className="space-y-3">
           <div><p className="text-xs font-bold">Navigation layout</p><p className="mt-1 text-[10px] text-[var(--color-text-tertiary)]">Choose how workspace navigation appears. Your choice is saved on this device.</p></div>
