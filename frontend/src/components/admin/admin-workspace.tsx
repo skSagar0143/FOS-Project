@@ -91,7 +91,21 @@ export function AdminWorkspace({ section }: { section: string }) {
   useEffect(() => { void load(); // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [section, query]);
 
-  async function updateAccountStatus(row: Row) {\n    if (!config?.statusAction || typeof row.id !== "number") return;\n    const current = String(row[config.statusAction.statusKey] ?? "");\n    const next = current === "ACTIVE" ? "DISABLED" : "ACTIVE";\n    if (current !== "ACTIVE" && current !== "DISABLED") return;\n    setActionBusy(row.id);\n    try {\n      await patchApi(config.statusAction.endpoint + "/" + row.id + "/status", { status: next });\n      await load();\n    } catch (e) {\n      setError(e instanceof Error ? e.message : "Could not update account status.");\n    } finally { setActionBusy(null); }\n  }\n\n  async function openDetail(row: Row) {
+  async function updateAccountStatus(row: Row) {
+    if (!config?.statusAction || typeof row.id !== "number") return;
+    const current = String(row[config.statusAction.statusKey] ?? "");
+    const next = current === "ACTIVE" ? "DISABLED" : "ACTIVE";
+    if (current !== "ACTIVE" && current !== "DISABLED") return;
+    setActionBusy(row.id);
+    try {
+      await patchApi(config.statusAction.endpoint + "/" + row.id + "/status", { status: next });
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not update account status.");
+    } finally { setActionBusy(null); }
+  }
+
+  async function openDetail(row: Row) {
     const id = row.id;
     if (!config?.detail || id === undefined) { setDetail(row); return; }
     try { setDetail(await getApi<Row>(config.detail + "/" + String(id))); }
