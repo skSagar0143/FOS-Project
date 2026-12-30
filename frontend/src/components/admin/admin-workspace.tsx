@@ -14,7 +14,7 @@ type PageResult<T> = { content: T[]; totalElements: number; totalPages: number; 
 type Config = { title: string; description: string; endpoint: string; detail?: string; search?: string; filters?: { label: string; param: string; values: string[] }[]; statusAction?: { endpoint: string; statusKey: string }; };
 
 const configs: Record<string, Config> = {
-  orders: { title: "Orders", description: "Platform-wide order monitoring and order details.", endpoint: "/admin/orders", detail: "/admin/orders", search: "search", filters: [{ label: "Order status", param: "orderStatus", values: ["PLACED","ACCEPTED","REJECTED","PREPARING","READY_FOR_PICKUP","OUT_FOR_DELIVERY","DELIVERED","CANCELLED"] }, { label: "Payment status", param: "paymentStatus", values: ["PENDING","PAID","FAILED","REFUNDED"] }] },
+  orders: { title: "Orders", description: "Platform-wide order monitoring and order details.", endpoint: "/admin/orders", detail: "/admin/orders", search: "search", filters: [{ label: "Order status", param: "orderStatus", values: ["PLACED","ACCEPTED","REJECTED","PREPARING","READY_FOR_PICKUP","OUT_FOR_DELIVERY","DELIVERED","CANCELLED"] }, { label: "Payment status", param: "paymentStatus", values: ["PENDING","PAID","FAILED","REFUNDED","PARTIALLY_REFUNDED"] }] },
   customers: { title: "Customers", description: "Customer accounts and account activity.", endpoint: "/admin/customers", detail: "/admin/customers", search: "search", statusAction: { endpoint: "/admin/customers", statusKey: "status" }, filters: [{ label: "Account status", param: "status", values: ["ACTIVE","PENDING","LOCKED","DISABLED"] }] },
   delivery: { title: "Delivery partners", description: "Delivery-person accounts and account activity.", endpoint: "/admin/delivery-persons", detail: "/admin/delivery-persons", search: "search", statusAction: { endpoint: "/admin/delivery-persons", statusKey: "status" }, filters: [{ label: "Account status", param: "status", values: ["ACTIVE","PENDING","LOCKED","DISABLED"] }] },
   payments: { title: "Payments", description: "Payment records, methods and processing status.", endpoint: "/admin/payments", detail: "/admin/payments", search: "search", filters: [{ label: "Payment status", param: "paymentStatus", values: ["PENDING","PAID","FAILED","REFUNDED","PARTIALLY_REFUNDED"] }] },
@@ -44,7 +44,7 @@ function money(value: unknown): string {
 function exportCsv(rows: Row[], title: string) {
   if (!rows.length) return;
   const keys = Array.from(new Set(rows.flatMap((row) => Object.keys(row))));
-  const csv = [keys, ...rows.map((row) => keys.map((key) => printable(row[key])))].map((line) => line.map((value) => '"' + String(value).replaceAll('"', '""') + '"').join(",")).join("\\n");
+  const csv = [keys, ...rows.map((row) => keys.map((key) => printable(row[key])))].map((line) => line.map((value) => '"' + String(value).replaceAll('"', '""') + '"').join(",")).join("\n");
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
