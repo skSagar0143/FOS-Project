@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { Search, SlidersHorizontal, Clock3, Leaf, Drumstick, UtensilsCrossed, RefreshCw, ShoppingBag } from "lucide-react";
+import { Search, SlidersHorizontal, Clock3, Leaf, Drumstick, UtensilsCrossed, RefreshCw, ShoppingBag, Plus, LoaderCircle } from "lucide-react";
 import { PublicLayout } from "@/components/layout";
 import { getApi } from "@/services/api";
 import { useAuthStore } from "@/stores/auth-store";
+import { postApi } from "@/services/api";
+import { useToast } from "@/providers/toast-provider";
 
 interface FoodCategory {
   id: number;
@@ -32,6 +34,8 @@ const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR
 
 export default function Home() {
   const user = useAuthStore((state) => state.user);
+  const { toast } = useToast();
+  const [addingItemId, setAddingItemId] = useState<number | null>(null);
   const [items, setItems] = useState<FoodItem[]>([]);
   const [categories, setCategories] = useState<FoodCategory[]>([]);
   const [query, setQuery] = useState("");
@@ -58,6 +62,17 @@ export default function Home() {
     return () => { mounted = false; };
   }, []);
 
+  async function addToCart(item: FoodItem) {
+    if (!user) { window.location.href = "/auth/login?next=%2F"; return; }
+    if (user.role !== "CUSTOMER") { toast("info", "Customer account required", "Sign in with a customer account to place an order."); return; }
+    setAddingItemId(item.id);
+    try {
+      await postApi("/customers/cart/items", { foodItemId: item.id, quantity: 1 });
+      toast("success", "Added to cart", item.name + " has been added to your cart.");
+    } catch (error) {
+      toast("error", "Could not add item", error instanceof Error ? error.message : "Please try again.");
+    } finally { setAddingItemId(null); }
+  }
   const visibleItems = useMemo(() => {
     const search = query.trim().toLowerCase();
     return items.filter((item) => {
@@ -166,7 +181,7 @@ export default function Home() {
                     <p className="mt-2 line-clamp-2 min-h-10 text-xs leading-5 text-muted-foreground">{item.description || "Freshly prepared with care in our kitchen."}</p>
                     <div className="mt-4 flex items-center justify-between border-t border-border pt-3">
                       <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground"><Clock3 className="size-3.5" /> {item.preparationTimeMinutes ? item.preparationTimeMinutes + " min" : "Made fresh"}</span>
-                      {!user && <Link href="/auth/login" className="rounded-lg bg-primary/10 px-3 py-2 text-[11px] font-extrabold text-primary transition hover:bg-primary hover:text-primary-foreground">Login to order</Link>}
+                      {user?.role === "CUSTOMER" ? <button type="button" onClick={() => void addToCart(item)} disabled={addingItemId===item.id} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-[11px] font-extrabold text-primary-foreground transition hover:brightness-95 disabled:opacity-60">{addingItemId===item.id?<LoaderCircle className="size-3.5 animate-spin"/>:<Plus className="size-3.5"/>} Add to cart</button> : <Link href="/auth/login?next=%2F" className="rounded-lg bg-primary/10 px-3 py-2 text-[11px] font-extrabold text-primary transition hover:bg-primary hover:text-primary-foreground">Login to order</Link>}
                     </div>
                   </div>
                 </article>
