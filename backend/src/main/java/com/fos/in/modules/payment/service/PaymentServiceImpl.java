@@ -292,7 +292,7 @@ public class PaymentServiceImpl implements PaymentService {
 			return PaymentVerificationResponse.builder().paymentId(savedPayment.getId()).orderId(order.getId())
 					.orderNumber(order.getOrderNumber()).paymentStatus(order.getPaymentStatus())
 					.razorpayPaymentId(savedPayment.getProviderPaymentId()).paidAt(savedPayment.getPaidAt())
-					.message("Payment was captured after cancellation. Refund status: " + refund.getRefundStatus()).build();
+					.message("Payment was captured after the order became inactive. Refund status: " + refund.getRefundStatus()).build();
 		}
 
 		notifyKitchenOfPaidOrder(order);
@@ -308,7 +308,7 @@ public class PaymentServiceImpl implements PaymentService {
 		RefundRequest request = new RefundRequest();
 		request.setReason("Automatic refund because order " + order.getOrderNumber() + " was cancelled or rejected");
 		RefundResponse refund = refundService.createRefund(payment.getId(), request,
-				"auto-refund-cancelled-order-" + order.getId() + "-payment-" + payment.getId());
+				"auto-refund-inactive-order-" + order.getId() + "-payment-" + payment.getId());
 		notificationService.createNotification(order.getCustomer().getId(), "Refund requested",
 				"Your payment for cancelled or rejected order " + order.getOrderNumber() + " was captured. A refund of ₹"
 						+ refund.getAmount() + " has been submitted with status " + refund.getRefundStatus() + ".",
