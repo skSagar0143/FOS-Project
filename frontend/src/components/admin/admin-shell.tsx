@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import {
   Activity, Bell, ChevronDown, ChevronLeft, CreditCard,
-  LayoutDashboard, LogOut, Menu, MessageSquare, Package, Settings, ShieldCheck,
+  LayoutDashboard, LogOut, Menu, Package, Settings, ShieldCheck,
   Store, Truck, Users, X, LoaderCircle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -24,7 +24,6 @@ const navigation = [
   { label: "Refunds", href: "/admin/refunds", icon: CreditCard },
   { label: "Reports", href: "/admin/reports", icon: Activity },
   { label: "Security events", href: "/admin/security-events", icon: Activity },
-  { label: "Support", href: "/admin/support", icon: MessageSquare },
 ];
 
 const utilityNavigation = [
@@ -171,7 +170,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
             <span className="hidden rounded-full border border-[#dce8d9] bg-[#eef5eb] px-3 py-1.5 text-[11px] font-bold text-[#47714c] sm:inline-flex dark:border-[#426849] dark:bg-[#243c29] dark:text-[#c1e0c4]"><span className="mr-2 mt-1 size-1.5 rounded-full bg-[#54845b]" />Platform status: healthy</span>
             <button className="relative rounded-xl border border-[#eaded4] bg-white/70 p-2.5 text-[#6c5d54] hover:bg-white dark:border-white/10 dark:bg-white/5 dark:text-white" aria-label="Notifications"><Bell size={18} /><span className="absolute right-2 top-2 size-1.5 rounded-full bg-[#f05a43]" /></button>
-            <Link href="/admin/settings" aria-label="Platform settings" title="Platform settings" className="rounded-xl border border-[#eaded4] bg-white/70 p-2.5 text-[#6c5d54] hover:bg-white dark:border-white/10 dark:bg-white/5 dark:text-white"><Settings size={18}/></Link>
+            <Link href="/admin/settings" aria-label="Audit logs" title="Audit logs" className="rounded-xl border border-[#eaded4] bg-white/70 p-2.5 text-[#6c5d54] hover:bg-white dark:border-white/10 dark:bg-white/5 dark:text-white"><Settings size={18}/></Link>
             <div className="relative">
               <button onClick={() => setProfileOpen(!profileOpen)} aria-label="User account menu" aria-expanded={profileOpen} className={cn("flex items-center gap-2 rounded-xl border p-1.5 pr-2.5 transition",profileOpen ? "border-[#f05a43] bg-[#fce4dc] dark:bg-[#542d25]" : "border-[#eaded4] bg-white/70 hover:bg-white dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10")}>
                 <span className="flex size-8 items-center justify-center rounded-lg bg-[#e4eee2] text-xs font-extrabold text-[#416d47] dark:bg-[#2d4932] dark:text-[#b7dfbd]">{initials}</span><ChevronDown size={14} className="text-[#88776d]"/>
@@ -179,7 +178,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
               {profileOpen && <div className="fixed inset-0 z-[80] bg-black/30 backdrop-blur-[2px]" onMouseDown={(event) => { if (event.target === event.currentTarget) setProfileOpen(false); }}>
                 <div role="dialog" aria-modal="true" aria-label="User account menu" className="absolute right-3 top-[84px] w-64 overflow-hidden rounded-2xl border border-[#eaded4] bg-[#fffaf5]/95 shadow-2xl backdrop-blur-2xl dark:border-white/10 dark:bg-[#211d1a]/95 sm:right-6">
                   <div className="border-b border-[#eaded4] p-4 dark:border-white/10"><p className="truncate text-sm font-bold text-[#292524] dark:text-[#faf7f2]">{displayName}</p><p className="mt-1 truncate text-[11px] text-[#88776d] dark:text-[#b9aaa0]">{user?.email || user?.phone || "Administrator account"}</p><span className="mt-2 inline-flex rounded-full bg-[#f05a43]/10 px-2 py-1 text-[9px] font-bold capitalize text-[#b83c2b] dark:text-[#ff9a87]">{roleLabel}</span></div>
-                  <div className="p-2"><Link href="/admin/settings" onClick={() => setProfileOpen(false)} className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold text-[#65574f] hover:bg-[#f5eee8] dark:text-[#e7ded7] dark:hover:bg-white/10"><Settings size={15}/>Platform settings</Link><button onClick={handleLogout} disabled={loggingOut} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-bold text-red-500 hover:bg-red-500/10 disabled:opacity-60">{loggingOut ? <LoaderCircle size={15} className="animate-spin"/> : <LogOut size={15}/>}{loggingOut ? "Signing out..." : "Sign out"}</button></div>
+                  <div className="p-2"><Link href="/admin/settings" onClick={() => setProfileOpen(false)} className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold text-[#65574f] hover:bg-[#f5eee8] dark:text-[#e7ded7] dark:hover:bg-white/10"><Settings size={15}/>Audit logs</Link><button onClick={handleLogout} disabled={loggingOut} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-bold text-red-500 hover:bg-red-500/10 disabled:opacity-60">{loggingOut ? <LoaderCircle size={15} className="animate-spin"/> : <LogOut size={15}/>}{loggingOut ? "Signing out..." : "Sign out"}</button></div>
                 </div>
               </div>}
             </div>
