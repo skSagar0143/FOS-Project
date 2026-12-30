@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Search, SlidersHorizontal, Construction } from "lucide-react";
 import { GlassCard } from "@/components/common/glass-card";
 import { SectionHeading } from "@/components/common/section-heading";
+import { SearchInput } from "@/components/form";
 
 const sections: Record<string, { title: string; description: string; tasks: string[] }> = {
   orders: { title: "Orders", description: "Review incoming orders and manage preparation and fulfilment.", tasks: ["View new and active orders", "Accept or reject eligible orders", "Update preparation and ready status"] },
@@ -34,7 +35,7 @@ export function KitchenSection({ section }: { section: string }) {
         <Construction size={15}/> Workspace section created. Live records and actions will be connected to the corresponding backend APIs in the next integration steps.
       </div>
       <GlassCard padding="lg">
-        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center"><div><h2 className="text-sm font-extrabold text-foreground">What you can manage here</h2><p className="mt-1 text-xs text-muted-foreground">Planned tools for this workspace section</p></div><label className="relative"><Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"/><input value={search} onChange={(event)=>setSearch(event.target.value)} placeholder="Filter tasks" className="h-10 w-full rounded-xl border border-border bg-background pl-9 pr-3 text-xs text-foreground outline-none focus:border-primary sm:w-52"/></label></div>
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center"><div><h2 className="text-sm font-extrabold text-foreground">What you can manage here</h2><p className="mt-1 text-xs text-muted-foreground">Planned tools for this workspace section</p></div><div className="w-full sm:w-52"><SearchInput aria-label="Filter tasks" value={search} onChange={(event)=>setSearch(event.target.value)} placeholder="Filter tasks" className="h-10 pl-3 text-xs"/></div></div>
         <div className="mt-5 grid gap-3 md:grid-cols-2">{tasks.map((task,index)=><div key={task} className="flex items-start gap-3 rounded-xl border border-border bg-background/60 p-4"><span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-[#e6f0e3] text-[10px] font-extrabold text-[#376b40] dark:bg-[#29442e] dark:text-[#bce1c0]">{String(index+1).padStart(2,"0")}</span><p className="text-xs font-semibold leading-5 text-foreground">{task}</p></div>)}</div>
         {tasks.length===0 && <p className="py-8 text-center text-xs text-muted-foreground">No matching tasks.</p>}
       </GlassCard>
