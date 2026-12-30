@@ -125,7 +125,9 @@ public class KitchenOrderServiceImpl implements KitchenOrderService {
 		boolean owner = kitchenRepository.existsByIdAndOwnerId(kitchenId, userId);
 		boolean manager = kitchenMemberRepository.existsByKitchenIdAndUserIdAndMembershipStatusAndMemberRole(
 				kitchenId, userId, KitchenMemberStatus.ACTIVE, KitchenMemberRole.KITCHEN_MANAGER);
-		if (!owner && !manager) {
+		boolean staff = kitchenMemberRepository.existsByKitchenIdAndUserIdAndMembershipStatusAndMemberRole(
+				kitchenId, userId, KitchenMemberStatus.ACTIVE, KitchenMemberRole.KITCHEN_STAFF);
+		if (!owner && !manager && !staff) {
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have access to this kitchen");
 		}
 	}
