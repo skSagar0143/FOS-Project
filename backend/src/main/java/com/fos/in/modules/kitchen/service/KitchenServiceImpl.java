@@ -125,9 +125,10 @@ public class KitchenServiceImpl implements KitchenService {
 	public List<KitchenResponse> getAccessibleKitchens(Long userId) {
 		Map<Long, Kitchen> accessible = new LinkedHashMap<>();
 		kitchenRepository.findAllByOwnerId(userId).forEach(kitchen -> accessible.put(kitchen.getId(), kitchen));
-		kitchenMemberRepository.findAllByUserIdAndMembershipStatusAndMemberRole(userId, KitchenMemberStatus.ACTIVE,
-				KitchenMemberRole.KITCHEN_MANAGER).forEach(member ->
-					accessible.put(member.getKitchen().getId(), member.getKitchen()));
+		for (KitchenMemberRole role : List.of(KitchenMemberRole.KITCHEN_MANAGER, KitchenMemberRole.KITCHEN_STAFF)) {
+			kitchenMemberRepository.findAllByUserIdAndMembershipStatusAndMemberRole(userId, KitchenMemberStatus.ACTIVE, role)
+					.forEach(member -> accessible.put(member.getKitchen().getId(), member.getKitchen()));
+		}
 		return accessible.values().stream().map(kitchenMapper::toResponse).toList();
 	}
 
