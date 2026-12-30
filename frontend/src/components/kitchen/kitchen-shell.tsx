@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { useTheme } from "next-themes";
 import {
-  Activity, Bell, ChefHat, ChevronDown, ChevronLeft, ClipboardList, LayoutDashboard,
+  Activity, ChefHat, ChevronDown, ChevronLeft, ClipboardList, LayoutDashboard,
   LogOut, Menu, MessageSquare, Settings, ShoppingBasket, Star, Truck,
   Users, Wallet, X, LoaderCircle, Tags, Utensils, UserRound, Palette, Sun, Moon,
   Monitor, PanelLeft, RotateCcw, Check, SlidersHorizontal,
