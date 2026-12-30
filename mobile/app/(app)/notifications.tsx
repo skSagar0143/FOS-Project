@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { SafeAreaView } from "react-native-safe-area-context";
 import { getApi, getApiErrorMessage, patchApi } from "@/services/api";
 import { registerNativePushToken } from "@/services/push-notifications";
-interface Notification { id: number; title: string; message: string; type: string; read: boolean; createdAt: string; }
+interface Notification { id: number; title: string; message: string; type: string; referenceType?: string; referenceId?: number; read: boolean; createdAt: string; }
 interface Page<T> { content: T[]; totalElements: number; }
 interface Preferences { inAppEnabled: boolean; emailEnabled: boolean; smsEnabled: boolean; pushEnabled: boolean; }
 export default function NotificationsScreen() {
@@ -37,7 +37,12 @@ export default function NotificationsScreen() {
         <View style={styles.row}><Text style={styles.section}>Recent updates</Text><Pressable disabled={markAll.isPending} onPress={() => markAll.mutate()}><Text style={styles.action}>Mark all read</Text></Pressable></View>
         {query.isLoading ? <ActivityIndicator color="#EA580C" /> : null}
         {query.error ? <Text style={styles.error}>{getApiErrorMessage(query.error)}</Text> : null}
-        {query.data?.content.map((item) => <Pressable key={item.id} onPress={() => !item.read && markRead.mutate(item.id)} style={[styles.card, !item.read && styles.unread]}>
+        {query.data?.content.map((item) => <Pressable key={item.id} onPress={() => {
+          if (!item.read) markRead.mutate(item.id);
+          if (item.referenceType === "ORDER" && item.referenceId) router.push({ pathname: "/order/[id]", params: { id: String(item.referenceId) } });
+          else if (item.referenceType === "DELIVERY_ASSIGNMENT" && item.referenceId) router.push({ pathname: "/delivery/[id]", params: { id: String(item.referenceId) } });
+          else if (item.referenceType === "KITCHEN_ORDER") router.push("/kitchen/orders");
+        }} style={[styles.card, !item.read && styles.unread]}>
           <View style={styles.row}><Text style={styles.name}>{item.title}</Text>{!item.read ? <Text style={styles.unreadTag}>NEW</Text> : null}</View>
           <Text style={styles.message}>{item.message}</Text><Text style={styles.muted}>{item.type.replaceAll("_", " ")} · {new Date(item.createdAt).toLocaleString("en-IN")}</Text>
         </Pressable>)}
