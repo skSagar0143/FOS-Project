@@ -21,7 +21,11 @@ export async function registerNativePushToken(): Promise<DeviceTokenResponse> {
     });
   }
 
-  const deviceToken = await Notifications.getDevicePushTokenAsync();
+  const projectId = Constants.easConfig?.projectId || Constants.expoConfig?.extra?.eas?.projectId;
+  if (!projectId) {
+    throw new Error("Expo project ID is missing. Link the mobile app with EAS before enabling push notifications.");
+  }
+  const deviceToken = await Notifications.getExpoPushTokenAsync({ projectId });
   const platform = Platform.OS.toUpperCase() as "ANDROID" | "IOS";
   const response = await postApi<DeviceTokenResponse, { token: string; platform: "ANDROID" | "IOS"; deviceName: string }>(
     "/devices/tokens",
