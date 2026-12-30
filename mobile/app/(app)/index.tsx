@@ -49,7 +49,6 @@ function Metric({ label, value }: { label: string; value: string | number }) {
 
 export default function RoleHomeScreen() {
   const user = useAuthStore((state) => state.user) as AuthUser | null;
-  const clearSession = useAuthStore((state) => state.clearSession);
   const role = user?.role || "CUSTOMER";
 
   const adminQuery = useQuery({
