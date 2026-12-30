@@ -15,6 +15,10 @@ public interface DeliveryService {
 
 	List<KitchenDeliveryPersonResponse> getKitchenDeliveryPeople(Long kitchenId, Long userId);
 
+	boolean getMyAvailability(Long deliveryPersonId);
+
+	boolean updateMyAvailability(Long deliveryPersonId, boolean available);
+
 	List<DeliveryAssignmentResponse> getMyDeliveries(Long deliveryPersonId);
 
 	List<DeliveryAssignmentResponse> getMyActiveDeliveries(Long deliveryPersonId);
