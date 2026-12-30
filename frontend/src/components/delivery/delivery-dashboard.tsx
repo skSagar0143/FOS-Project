@@ -75,7 +75,7 @@ export function DeliveryDashboard() {
   }, [load]);
 
   const pending = useMemo(() => assignments.filter((a) => (a.assignmentStatus || "ASSIGNED") === "ASSIGNED" && a.orderStatus === "READY_FOR_PICKUP"), [assignments]);
-  const active = useMemo(() => assignments.filter((a) => ["ACCEPTED", "PICKED_UP"].includes(a.assignmentStatus) && !a.deliveredAt), [assignments]);
+  const active = useMemo(() => assignments.filter((a) => (a.assignmentStatus === "ACCEPTED" && a.orderStatus === "READY_FOR_PICKUP") || (a.assignmentStatus === "PICKED_UP" && a.orderStatus === "OUT_FOR_DELIVERY")), [assignments]);
   const completed = useMemo(() => assignments.filter((a) => a.assignmentStatus === "DELIVERED" || Boolean(a.deliveredAt)), [assignments]);
   const rejected = useMemo(() => assignments.filter((a) => a.assignmentStatus === "REJECTED"), [assignments]);
   const current = tab === "PENDING" ? pending : tab === "ACTIVE" ? active : tab === "COMPLETED" ? completed : rejected;
