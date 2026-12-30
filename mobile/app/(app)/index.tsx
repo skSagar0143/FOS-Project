@@ -5,6 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { getApi } from "@/services/api";
 import { useAuthStore } from "@/stores/auth-store";
 import type { AuthUser } from "@/types/auth";
+import { stopBackgroundDeliveryLocationUpdates } from "@/services/location";
 
 interface KitchenSummary {
   id: number;
@@ -101,7 +102,7 @@ export default function RoleHomeScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.header}>
           <View style={styles.brandRow}><Text style={styles.brandIcon}>🍲</Text><Text style={styles.brand}>TS Kitchen</Text></View>
-          <Pressable onPress={() => void clearSession().then(() => router.replace("/login"))} style={styles.signOut}>
+          <Pressable onPress={() => void stopBackgroundDeliveryLocationUpdates().finally(() => clearSession()).then(() => router.replace("/login"))} style={styles.signOut}>
             <Text style={styles.signOutText}>Sign out</Text>
           </Pressable>
         </View>
