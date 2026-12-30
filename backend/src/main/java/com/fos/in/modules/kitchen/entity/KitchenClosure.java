@@ -1,6 +1,7 @@
 
 package com.fos.in.modules.kitchen.entity;
 
+import org.hibernate.annotations.TenantId;
 import java.time.LocalDateTime;
 
 import com.fos.in.modules.user.entity.User;
@@ -59,4 +60,8 @@ public class KitchenClosure {
 	protected void onCreate() {
 		createdAt = LocalDateTime.now();
 	}
+
+	@TenantId
+	@Column(name = "tenant_id", nullable = false, length = 64, updatable = false)
+	private String tenantId;
 }
