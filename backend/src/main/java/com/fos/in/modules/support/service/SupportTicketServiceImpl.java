@@ -5,6 +5,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.fos.in.modules.admin.service.PlatformSettingsService;
 import com.fos.in.modules.support.dto.SupportTicketCreateRequest;
 import com.fos.in.modules.support.dto.SupportTicketResponse;
 import com.fos.in.modules.support.dto.SupportTicketUpdateRequest;
@@ -23,9 +24,13 @@ import lombok.RequiredArgsConstructor;
 public class SupportTicketServiceImpl implements SupportTicketService {
 	private final SupportTicketRepository supportTicketRepository;
 	private final UserRepository userRepository;
+	private final PlatformSettingsService platformSettingsService;
 
 	@Override
 	public SupportTicketResponse create(Long requesterId, SupportTicketCreateRequest request) {
+		if (!platformSettingsService.isSupportTicketsEnabled()) {
+			throw new IllegalStateException("Support ticket submission is temporarily disabled");
+		}
 		User requester = userRepository.findById(requesterId)
 				.orElseThrow(() -> new IllegalArgumentException("User account was not found"));
 		SupportTicket ticket = SupportTicket.builder().requester(requester)
