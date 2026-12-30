@@ -142,8 +142,8 @@ public class DeliveryServiceImpl implements DeliveryService {
 	@Transactional(readOnly = true)
 	public boolean getMyAvailability(Long deliveryPersonId) {
 		User deliveryPerson = getUserOrThrow(deliveryPersonId);
-		if (deliveryPerson.getRole() != UserRole.DELIVERY_PERSON) {
-			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Delivery partner account required");
+		if (deliveryPerson.getRole() != UserRole.DELIVERY_PERSON || deliveryPerson.getStatus() != UserStatus.ACTIVE) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "An active delivery partner account is required");
 		}
 		return Boolean.TRUE.equals(deliveryPerson.getDeliveryAvailable());
 	}
@@ -151,8 +151,8 @@ public class DeliveryServiceImpl implements DeliveryService {
 	@Override
 	public boolean updateMyAvailability(Long deliveryPersonId, boolean available) {
 		User deliveryPerson = getUserOrThrow(deliveryPersonId);
-		if (deliveryPerson.getRole() != UserRole.DELIVERY_PERSON) {
-			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Delivery partner account required");
+		if (deliveryPerson.getRole() != UserRole.DELIVERY_PERSON || deliveryPerson.getStatus() != UserStatus.ACTIVE) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "An active delivery partner account is required");
 		}
 		deliveryPerson.setDeliveryAvailable(available);
 		userRepository.save(deliveryPerson);
