@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.fos.in.modules.messaging.enums.NotificationType;
 import com.fos.in.modules.messaging.service.NotificationService;
 import com.fos.in.modules.order.entity.CustomerOrder;
+import com.fos.in.modules.order.enums.OrderStatus;
 import com.fos.in.modules.order.enums.PaymentMethod;
 import com.fos.in.modules.order.enums.PaymentStatus;
 import com.fos.in.modules.payment.dto.RazorpayPaymentResponse;
@@ -228,7 +229,7 @@ public class RazorpayWebhookServiceImpl implements RazorpayWebhookService {
 						+ " for order " + order.getOrderNumber() + " was successful.",
 				NotificationType.PAYMENT_SUCCESS, "ORDER", order.getId());
 
-		if (order.getStatus() == com.fos.in.modules.order.enums.OrderStatus.CANCELLED) {
+		if ((order.getStatus() == OrderStatus.CANCELLED || order.getStatus() == OrderStatus.REJECTED)) {
 			RefundResponse refund = refundInactiveOrder(payment, order);
 			log.info("Late payment for cancelled or rejected order {} was refunded with status {}", order.getOrderNumber(),
 					refund.getRefundStatus());
@@ -238,13 +239,13 @@ public class RazorpayWebhookServiceImpl implements RazorpayWebhookService {
 		log.info("Payment successfully captured for order: {}", order.getOrderNumber());
 	}
 
-	private RefundResponse refundCancelledOrder(Payment payment, CustomerOrder order) {
+	private RefundResponse refundInactiveOrder(Payment payment, CustomerOrder order) {
 		RefundRequest request = new RefundRequest();
 		request.setReason("Automatic refund because order " + order.getOrderNumber() + " was cancelled or rejected");
 		RefundResponse refund = refundService.createRefund(payment.getId(), request,
-				"auto-refund-cancelled-order-" + order.getId() + "-payment-" + payment.getId());
+				"auto-refund-inactive-order-" + order.getId() + "-payment-" + payment.getId());
 		notificationService.createNotification(order.getCustomer().getId(), "Refund requested",
-				"Your payment for cancelled order " + order.getOrderNumber() + " was captured. A refund of ₹"
+				"Your payment for cancelled or rejected order " + order.getOrderNumber() + " was captured. A refund of ₹"
 						+ refund.getAmount() + " has been submitted with status " + refund.getRefundStatus() + ".",
 				NotificationType.ORDER_CANCELLED, "ORDER", order.getId());
 		return refund;
