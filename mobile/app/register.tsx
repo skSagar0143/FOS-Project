@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { router } from "expo-router";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { StatusBar } from "expo-status-bar";
 import { postApi, getApiErrorMessage } from "@/services/api";
 import { useAuthStore } from "@/stores/auth-store";
 import type { AuthResponse } from "@/types/auth";
@@ -25,7 +26,7 @@ export default function RegisterScreen() {
     finally { setLoading(false); }
   }
   return (
-    <SafeAreaView style={styles.safe}><KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}><ScrollView contentContainerStyle={styles.content}>
+    <SafeAreaView style={styles.safe}><StatusBar style="light" /><KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}><ScrollView contentContainerStyle={styles.content}>
       <Text style={styles.brand}>🍲 TS Kitchen</Text><Text style={styles.title}>Create your account</Text><Text style={styles.sub}>Join TS Kitchen to place orders and track deliveries.</Text>
       <View style={styles.card}><Field label="Full name" value={fullName} onChangeText={setFullName} /><Field label="Email (optional)" value={email} onChangeText={setEmail} keyboardType="email-address" /><Field label="10-digit mobile (optional)" value={phone} onChangeText={(v) => setPhone(v.replace(/\D/g, "").slice(0, 10))} keyboardType="phone-pad" /><Field label="Password (8–72 characters)" value={password} onChangeText={setPassword} secureTextEntry />
         {!!error && <Text style={styles.error}>{error}</Text>}
