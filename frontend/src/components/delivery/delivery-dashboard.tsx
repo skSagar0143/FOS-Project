@@ -68,7 +68,7 @@ export function DeliveryDashboard() {
   }, [toast]);
 
   useEffect(() => { void load(true); }, [load]);
-  useEffect(() => { void getApi<{ available: boolean }>("/delivery/availability").then((result) => setAvailable(result.available)).catch((error) => toast("error", "Could not load availability", errorText(error))); }, [toast]);
+  useEffect(() => { void getApi<{ available: boolean }>("/delivery/assignments/availability").then((result) => setAvailable(result.available)).catch((error) => toast("error", "Could not load availability", errorText(error))); }, [toast]);
   useEffect(() => {
     const interval = window.setInterval(() => void load(false), 15000);
     return () => window.clearInterval(interval);
