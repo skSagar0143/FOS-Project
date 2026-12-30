@@ -304,7 +304,7 @@ public class PaymentServiceImpl implements PaymentService {
 				.message("Payment verified successfully").build();
 	}
 
-	private RefundResponse refundCancelledOrder(Payment payment, CustomerOrder order) {
+	private RefundResponse refundInactiveOrder(Payment payment, CustomerOrder order) {
 		RefundRequest request = new RefundRequest();
 		request.setReason("Automatic refund because order " + order.getOrderNumber() + " was cancelled or rejected");
 		RefundResponse refund = refundService.createRefund(payment.getId(), request,
