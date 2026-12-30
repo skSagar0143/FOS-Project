@@ -1,95 +1,140 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Download, Filter, Search, SlidersHorizontal, ArrowUpRight, ChevronDown, FileText, RefreshCw } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Download, RefreshCw, Search, X, LoaderCircle, Eye } from "lucide-react";
 import { GlassCard } from "@/components/common/glass-card";
 import { SectionHeading } from "@/components/common/section-heading";
-import { sectionConfigs, type AdminRecord, type AdminSection } from "@/components/admin/admin-data";
 import { AdminKitchenManagement } from "@/components/admin/admin-kitchen-management";
 import { SearchInput, SelectInput } from "@/components/form";
+import { getApi } from "@/services/api";
 
-function StatusBadge({ status }: { status: string }) {
-  const normalized = status.toLowerCase();
-  const style = normalized.includes("active") || normalized === "delivered" || normalized === "captured" || normalized === "ready" || normalized === "resolved" || normalized === "enabled"
-    ? "bg-[#e8f3e7] text-[#3f7046] dark:bg-[#29442e] dark:text-[#bce1c0]"
-    : normalized.includes("pending") || normalized === "preparing" || normalized === "open" || normalized === "placed" || normalized === "in progress"
-      ? "bg-[#fff0d8] text-[#99600d] dark:bg-[#4c371d] dark:text-[#f6d18d]"
-      : normalized.includes("cancel") || normalized === "failed" || normalized === "blocked" || normalized === "paused" || normalized === "refunded"
-        ? "bg-[#fde8e5] text-[#b34134] dark:bg-[#4b2925] dark:text-[#ffb8ad]"
-        : "bg-[#e7efff] text-[#4265a6] dark:bg-[#273653] dark:text-[#b9ccf5]";
-  return <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-bold ${style}`}>{status}</span>;
+type Row = Record<string, unknown>;
+type PageResult<T> = { content: T[]; totalElements: number; totalPages: number; number: number; size: number; };
+type Config = { title: string; description: string; endpoint: string; detail?: string; search?: string; filters?: { label: string; param: string; values: string[] }[]; };
+
+const configs: Record<string, Config> = {
+  orders: { title: "Orders", description: "Platform-wide order monitoring and order details.", endpoint: "/admin/orders", detail: "/admin/orders", search: "search", filters: [{ label: "Order status", param: "orderStatus", values: ["PLACED","ACCEPTED","REJECTED","PREPARING","READY_FOR_PICKUP","OUT_FOR_DELIVERY","DELIVERED","CANCELLED"] }, { label: "Payment status", param: "paymentStatus", values: ["PENDING","PAID","FAILED","REFUNDED"] }] },
+  customers: { title: "Customers", description: "Customer accounts and account activity.", endpoint: "/admin/customers", detail: "/admin/customers", search: "search", filters: [{ label: "Account status", param: "status", values: ["ACTIVE","PENDING","LOCKED","DISABLED"] }] },
+  delivery: { title: "Delivery partners", description: "Delivery-person accounts and account activity.", endpoint: "/admin/delivery-persons", detail: "/admin/delivery-persons", search: "search", filters: [{ label: "Account status", param: "status", values: ["ACTIVE","PENDING","LOCKED","DISABLED"] }] },
+  payments: { title: "Payments", description: "Payment records, methods and processing status.", endpoint: "/admin/payments", detail: "/admin/payments", search: "search", filters: [{ label: "Payment status", param: "paymentStatus", values: ["PENDING","SUCCESS","FAILED","REFUNDED"] }] },
+  reports: { title: "Reports & analytics", description: "Revenue analytics from the platform reporting service.", endpoint: "/admin/reports/revenue" },
+  support: { title: "Support inbox", description: "Support ticket workflow is not yet available in the backend.", endpoint: "" },
+  settings: { title: "Audit logs", description: "Review platform administration activity.", endpoint: "/admin/audit-logs", search: "search" },
+};
+
+function printable(value: unknown): string {
+  if (value === null || value === undefined || value === "") return "—";
+  if (typeof value === "object") return JSON.stringify(value);
+  return String(value);
 }
-
-function exportCsv(records: AdminRecord[], title: string) {
-  const rows = [["ID", "Name", "Details", "Status", "Amount", "Date"], ...records.map((record) => [record.id, record.primary, record.secondary, record.status, record.amount ?? "", record.date])];
-  const csv = rows.map((row) => row.map((value) => `"${String(value).replaceAll('"', '""')}"`).join(",")).join("\n");
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+function dateText(value: unknown): string {
+  if (!value) return "—";
+  const date = new Date(String(value));
+  return Number.isNaN(date.getTime()) ? printable(value) : date.toLocaleString("en-IN");
+}
+function money(value: unknown): string {
+  if (value === null || value === undefined) return "—";
+  const amount = Number(value);
+  return Number.isFinite(amount) ? new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(amount) : printable(value);
+}
+function exportCsv(rows: Row[], title: string) {
+  if (!rows.length) return;
+  const keys = Array.from(new Set(rows.flatMap((row) => Object.keys(row))));
+  const csv = [keys, ...rows.map((row) => keys.map((key) => printable(row[key])))].map((line) => line.map((value) => '"' + String(value).replaceAll('"', '""') + '"').join(",")).join("\\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = `fos-${title.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-")}.csv`;
-  anchor.click();
+  const link = document.createElement("a");
+  link.href = url; link.download = "fos-" + title.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-") + ".csv"; link.click();
   URL.revokeObjectURL(url);
 }
 
 export function AdminWorkspace({ section }: { section: string }) {
-  const config = sectionConfigs[section as AdminSection];
+  const config = configs[section];
+  const [rows, setRows] = useState<Row[]>([]);
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState(config.filters[0]);
-  const [notice, setNotice] = useState("");
+  const [filters, setFilters] = useState<Record<string, string>>({});
+  const [page, setPage] = useState(0);
+  const [total, setTotal] = useState(0);
+  const [detail, setDetail] = useState<Row | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const filteredRecords = useMemo(() => config.records.filter((record) => {
-    const searchText = `${record.id} ${record.primary} ${record.secondary} ${record.status}`.toLowerCase();
-    const matchesSearch = searchText.includes(search.toLowerCase());
-    const matchesFilter = section === "reports"
-      ? true
-      : section === "settings"
-        ? filter === config.filters[0] || record.date.toLowerCase() === filter.toLowerCase()
-        : filter === config.filters[0] || record.status.toLowerCase() === filter.toLowerCase();
-    return matchesSearch && matchesFilter;
-  }), [config, filter, search]);
+  const query = useMemo(() => {
+    const params: Record<string, string | number> = { page, size: 20 };
+    if (search.trim() && config?.search) params[config.search] = search.trim();
+    for (const filter of config?.filters ?? []) if (filters[filter.param]) params[filter.param] = filters[filter.param];
+    return params;
+  }, [page, search, filters, config]);
+
+  async function load() {
+    if (!config?.endpoint) { setRows([]); setTotal(0); setLoading(false); return; }
+    setLoading(true); setError("");
+    try {
+      if (section === "reports") {
+        const end = new Date(); const start = new Date(); start.setDate(end.getDate() - 29);
+        const data = await getApi<Row>(config.endpoint, { params: { startDate: start.toISOString().slice(0,10), endDate: end.toISOString().slice(0,10), groupBy: "DAILY" } });
+        const list = Array.isArray(data) ? data as unknown as Row[] : [data];
+        setRows(list); setTotal(list.length);
+      } else {
+        const data = await getApi<PageResult<Row>>(config.endpoint, { params: query });
+        setRows(data.content ?? []); setTotal(data.totalElements ?? data.content?.length ?? 0);
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not load records. Check your admin access and backend.");
+      setRows([]); setTotal(0);
+    } finally { setLoading(false); }
+  }
+
+  useEffect(() => { void load(); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [section, query]);
+
+  async function openDetail(row: Row) {
+    const id = row.id;
+    if (!config?.detail || id === undefined) { setDetail(row); return; }
+    try { setDetail(await getApi<Row>(config.detail + "/" + String(id))); }
+    catch { setDetail(row); }
+  }
 
   if (section === "kitchens") return <AdminKitchenManagement />;
+  if (!config) return <GlassCard padding="lg"><p className="text-sm font-bold">Unknown admin section</p></GlassCard>;
 
-  return (
-    <div className="space-y-7">
-      <SectionHeading eyebrow="Platform management" title={config.title} description={config.description}
-        action={<button onClick={() => exportCsv(filteredRecords, config.title)} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#f05a43] px-4 py-3 text-xs font-bold text-white shadow-lg shadow-[#f05a43]/20 transition hover:bg-[#dc4b36]"><Download size={15}/> Export CSV</button>} />
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#f0d9cc] bg-[#fff5ee]/80 px-4 py-3 text-[11px] font-semibold text-[#855a4c] dark:border-[#684236] dark:bg-[#35231e]/80 dark:text-[#e6b6a6]"><span className="size-2 rounded-full bg-[#d99b42]" /> Preview workspace — showing sample records until the verified admin API is connected.</div>
-      <section className="grid gap-4 sm:grid-cols-3">
-        <GlassCard padding="md"><p className="text-xs font-semibold text-muted-foreground">Records in preview</p><p className="mt-2 text-2xl font-extrabold text-foreground">{config.records.length.toString().padStart(2, "0")}</p><p className="mt-1 text-[10px] text-muted-foreground">Sample entries</p></GlassCard>
-        <GlassCard padding="md"><p className="text-xs font-semibold text-muted-foreground">Matching results</p><p className="mt-2 text-2xl font-extrabold text-foreground">{filteredRecords.length.toString().padStart(2, "0")}</p><p className="mt-1 text-[10px] text-muted-foreground">Based on current filters</p></GlassCard>
-        <GlassCard padding="md"><p className="text-xs font-semibold text-muted-foreground">Current view</p><p className="mt-2 text-lg font-extrabold text-foreground">{filter}</p><p className="mt-1 text-[10px] text-muted-foreground">Status filter</p></GlassCard>
-      </section>
+  const columns = rows.length ? Object.keys(rows[0]).filter((key) => !["id"].includes(key)).slice(0, 7) : [];
+  const primaryKey = ["orderNumber","fullName","kitchenName","customerName","providerPaymentId","action","eventType"].find((key) => rows.some((row) => row[key] !== undefined));
+
+  return <div className="space-y-6">
+    <SectionHeading eyebrow="Platform management" title={config.title} description={config.description}
+      action={<button onClick={() => exportCsv(rows, config.title)} disabled={!rows.length} className="inline-flex items-center gap-2 rounded-xl bg-[#f05a43] px-4 py-3 text-xs font-bold text-white disabled:opacity-40"><Download size={15}/> Export CSV</button>} />
+    {error && <div role="alert" className="rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-xs text-destructive">{error}</div>}
+    {!config.endpoint && <GlassCard padding="lg"><p className="text-sm font-bold">Backend workflow not available yet</p><p className="mt-2 text-xs leading-6 text-muted-foreground">This section is intentionally not populated with fake records. A support-ticket backend module must be added before this inbox can be enabled.</p></GlassCard>}
+    {config.endpoint && <>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <GlassCard padding="md"><p className="text-xs text-muted-foreground">Total records</p><p className="mt-2 text-2xl font-extrabold text-foreground">{total.toLocaleString("en-IN")}</p></GlassCard>
+        <GlassCard padding="md"><p className="text-xs text-muted-foreground">Loaded on this page</p><p className="mt-2 text-2xl font-extrabold text-foreground">{rows.length}</p></GlassCard>
+        <GlassCard padding="md"><p className="text-xs text-muted-foreground">Page</p><p className="mt-2 text-2xl font-extrabold text-foreground">{page + 1}</p></GlassCard>
+      </div>
       <GlassCard padding="none">
-        <div className="flex flex-col gap-4 border-b border-border p-5 sm:p-6">
-          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center"><div><h2 className="text-base font-extrabold text-foreground">{config.title} directory</h2><p className="mt-1 text-xs text-muted-foreground">Search, filter and export the currently visible records.</p></div><button onClick={() => { setSearch(""); setFilter(config.filters[0]); setNotice(""); }} className="inline-flex items-center gap-2 self-start rounded-lg border border-border px-3 py-2 text-[11px] font-bold text-muted-foreground hover:bg-muted"><RefreshCw size={13}/> Reset filters</button></div>
-          <div className="flex flex-col gap-3 md:flex-row">
-            <div className="min-w-0 flex-1"><SearchInput aria-label="Search records" value={search} onChange={(event)=>setSearch(event.target.value)} placeholder={config.searchPlaceholder} className="h-11 bg-white/70 text-xs font-medium dark:bg-black/10"/></div>
-            <div className="min-w-[170px]"><SelectInput aria-label="Filter records" value={filter} onChange={(event)=>setFilter(event.target.value)} options={config.filters.map((item)=>({ value: item, label: item }))} className="h-11 bg-white/70 text-xs font-semibold dark:bg-black/10"/></div>
-          </div>
-          {notice && <p role="status" className="text-xs font-semibold text-[#47714c] dark:text-[#bce1c0]">{notice}</p>}
+        <div className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row">
+          {config.search && <div className="min-w-0 flex-1"><SearchInput aria-label="Search records" value={search} onChange={(event) => { setSearch(event.target.value); setPage(0); }} placeholder="Search records..." className="h-11"/></div>}
+          {(config.filters ?? []).map((filter) => <div key={filter.param} className="min-w-[180px]"><SelectInput aria-label={filter.label} value={filters[filter.param] ?? ""} onChange={(event) => { setFilters((old) => ({ ...old, [filter.param]: event.target.value })); setPage(0); }} options={[{value:"",label:"All " + filter.label.toLowerCase()}, ...filter.values.map((value) => ({value,label:value.replaceAll("_"," ") }))]} className="h-11"/></div>)}
+          <button onClick={() => void load()} disabled={loading} className="inline-flex items-center justify-center gap-2 rounded-xl border border-border px-3 py-2 text-xs font-bold"><RefreshCw size={14} className={loading ? "animate-spin" : ""}/>Refresh</button>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] text-left">
-            <thead><tr className="bg-black/[0.025] text-[10px] font-bold uppercase tracking-wider text-muted-foreground dark:bg-white/[0.03]">{["Reference", "Details", "Status", "Value", "Updated", "Action"].map((column)=><th key={column} className="px-5 py-4 first:pl-6">{column}</th>)}</tr></thead>
+          <table className="w-full min-w-[760px] text-left text-xs">
+            <thead><tr className="bg-muted/40 text-[10px] uppercase tracking-wider text-muted-foreground"><th className="px-5 py-4">Reference</th>{columns.map((key) => <th key={key} className="px-4 py-4">{key.replace(/([A-Z])/g," $1")}</th>)}<th className="px-5 py-4">Details</th></tr></thead>
             <tbody>
-              {filteredRecords.map((record)=> <tr key={record.id} className="border-t border-border text-xs transition hover:bg-white/30 dark:hover:bg-white/[0.025]">
-                <td className="px-5 py-4 pl-6"><span className="font-extrabold text-foreground">{record.id}</span><span className="mt-1 block text-[10px] text-muted-foreground">{record.primary}</span></td>
-                <td className="px-5 py-4"><span className="font-semibold text-foreground">{record.secondary}</span></td>
-                <td className="px-5 py-4"><StatusBadge status={record.status}/></td>
-                <td className="px-5 py-4 font-semibold text-foreground">{record.amount ?? "—"}</td>
-                <td className="px-5 py-4 text-muted-foreground">{record.date}</td>
-                <td className="px-5 py-4"><button onClick={()=>setNotice(`Record ${record.id} selected. Record detail and mutation actions will be enabled with the admin API integration.`)} className="inline-flex items-center gap-1 rounded-lg px-2.5 py-2 font-bold text-[#b84b38] hover:bg-[#fce8e1] dark:text-[#ff9b87] dark:hover:bg-[#4b2b25]">Details <ArrowUpRight size={13}/></button></td>
+              {loading ? <tr><td colSpan={columns.length + 2} className="py-14 text-center text-muted-foreground"><LoaderCircle className="mx-auto mb-2 animate-spin" size={20}/>Loading live records...</td></tr>
+              : rows.map((row, index) => <tr key={String(row.id ?? index)} className="border-t border-border hover:bg-muted/20">
+                <td className="px-5 py-4 font-bold text-foreground">{printable(primaryKey ? row[primaryKey] : row.id)}</td>
+                {columns.map((key) => <td key={key} className="max-w-[220px] truncate px-4 py-4 text-muted-foreground">{/amount|total|subtotal|fee|revenue/i.test(key) ? money(row[key]) : /createdAt|updatedAt|paidAt|processedAt/i.test(key) ? dateText(row[key]) : printable(row[key])}</td>)}
+                <td className="px-5 py-4"><button onClick={() => void openDetail(row)} className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 font-bold text-primary hover:bg-primary/10"><Eye size={13}/>View</button></td>
               </tr>)}
-              {filteredRecords.length===0 && <tr><td colSpan={6} className="px-6 py-14 text-center"><div className="mx-auto flex size-11 items-center justify-center rounded-2xl bg-muted text-muted-foreground"><Search size={18}/></div><p className="mt-3 text-sm font-bold text-foreground">No matching records</p><p className="mt-1 text-xs text-muted-foreground">Try changing your search or status filter.</p></td></tr>}
+              {!loading && rows.length === 0 && <tr><td colSpan={columns.length + 2} className="px-5 py-14 text-center"><Search className="mx-auto mb-2 text-muted-foreground" size={20}/><p className="font-bold text-foreground">No records found</p><p className="mt-1 text-muted-foreground">Try another search or filter.</p></td></tr>}
             </tbody>
           </table>
         </div>
-        <div className="flex flex-col justify-between gap-2 border-t border-border px-5 py-4 text-[10px] font-medium text-muted-foreground sm:flex-row sm:items-center sm:px-6"><span>Showing {filteredRecords.length} of {config.records.length} preview records</span><span className="inline-flex items-center gap-1"><FileText size={12}/> Export contains filtered rows</span></div>
+        <div className="flex items-center justify-between border-t border-border px-5 py-3 text-xs text-muted-foreground"><span>{total.toLocaleString("en-IN")} total records</span><div className="flex gap-2"><button disabled={page===0 || loading} onClick={() => setPage((p)=>Math.max(0,p-1))} className="rounded-lg border border-border px-3 py-2 disabled:opacity-40">Previous</button><button disabled={rows.length<20 || loading} onClick={() => setPage((p)=>p+1)} className="rounded-lg border border-border px-3 py-2 disabled:opacity-40">Next</button></div></div>
       </GlassCard>
-      {section === "settings" && <GlassCard padding="lg"><div className="flex items-center gap-2"><SlidersHorizontal size={17} className="text-primary"/><h3 className="text-sm font-extrabold text-foreground">Configuration notes</h3></div><p className="mt-2 text-xs leading-6 text-muted-foreground">These values are read-only examples. Saving platform-wide settings will be connected after the backend settings endpoints and permission rules are confirmed.</p></GlassCard>}
-      {section === "reports" && <GlassCard padding="lg"><h3 className="text-sm font-extrabold text-foreground">Report exports</h3><p className="mt-2 text-xs leading-6 text-muted-foreground">CSV export is available for the sample rows in this preview. Server-generated reports and date-range analytics will use the reporting API when connected.</p></GlassCard>}
-    </div>
-  );
+    </>}
+    {detail && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-3 backdrop-blur-sm" onMouseDown={(event)=>{if(event.target===event.currentTarget)setDetail(null);}}><div role="dialog" aria-modal="true" className="glass-overlay max-h-[85dvh] w-full max-w-2xl overflow-auto rounded-2xl p-5 text-foreground"><div className="mb-4 flex items-center justify-between"><h3 className="text-base font-extrabold">Record details</h3><button onClick={()=>setDetail(null)} aria-label="Close details" className="rounded-lg p-2 hover:bg-muted"><X size={17}/></button></div><dl className="grid gap-3 sm:grid-cols-2">{Object.entries(detail).map(([key,value])=><div key={key} className="min-w-0 rounded-xl border border-border p-3"><dt className="text-[10px] font-bold uppercase text-muted-foreground">{key.replace(/([A-Z])/g," $1")}</dt><dd className="mt-1 break-words text-xs font-semibold">{dateText(/At$/.test(key) ? value : null) === "—" ? printable(value) : dateText(value)}</dd></div>)}</dl></div></div>}
+  </div>;
 }
