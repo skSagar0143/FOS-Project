@@ -1,4 +1,3 @@
-
 package com.fos.in.modules.order.dto;
 
 import java.math.BigDecimal;
@@ -18,12 +17,12 @@ public class OrderResponse {
 
 	private Long id;
 	private String orderNumber;
-
 	private OrderStatus status;
-
 	private PaymentMethod paymentMethod;
 	private PaymentStatus paymentStatus;
-
+	private String customerName;
+	private String customerEmail;
+	private String customerPhone;
 	private List<OrderItemResponse> items;
 	private String couponCode;
 	private String deliveryName;
@@ -34,7 +33,6 @@ public class OrderResponse {
 	private String city;
 	private String state;
 	private String pincode;
-
 	private BigDecimal subtotal;
 	private BigDecimal deliveryFee;
 	private BigDecimal taxAmount;
