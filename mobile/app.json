@@ -29,7 +29,8 @@
         "expo-image-picker",
         {
           "photosPermission": "Allow TS Kitchen to select food and profile photos.",
-          "cameraPermission": "Allow TS Kitchen to take food and profile photos."
+          "cameraPermission": false,
+          "microphonePermission": false
         }
       ],
       [
