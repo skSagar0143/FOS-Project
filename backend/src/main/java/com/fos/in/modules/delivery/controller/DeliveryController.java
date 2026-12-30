@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.fos.in.modules.delivery.dto.CompleteDeliveryRequest;
 import com.fos.in.modules.delivery.dto.DeliveryAssignmentResponse;
+import com.fos.in.modules.delivery.dto.RespondDeliveryAssignmentRequest;
 import com.fos.in.modules.delivery.service.DeliveryService;
 import com.fos.in.modules.payment.dto.PaymentResponse;
 
@@ -52,6 +53,21 @@ public class DeliveryController {
 		Long deliveryPersonId = jwt.getClaim("userId");
 
 		return ResponseEntity.ok(deliveryService.getDeliveryDetails(deliveryPersonId, assignmentId));
+	}
+
+	@PostMapping("/{assignmentId}/accept")
+	public ResponseEntity<DeliveryAssignmentResponse> acceptAssignment(@AuthenticationPrincipal Jwt jwt,
+			@PathVariable Long assignmentId) {
+		Long deliveryPersonId = jwt.getClaim("userId");
+		return ResponseEntity.ok(deliveryService.respondToAssignment(deliveryPersonId, assignmentId, true, null));
+	}
+
+	@PostMapping("/{assignmentId}/reject")
+	public ResponseEntity<DeliveryAssignmentResponse> rejectAssignment(@AuthenticationPrincipal Jwt jwt,
+			@PathVariable Long assignmentId, @Valid @RequestBody RespondDeliveryAssignmentRequest request) {
+		Long deliveryPersonId = jwt.getClaim("userId");
+		return ResponseEntity
+				.ok(deliveryService.respondToAssignment(deliveryPersonId, assignmentId, false, request.getReason()));
 	}
 
 	@PostMapping("/{assignmentId}/pickup")
