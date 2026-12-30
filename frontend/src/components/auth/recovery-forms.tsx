@@ -46,7 +46,7 @@ export function ForgotPasswordForm() {
 
   async function onSubmit(values: ForgotValues) {
     try {
-      const response = await authApi.forgotPassword({ email: values.email.trim().toLowerCase() });
+      const response = await authApi.forgotPassword<{ message?: string }>({ email: values.email.trim().toLowerCase() });
       setNotice(response.message || "If the account exists, password reset instructions have been sent.");
     } catch (error) {
       toast("error", "Could not request password reset", errorMessage(error));
@@ -76,7 +76,7 @@ export function ResetPasswordForm() {
 
   async function onSubmit(values: ResetValues) {
     try {
-      const response = await authApi.resetPassword({
+      const response = await authApi.resetPassword<{ message?: string }>({
         email: values.email.trim().toLowerCase(),
         otp: values.otp.trim(),
         newPassword: values.newPassword,
