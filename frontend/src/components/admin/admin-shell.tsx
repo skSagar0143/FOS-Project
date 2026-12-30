@@ -143,19 +143,19 @@ export function AdminShell({ children }: { children: ReactNode }) {
         <div className="relative h-full w-[min(86vw,300px)]">{sidebar}<button onClick={() => setMobileOpen(false)} className="absolute right-3 top-4 rounded-lg p-2 text-[#8a786d] lg:hidden" aria-label="Close menu"><X size={18} /></button></div>
       </div>}
       <div className={cn("min-h-screen transition-[padding] duration-200", collapsed ? "lg:pl-[88px]" : "lg:pl-[264px]")}>
-        <header className="sticky top-0 z-20 flex h-[76px] items-center justify-between border-b border-white/70 bg-[#fffaf5]/80 px-4 backdrop-blur-2xl dark:border-white/10 dark:bg-[#171412]/80 sm:px-7">
+        <header className="sticky top-0 z-20 flex min-h-[68px] flex-wrap items-center justify-between gap-2 border-b border-white/70 bg-[#fffaf5]/80 px-3 py-3 backdrop-blur-2xl dark:border-white/10 dark:bg-[#171412]/80 sm:min-h-[76px] sm:px-5 lg:px-7">
           <div className="flex items-center gap-3">
             <button onClick={() => setMobileOpen(true)} className="rounded-xl border border-[#eaded4] bg-white/70 p-2.5 text-[#5d4e45] lg:hidden dark:border-white/10 dark:bg-white/5 dark:text-white" aria-label="Open navigation"><Menu size={19} /></button>
-            <div><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#a18c80]">Admin workspace</p><p className="text-sm font-bold text-[#292524] dark:text-[#faf7f2]">Platform operations</p></div>
+            <div className="min-w-0"><p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#a18c80] sm:text-[10px] sm:tracking-[0.2em]">Admin workspace</p><p className="truncate text-xs font-bold text-[#292524] dark:text-[#faf7f2] sm:text-sm">Platform operations</p></div>
           </div>
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
             <span className="hidden rounded-full border border-[#dce8d9] bg-[#eef5eb] px-3 py-1.5 text-[11px] font-bold text-[#47714c] sm:inline-flex dark:border-[#426849] dark:bg-[#243c29] dark:text-[#c1e0c4]"><span className="mr-2 mt-1 size-1.5 rounded-full bg-[#54845b]" />Platform status: healthy</span>
             <button className="relative rounded-xl border border-[#eaded4] bg-white/70 p-2.5 text-[#6c5d54] hover:bg-white dark:border-white/10 dark:bg-white/5 dark:text-white" aria-label="Notifications"><Bell size={18} /><span className="absolute right-2 top-2 size-1.5 rounded-full bg-[#f05a43]" /></button>
             <Link href="/admin/support" className="hidden items-center gap-2 rounded-xl border border-[#eaded4] bg-white/70 px-3 py-2.5 text-xs font-semibold text-[#5d4e45] hover:bg-white sm:flex dark:border-white/10 dark:bg-white/5 dark:text-[#e7ded7]"><CircleHelp size={16} /> Help desk</Link>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-[1600px] px-4 py-7 sm:px-7 sm:py-9">{children}</main>
-        <footer className="px-7 pb-7 text-center text-[11px] text-[#9a897f]">FoodOrderSystem Admin · Internal platform workspace</footer>
+        <main className="mx-auto w-full max-w-[1600px] px-3 py-5 sm:px-5 sm:py-7 lg:px-7 lg:py-9">{children}</main>
+        <footer className="px-3 pb-6 text-center text-[10px] text-[#9a897f] sm:px-7 sm:text-[11px]">FoodOrderSystem Admin · Internal platform workspace</footer>
       </div>
     </div>
   );
