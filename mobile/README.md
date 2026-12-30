@@ -17,8 +17,9 @@ Native Android and iOS application for the single TS Kitchen deployment. This ap
    - Android emulator: `http://10.0.2.2:8080/api`
    - iOS simulator: `http://localhost:8080/api`
    - Physical phone: use your development computer's LAN IPv4 address, e.g. `http://192.168.x.x:8080/api`. Keep both devices on the same reachable network and allow the backend port through the computer firewall.
-3. Run `npm install`.
-4. Run `npx expo install --fix` and `npx expo-doctor` to validate native package compatibility with SDK 58.
+3. Set `GOOGLE_MAPS_API_KEY` in your local build environment and as an EAS environment secret for Android map tiles. Restrict the key to the Android Maps SDK and package `in.tskitchen.app`.
+4. Run `npm install`.
+5. Run `npx expo install --fix` and `npx expo-doctor` to validate native package compatibility with SDK 58.
 5. Run `npx expo start` for the JS bundler.
 
 ## Native development builds
@@ -42,7 +43,7 @@ The first EAS build requires linking the Expo project and configuring the Androi
 - Online checkout uses the native Razorpay SDK and verifies the payment signature with the backend. Configure Razorpay credentials in the backend before testing online payments.
 - Customer address GPS and map views use device coordinates. Orders retain delivery coordinates for tracking.
 - During a picked-up delivery, the delivery partner is asked whether to share location in the background. If allowed, the Android foreground service/iOS background location task posts location to the authenticated delivery API. Sharing is stopped when the delivery is completed or the user signs out. Foreground-only sharing remains available if background permission is declined.
-- Background location requires a development or release build, not Expo Go. It is subject to OS battery controls and may be throttled by the device.
+- Background location requires a development or release build, not Expo Go. It is subject to OS battery controls and may be throttled by the device; terminating the app can stop background updates, depending on the platform.
 
 ## Push notification setup
 
