@@ -23,7 +23,6 @@ public class PlatformSettingsServiceImpl implements PlatformSettingsService {
 	private final UserRepository userRepository;
 
 	@Override
-	@Transactional(readOnly = true)
 	public PlatformSettingsResponse getSettings() {
 		return map(getOrCreateDefaults());
 	}
@@ -43,13 +42,11 @@ public class PlatformSettingsServiceImpl implements PlatformSettingsService {
 	}
 
 	@Override
-	@Transactional(readOnly = true)
 	public boolean isCustomerRegistrationEnabled() {
 		return getOrCreateDefaults().isCustomerRegistrationEnabled();
 	}
 
 	@Override
-	@Transactional(readOnly = true)
 	public boolean isSupportTicketsEnabled() {
 		return getOrCreateDefaults().isSupportTicketsEnabled();
 	}
