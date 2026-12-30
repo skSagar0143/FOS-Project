@@ -97,6 +97,18 @@ public class ConversationServiceImpl implements ConversationService {
 	}
 
 	@Override
+	public void removeDeliveryPerson(Long orderId, Long deliveryPersonId) {
+		Conversation conversation = conversationRepository.findByOrderId(orderId)
+				.orElseThrow(() -> new IllegalArgumentException("Conversation not found"));
+		ConversationParticipant participant = participantRepository
+				.findByConversationIdAndUserId(conversation.getId(), deliveryPersonId).orElse(null);
+		if (participant != null && participant.getUser().getRole() == UserRole.DELIVERY_PERSON) {
+			participantRepository.delete(participant);
+			log.info("Delivery person removed from conversation. orderId={}, userId={}", orderId, deliveryPersonId);
+		}
+	}
+
+	@Override
 	@Transactional(readOnly = true)
 	public Conversation getConversationForUser(Long orderId, Long userId) {
 
