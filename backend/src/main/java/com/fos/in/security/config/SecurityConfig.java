@@ -103,11 +103,16 @@ public class SecurityConfig {
 						.map(tenant -> origin.equals(tenant.getPrimaryDomain()))
 						.orElse(false);
 			} else if (!allowed) {
+				String previousTenantId = currentTenantId;
 				TenantContext.setTenantId("__platform__");
 				try {
 					allowed = tenantRepository.findByPrimaryDomainAndActiveTrue(origin).isPresent();
 				} finally {
-					TenantContext.clear();
+					if (previousTenantId == null) {
+						TenantContext.clear();
+					} else {
+						TenantContext.setTenantId(previousTenantId);
+					}
 				}
 			}
 
