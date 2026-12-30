@@ -63,6 +63,10 @@ public class User {
 	private UserStatus status = UserStatus.ACTIVE;
 
 	@Builder.Default
+	@Column(name = "delivery_available", nullable = false, columnDefinition = "BOOLEAN DEFAULT TRUE")
+	private Boolean deliveryAvailable = true;
+
+	@Builder.Default
 	@Column(name = "email_verified", nullable = false)
 	private Boolean emailVerified = false;
 
