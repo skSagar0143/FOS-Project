@@ -17,11 +17,14 @@ const navigation = [
   { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
   { label: "Orders", href: "/admin/orders", icon: Package },
   { label: "Kitchens", href: "/admin/kitchens", icon: Store },
-  { label: "Customers", href: "/admin/customers", icon: Users },\n  { label: "Users", href: "/admin/users", icon: Users },
+  { label: "Customers", href: "/admin/customers", icon: Users },
+  { label: "Users", href: "/admin/users", icon: Users },
   { label: "Delivery", href: "/admin/delivery", icon: Truck },
-  { label: "Payments", href: "/admin/payments", icon: CreditCard },\n  { label: "Refunds", href: "/admin/refunds", icon: CreditCard },
+  { label: "Payments", href: "/admin/payments", icon: CreditCard },
+  { label: "Refunds", href: "/admin/refunds", icon: CreditCard },
   { label: "Reports", href: "/admin/reports", icon: Activity },
-  { label: "Security events", href: "/admin/security-events", icon: Activity },\n  { label: "Support", href: "/admin/support", icon: MessageSquare },
+  { label: "Security events", href: "/admin/security-events", icon: Activity },
+  { label: "Support", href: "/admin/support", icon: MessageSquare },
 ];
 
 const utilityNavigation = [
