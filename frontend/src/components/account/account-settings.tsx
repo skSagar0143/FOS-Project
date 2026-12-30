@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import axios from "axios";
 import { LoaderCircle, LockKeyhole, Save, UserRound } from "lucide-react";
 import { GlassCard } from "@/components/common/glass-card";
@@ -21,15 +22,25 @@ function getErrorMessage(error: unknown): string {
 const inputClass = "mt-2 h-11 w-full rounded-xl border border-border bg-background/90 px-3 text-sm text-foreground outline-none focus:border-primary focus:ring-4 focus:ring-primary/10";
 
 export function AccountSettings() {
+  const router = useRouter();
   const { toast } = useToast();
   const user = useAuthStore((state) => state.user);
+  const accessToken = useAuthStore((state) => state.accessToken);
+  const isSessionReady = useAuthStore((state) => state.isSessionReady);
   const setUser = useAuthStore((state) => state.setUser);
+  const clearSession = useAuthStore((state) => state.clearSession);
   const [profile, setProfile] = useState<AuthUser | null>(user);
   const [loading, setLoading] = useState(true);
   const [savingProfile, setSavingProfile] = useState(false);
   const [savingPassword, setSavingPassword] = useState(false);
 
   useEffect(() => {
+    if (!isSessionReady) return;
+    if (!accessToken) {
+      setLoading(false);
+      router.replace("/auth/login?next=%2Faccount");
+      return;
+    }
     let active = true;
     userApi.getMyProfile()
       .then((data) => {
@@ -44,7 +55,7 @@ export function AccountSettings() {
         if (active) setLoading(false);
       });
     return () => { active = false; };
-  }, [setUser, toast]);
+  }, [accessToken, isSessionReady, router, setUser, toast]);
 
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -96,7 +107,9 @@ export function AccountSettings() {
     try {
       await userApi.changePassword({ currentPassword, newPassword });
       formElement.reset();
-      toast("success", "Password changed", "Your password was updated. Sign in again after your current access token expires.");
+      toast("success", "Password changed", "Your password was updated. Please sign in again.");
+      clearSession();
+      router.replace("/auth/login?passwordChanged=1");
     } catch (error) {
       toast("error", "Could not change password", getErrorMessage(error));
     } finally {
