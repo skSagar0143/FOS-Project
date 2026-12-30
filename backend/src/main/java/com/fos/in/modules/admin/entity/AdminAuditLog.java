@@ -1,5 +1,6 @@
 package com.fos.in.modules.admin.entity;
 
+import org.hibernate.annotations.TenantId;
 import java.time.LocalDateTime;
 
 import com.fos.in.modules.admin.enums.AdminAuditAction;
@@ -72,4 +73,8 @@ public class AdminAuditLog {
 	protected void onCreate() {
 		createdAt = LocalDateTime.now();
 	}
+
+	@TenantId
+	@Column(name = "tenant_id", nullable = false, length = 64, updatable = false)
+	private String tenantId;
 }

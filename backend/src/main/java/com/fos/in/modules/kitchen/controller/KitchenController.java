@@ -31,8 +31,14 @@ public class KitchenController {
 	private final KitchenService kitchenService;
 
 	@PostMapping
-	@PreAuthorize("hasRole('SUPER_ADMIN')")
-	public ResponseEntity<KitchenResponse> createKitchen(@Valid @RequestBody KitchenRequest request) {
+	@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'KITCHEN_OWNER')")
+	public ResponseEntity<KitchenResponse> createKitchen(@Valid @RequestBody KitchenRequest request,
+			@AuthenticationPrincipal Jwt jwt) {
+		if (jwt != null && "KITCHEN_OWNER".equals(jwt.getClaimAsString("role"))) {
+			request.setOwnerUserId(Long.valueOf(jwt.getClaim("userId").toString()));
+		} else if (request.getOwnerUserId() == null) {
+			throw new IllegalArgumentException("Please select a kitchen owner");
+		}
 		return ResponseEntity.status(HttpStatus.CREATED).body(kitchenService.createKitchen(request));
 	}
 

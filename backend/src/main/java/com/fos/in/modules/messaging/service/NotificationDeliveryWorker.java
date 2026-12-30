@@ -9,6 +9,9 @@ import org.springframework.stereotype.Component;
 import com.fos.in.modules.messaging.entity.NotificationDelivery;
 import com.fos.in.modules.messaging.enums.NotificationChannel;
 import com.fos.in.modules.messaging.exception.InvalidDeviceTokenException;
+import com.fos.in.modules.tenant.context.TenantContext;
+import com.fos.in.modules.tenant.entity.Tenant;
+import com.fos.in.modules.tenant.repository.TenantRepository;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -24,6 +27,7 @@ public class NotificationDeliveryWorker {
 	private final KitchenEmailSenderService kitchenEmailSenderService;
 	private final SmsService smsService;
 	private final ObjectProvider<PushNotificationService> pushNotificationServiceProvider;
+	private final TenantRepository tenantRepository;
 
 	@Scheduled(fixedDelayString = "${app.notification.delivery.poll-interval-ms:5000}")
 	public void processSignalledDeliveries() {
@@ -52,17 +56,33 @@ public class NotificationDeliveryWorker {
 
 	private void processBatch() {
 
+		List<String> tenantIds;
+		TenantContext.setTenantId("__platform__");
 		try {
-			processor.recoverStaleProcessing();
-
-			List<Long> deliveryIds = processor.claimBatch();
-
-			for (Long deliveryId : deliveryIds) {
-				processDelivery(deliveryId);
-			}
-
+			tenantIds = tenantRepository.findAll().stream()
+					.filter(Tenant::isActive)
+					.map(Tenant::getId)
+					.toList();
 		} catch (Exception exception) {
-			log.error("Notification delivery batch processing failed", exception);
+			log.error("Could not load active tenants for notification processing", exception);
+			return;
+		} finally {
+			TenantContext.clear();
+		}
+
+		for (String tenantId : tenantIds) {
+			TenantContext.setTenantId(tenantId);
+			try {
+				processor.recoverStaleProcessing();
+				List<Long> deliveryIds = processor.claimBatch();
+				for (Long deliveryId : deliveryIds) {
+					processDelivery(deliveryId);
+				}
+			} catch (Exception exception) {
+				log.error("Notification delivery batch processing failed for tenant {}", tenantId, exception);
+			} finally {
+				TenantContext.clear();
+			}
 		}
 	}
 

@@ -1,6 +1,7 @@
 
 package com.fos.in.modules.address.entity;
 
+import org.hibernate.annotations.TenantId;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
@@ -86,4 +87,8 @@ public class CustomerAddress {
 	protected void onUpdate() {
 		updatedAt = LocalDateTime.now();
 	}
+
+	@TenantId
+	@Column(name = "tenant_id", nullable = false, length = 64, updatable = false)
+	private String tenantId;
 }

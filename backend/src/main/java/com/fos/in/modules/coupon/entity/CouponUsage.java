@@ -1,6 +1,7 @@
 
 package com.fos.in.modules.coupon.entity;
 
+import org.hibernate.annotations.TenantId;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
@@ -57,4 +58,8 @@ public class CouponUsage {
 			released = false;
 		}
 	}
+
+	@TenantId
+	@Column(name = "tenant_id", nullable = false, length = 64, updatable = false)
+	private String tenantId;
 }

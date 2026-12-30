@@ -1,47 +1,56 @@
-# Multi-tenant SaaS architecture
+# Shared-database multi-tenant SaaS
 
-## Product model
+## Architecture
 
-FOS is one shared product: one Spring Boot codebase, one Next.js codebase and one Expo/React Native codebase. Each restaurant is a tenant. A restaurant's mobile application is a separately branded build of the same mobile source code, not a fork.
+All restaurants use the same MySQL database, currently named food_order_system. Every restaurant-owned JPA entity uses Hibernate's tenant discriminator and stores a tenant_id column. The tenants table is platform-level and stores tenant identity and brand metadata.
 
-## Data isolation
+The same backend, web and mobile source code is used by every restaurant. Each restaurant can deploy its own web configuration and a separately branded mobile build with unique store identifiers.
 
-Use a platform database named `fos_platform` for tenant registry and provisioning metadata. Each restaurant receives a separate MySQL database. The current `food_order_system` database remains the TS Kitchen tenant database during migration.
+## Request and data isolation
 
-The platform registry stores immutable tenant ID and unique slug; restaurant display/app name, logo and theme; active/suspended/provisioning status; subdomain and verified custom domains; database host, port, schema name and encrypted credential reference; and app identifiers/EAS build metadata.
+1. Web/mobile sends X-Tenant-ID on every /api/** request.
+2. TenantResolutionFilter resolves the ID or slug against the active tenants registry.
+3. TenantContext is set for the request before authentication and business code run.
+4. Hibernate applies the tenant discriminator to ORM operations for tenant-owned entities.
+5. Access JWTs contain tenantId. Authentication rejects a token used with a different tenant header.
+6. TenantContext is cleared in a finally block after each request.
 
-Never accept a database name, JDBC URL, or credentials from a client. The client supplies only a tenant identifier or host name. The backend resolves that value through the platform registry and selects the registered tenant database.
+OPTIONS requests bypass tenant resolution so CORS preflight works. Platform tenant registry endpoints use a platform context and require SUPER_ADMIN.
 
-## Tenant resolution
+Tenant IDs are routing identifiers, not authorization. Do not trust a request body or query parameter as a substitute for the validated tenant header.
 
-- Web: resolve from verified custom domain or `{slug}.your-domain`.
-- Mobile: compile tenant ID and public slug into each branded app build using Expo public build variables. The app sends the tenant ID on every API request.
-- Backend: resolve tenant before tenant-scoped business code; reject unknown, suspended, or mismatched tenants.
-- Authentication: issue access and refresh tokens scoped to the tenant. A user from tenant A must not use their token against tenant B.
+## Existing TS Kitchen data migration
 
-Tenant identifiers are routing hints, not authorization. The backend must compare the resolved tenant against the authenticated token and must never trust a client-provided tenant ID by itself.
+Before deploying the tenant-aware backend to an existing database, back up the database and run:
 
-## Mobile app branding
+backend/src/main/resources/db/migration/V1__shared_database_tenant_id.sql
 
-All restaurant apps use the same `mobile/` source. For each EAS build, set `EXPO_PUBLIC_TENANT_ID`, `EXPO_PUBLIC_TENANT_SLUG`, `EXPO_PUBLIC_APP_NAME`, `EXPO_PUBLIC_APP_SLUG`, `EXPO_PUBLIC_ANDROID_PACKAGE`, and `EXPO_PUBLIC_IOS_BUNDLE_IDENTIFIER`.
+This one-time script creates the tenants registry table, adds tenant_id to tenant-owned tables, assigns all existing rows to ts-kitchen, adds tenant indexes and foreign keys to the tenant registry, and changes user email/phone, coupon code and food-category name uniqueness to be tenant-scoped. It also seeds the ts-kitchen tenant registry row.
 
-Each restaurant needs unique store identifiers, app name, icon/splash assets, signing credentials and store listing. Build profiles can be generated per tenant; do not duplicate source code.
+The script is not automatically executed by Spring Boot. Run it once before deploying this code. TenantBootstrap creates the initial ts-kitchen registry row if it does not already exist.
 
-## Easy restaurant onboarding
+## Registering another restaurant
 
-1. Enter restaurant name, slug, owner details, domain and branding.
-2. Backend validates slug/domain and creates a tenant in `fos_platform`.
-3. Provisioner creates a new tenant database and applies the current FOS schema/migrations.
-4. Provisioner creates the initial owner account and tenant settings.
-5. Platform returns the tenant ID, public URL and EAS build configuration.
-6. Build the same mobile app with that tenant's public build variables.
+A platform super administrator calls POST /api/platform/tenants with:
 
-Provisioning must be idempotent, auditable and resumable. Do not mark a tenant active until database initialization and owner bootstrap succeed.
+```json
+{
+  "slug": "new-restaurant",
+  "displayName": "New Restaurant",
+  "appName": "New Restaurant",
+  "primaryDomain": "https://new-restaurant.example.com",
+  "logoUrl": "https://cdn.example.com/new-restaurant/logo.png"
+}
+```
 
-## Migration safety
+The response includes tenantId = new-restaurant. Create the restaurant owner with POST /api/platform/tenants/new-restaurant/owner and a body containing fullName, email or phone, and password. This endpoint creates an active KITCHEN_OWNER inside the new tenant. The owner logs in with X-Tenant-ID: new-restaurant, then calls POST /api/kitchen with the restaurant details; the backend assigns the authenticated owner automatically.
 
-Do not switch production traffic to database-per-tenant until schema migrations can be applied to every tenant database; scheduled jobs, Redis keys, notifications, uploads and payment callbacks are tenant-scoped; every API path is tenant-resolved and authorization-bound; existing TS Kitchen records and refresh tokens are migrated safely; and automated cross-tenant isolation tests pass.
+Set NEXT_PUBLIC_TENANT_ID=new-restaurant for the web deployment and EXPO_PUBLIC_TENANT_ID=new-restaurant for the mobile build. Also set the restaurant's app name, slug, scheme, Android package and iOS bundle identifier to unique values. User email and phone uniqueness is scoped by tenant, so separate restaurants can have the same customer email or phone.
 
-## Current implementation status
+## Important implementation limits before production
 
-This document describes the target architecture. It is not a claim that multi-tenant isolation or provisioning is already implemented. The implementation must be delivered in verified stages.
+- Hibernate @TenantId scopes ORM entity operations. Audit every native SQL/JDBC query, external query, scheduled worker and message listener; these must explicitly establish and apply tenant context.
+- Redis keys, Kafka messages, notification workers, uploads, payment/webhook lookups, reports and background jobs must carry tenant identity. The notification worker iterates active tenants. Configure Razorpay's callback URL with the tenant path, for example /api/webhooks/razorpay/ts-kitchen; the webhook payload signature is still verified with the configured platform webhook secret. If restaurants use separate Razorpay merchant accounts/secrets, add per-tenant credential storage and signature verification before enabling that model.
+- PlatformSettings is intentionally platform-level. Keep platform-only records separate from restaurant business data.
+- The current onboarding API registers tenant identity and brand metadata. It does not yet create owner accounts, verify custom domains, provision Firebase/payment credentials, or publish mobile apps.
+- Run migration and cross-tenant isolation tests against a disposable database before production onboarding. Do not deploy another restaurant until those checks pass.
