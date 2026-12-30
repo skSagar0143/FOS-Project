@@ -84,6 +84,15 @@ public class KitchenOperationsController {
 		return ResponseEntity.noContent().build();
 	}
 
+	@PatchMapping("/availability")
+	@PreAuthorize("hasRole('KITCHEN_OWNER')")
+	public ResponseEntity<KitchenOperationalStatusResponse> updateAvailability(@PathVariable Long kitchenId,
+			@Valid @RequestBody UpdateKitchenAvailabilityRequest request, @AuthenticationPrincipal Jwt jwt) {
+
+		return ResponseEntity.ok(kitchenOperationsService.updateManualAvailability(kitchenId, getUserId(jwt),
+				request.getIsOpen()));
+	}
+
 	@GetMapping("/status")
 	public ResponseEntity<KitchenOperationalStatusResponse> getOperationalStatus(@PathVariable Long kitchenId) {
 
