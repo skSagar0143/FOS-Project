@@ -19,8 +19,9 @@ Native Android and iOS application for the single TS Kitchen deployment. This ap
    - Physical phone: use your development computer's LAN IPv4 address, e.g. `http://192.168.x.x:8080/api`. Keep both devices on the same reachable network and allow the backend port through the computer firewall.
 3. Set `GOOGLE_MAPS_API_KEY` in your local build environment and as an EAS environment secret for Android map tiles. Enable Maps SDK for Android, then restrict the key to the Android Maps SDK, package `in.tskitchen.app`, and the development/release signing SHA-1 fingerprints. Configure the same key as an EAS build environment variable.
 4. Run `npm install`.
-5. Run `npx expo install --fix` and `npx expo-doctor` to validate native package compatibility with SDK 58.
-5. Run `npx expo start` for the JS bundler.
+5. Run `npx expo install --check` and `npx expo-doctor` to validate native package compatibility with SDK 58.
+6. Run `npx expo start` for the JS bundler.
+7. Before enabling push notifications or creating EAS builds, run `npx eas-cli@latest init` and link this app to your Expo account. Add the generated project ID to `EXPO_PUBLIC_EAS_PROJECT_ID` or the EAS project configuration.
 
 ## Native development builds
 
