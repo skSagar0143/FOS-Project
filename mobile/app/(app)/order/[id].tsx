@@ -5,8 +5,11 @@ import MapView, { Marker, Polyline } from "react-native-maps";
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { deleteApi, getApi, getApiErrorMessage, postApi } from "@/services/api";
+import RazorpayCheckout from "react-native-razorpay";
+import { useAuthStore } from "@/stores/auth-store";
 
 interface Order { id: number; orderNumber: string; status: string; paymentMethod: string; paymentStatus: string; totalAmount: number; subtotal: number; deliveryFee: number; discountAmount: number; }
+interface OnlinePayment { paymentId: number; orderId: number; orderNumber: string; razorpayOrderId: string; razorpayKeyId: string; amount: number; currency: string; }
 interface Tracking {
   orderNumber: string; currentStatus: string; statusHistory: { status: string; description?: string; changedAt?: string; createdAt?: string }[];
   kitchenName: string; deliveryAddress: string; deliveryPersonName?: string; deliveryPersonPhone?: string;
@@ -19,6 +22,7 @@ export default function OrderDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const orderId = Number(id);
   const queryClient = useQueryClient();
+  const user = useAuthStore((state) => state.user);
   const [message, setMessage] = useState("");
   const orderQuery = useQuery({ queryKey: ["mobile", "order", orderId], queryFn: () => getApi<Order>(`/customers/orders/${orderId}`), enabled: Number.isFinite(orderId) });
   const trackingQuery = useQuery({
@@ -38,6 +42,35 @@ export default function OrderDetailScreen() {
       ]);
     },
     onError: (error) => setMessage(getApiErrorMessage(error)),
+  });
+  const retryPayment = useMutation({
+    mutationFn: async () => {
+      const payment = await postApi<OnlinePayment>(`/customers/payments/orders/${orderId}/online`);
+      const result = await RazorpayCheckout.open({
+        name: "TS Kitchen",
+        description: `Payment for order ${payment.orderNumber}`,
+        currency: payment.currency || "INR",
+        key: payment.razorpayKeyId,
+        amount: String(Math.round(Number(payment.amount) * 100)),
+        order_id: payment.razorpayOrderId,
+        prefill: { name: user?.fullName || "", email: user?.email || "", contact: user?.phone || "" },
+        theme: { color: "#EA580C" },
+      });
+      return postApi(`/customers/payments/verify`, {
+        razorpayOrderId: payment.razorpayOrderId,
+        razorpayPaymentId: result.razorpay_payment_id,
+        razorpaySignature: result.razorpay_signature,
+      });
+    },
+    onSuccess: async () => {
+      setMessage("Payment verified successfully.");
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["mobile", "order", orderId] }),
+        queryClient.invalidateQueries({ queryKey: ["mobile", "order-tracking", orderId] }),
+        queryClient.invalidateQueries({ queryKey: ["mobile", "customer-payments"] }),
+      ]);
+    },
+    onError: (error) => setMessage(getApiErrorMessage(error, "Payment could not be completed. You can retry again.")),
   });
   const reorderMutation = useMutation({
     mutationFn: () => postApi<unknown>(`/customers/orders/${orderId}/reorder`),
@@ -114,6 +147,7 @@ export default function OrderDetailScreen() {
               <Text style={styles.muted}>{order.paymentMethod} · {order.paymentStatus}</Text>
             </View>
             {!!message && <Text style={styles.action}>{message}</Text>}
+            {order.status === "PLACED" && order.paymentMethod === "ONLINE" && order.paymentStatus === "PENDING" ? <Pressable disabled={retryPayment.isPending} onPress={() => retryPayment.mutate()} style={styles.primary}><Text style={styles.primaryText}>{retryPayment.isPending ? "Opening secure checkout…" : "Retry online payment"}</Text></Pressable> : null}
             {order.status === "PLACED" ? <Pressable disabled={cancelMutation.isPending} onPress={() => cancelMutation.mutate()} style={styles.danger}><Text style={styles.dangerText}>{cancelMutation.isPending ? "Cancelling…" : "Cancel order"}</Text></Pressable> : null}
             <Pressable disabled={reorderMutation.isPending} onPress={() => reorderMutation.mutate()} style={styles.primary}><Text style={styles.primaryText}>{reorderMutation.isPending ? "Adding items…" : "Reorder these items"}</Text></Pressable>
           </>
