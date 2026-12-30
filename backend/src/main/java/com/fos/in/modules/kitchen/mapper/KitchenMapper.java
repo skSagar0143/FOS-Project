@@ -18,6 +18,7 @@ public class KitchenMapper {
 				.landmark(request.getLandmark()).city(request.getCity()).state(request.getState())
 				.postalCode(request.getPostalCode()).country(request.getCountry()).latitude(request.getLatitude())
 				.longitude(request.getLongitude()).logoUrl(request.getLogoUrl()).description(request.getDescription())
+				.fssaiLicenseNumber(request.getFssaiLicenseNumber())
 				.deliveryEnabled(request.getDeliveryEnabled()).maxDeliveryDistanceKm(request.getMaxDeliveryDistanceKm())
 				.deliveryFeePerKm(request.getDeliveryFeePerKm()).minimumOrderAmount(request.getMinimumOrderAmount())
 				.freeDeliveryEnabled(request.getFreeDeliveryEnabled())
@@ -48,6 +49,7 @@ public class KitchenMapper {
 		}
 
 		kitchen.setDescription(request.getDescription());
+		kitchen.setFssaiLicenseNumber(request.getFssaiLicenseNumber());
 
 		kitchen.setDeliveryEnabled(request.getDeliveryEnabled());
 		kitchen.setMaxDeliveryDistanceKm(request.getMaxDeliveryDistanceKm());
