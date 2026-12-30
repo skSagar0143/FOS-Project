@@ -14,7 +14,7 @@ import { getStoredRefreshToken, useAuthStore } from "@/stores/auth-store";
 import { useToast } from "@/providers/toast-provider";
 
 const navigation = [
-  { label: "Overview", href: "/admin", icon: LayoutDashboard },
+  { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
   { label: "Orders", href: "/admin/orders", icon: Package },
   { label: "Kitchens", href: "/admin/kitchens", icon: Store },
   { label: "Customers", href: "/admin/customers", icon: Users },
