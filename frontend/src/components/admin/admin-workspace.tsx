@@ -59,7 +59,8 @@ export function AdminWorkspace({ section }: { section: string }) {
   const [filters, setFilters] = useState<Record<string, string>>({});
   const [page, setPage] = useState(0);
   const [total, setTotal] = useState(0);
-  const [detail, setDetail] = useState<Row | null>(null);\n  const [actionBusy, setActionBusy] = useState<number | null>(null);
+  const [detail, setDetail] = useState<Row | null>(null);
+  const [actionBusy, setActionBusy] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
