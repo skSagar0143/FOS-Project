@@ -117,11 +117,14 @@ export default function RoleHomeScreen() {
         {error ? <View style={styles.errorBox}><Text style={styles.errorText}>Unable to load dashboard data. Check your backend connection and account permissions, then pull to refresh by reopening the app.</Text></View> : null}
 
         {role === "SUPER_ADMIN" ? (
+          <>
+          <Pressable onPress={() => router.push("/admin")} style={styles.primaryAction}><Text style={styles.primaryActionTitle}>Open admin workspace</Text><Text style={styles.primaryActionSub}>Platform overview and management tools</Text></Pressable>
           <View style={styles.quickGrid}>
             {["Users", "Orders", "Kitchens", "Payments", "Refunds"].map((label) => (
               <Pressable key={label} onPress={() => router.push(`/admin/${label.toLowerCase()}` as never)} style={styles.quickAction}><Text style={styles.quickActionText}>{label}</Text></Pressable>
             ))}
           </View>
+          </>
         ) : null}
 
         {role === "SUPER_ADMIN" && adminQuery.data ? (
@@ -166,6 +169,11 @@ export default function RoleHomeScreen() {
 
         {role === "DELIVERY_PERSON" ? (
           <>
+            <View style={styles.actionRow}>
+              <Pressable onPress={() => router.push("/messages")} style={styles.quickAction}><Text style={styles.quickActionText}>Messages</Text></Pressable>
+              <Pressable onPress={() => router.push("/notifications")} style={styles.quickAction}><Text style={styles.quickActionText}>Alerts</Text></Pressable>
+              <Pressable onPress={() => router.push("/account")} style={styles.quickAction}><Text style={styles.quickActionText}>Account</Text></Pressable>
+            </View>
             <Pressable onPress={() => router.push("/deliveries")} style={styles.primaryAction}><Text style={styles.primaryActionTitle}>Open delivery assignments</Text><Text style={styles.primaryActionSub}>Manage availability, pickups and active deliveries</Text></Pressable>
             <Text style={styles.sectionTitle}>Delivery status</Text>
             <View style={styles.kitchenCard}>
@@ -184,11 +192,21 @@ export default function RoleHomeScreen() {
         ) : null}
 
         {["KITCHEN_OWNER", "KITCHEN_MANAGER", "KITCHEN_STAFF"].includes(role) ? (
+          <>
+          <View style={styles.actionRow}>
+            <Pressable onPress={() => router.push("/messages")} style={styles.quickAction}><Text style={styles.quickActionText}>Messages</Text></Pressable>
+            <Pressable onPress={() => router.push("/notifications")} style={styles.quickAction}><Text style={styles.quickActionText}>Alerts</Text></Pressable>
+            <Pressable onPress={() => router.push("/account")} style={styles.quickAction}><Text style={styles.quickActionText}>Account</Text></Pressable>
+          </View>
           <Pressable onPress={() => router.push("/kitchen")} style={styles.primaryAction}><Text style={styles.primaryActionTitle}>Open kitchen workspace</Text><Text style={styles.primaryActionSub}>Orders, menu, inventory, staff and delivery operations</Text></Pressable>
         ) : null}
 
         {role === "CUSTOMER" ? (
           <>
+            <View style={styles.actionRow}>
+              <Pressable onPress={() => router.push("/messages")} style={styles.quickAction}><Text style={styles.quickActionText}>Messages</Text></Pressable>
+              <Pressable onPress={() => router.push("/notifications")} style={styles.quickAction}><Text style={styles.quickActionText}>Alerts</Text></Pressable>
+            </View>
             <Text style={styles.sectionTitle}>Start ordering</Text>
             <Pressable onPress={() => router.push("/menu")} style={styles.primaryAction}>
               <Text style={styles.primaryActionTitle}>Explore the menu</Text>
@@ -197,6 +215,13 @@ export default function RoleHomeScreen() {
             <View style={styles.actionRow}>
               <Pressable onPress={() => router.push("/orders")} style={styles.quickAction}><Text style={styles.quickActionText}>My orders</Text></Pressable>
               <Pressable onPress={() => router.push("/cart")} style={styles.quickAction}><Text style={styles.quickActionText}>My cart</Text></Pressable>
+              <Pressable onPress={() => router.push("/account")} style={styles.quickAction}><Text style={styles.quickActionText}>Account</Text></Pressable>
+              <Pressable onPress={() => router.push("/addresses")} style={styles.quickAction}><Text style={styles.quickActionText}>Addresses</Text></Pressable>
+              <Pressable onPress={() => router.push("/payments")} style={styles.quickAction}><Text style={styles.quickActionText}>Payments</Text></Pressable>
+              <Pressable onPress={() => router.push("/reviews")} style={styles.quickAction}><Text style={styles.quickActionText}>Reviews</Text></Pressable>
+              <Pressable onPress={() => router.push("/support")} style={styles.quickAction}><Text style={styles.quickActionText}>Support</Text></Pressable>
+              <Pressable onPress={() => router.push("/messages")} style={styles.quickAction}><Text style={styles.quickActionText}>Messages</Text></Pressable>
+              <Pressable onPress={() => router.push("/notifications")} style={styles.quickAction}><Text style={styles.quickActionText}>Alerts</Text></Pressable>
             </View>
             <View style={styles.kitchenCard}>
               <Text style={styles.cardTitle}>Your recent orders</Text>
