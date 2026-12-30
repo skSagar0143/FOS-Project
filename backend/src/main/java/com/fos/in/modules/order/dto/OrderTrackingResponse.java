@@ -1,6 +1,7 @@
 
 package com.fos.in.modules.order.dto;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -39,6 +40,10 @@ public class OrderTrackingResponse {
 	private LocalDateTime deliveryCompletedAt;
 
 	private String deliveryNote;
+
+	private BigDecimal currentDriverLatitude;
+	private BigDecimal currentDriverLongitude;
+	private LocalDateTime locationUpdatedAt;
 
 	// Whether customer should continue refreshing tracking
 	private boolean active;
