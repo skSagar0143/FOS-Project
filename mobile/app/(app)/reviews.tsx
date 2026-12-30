@@ -40,7 +40,7 @@ export default function ReviewsScreen() {
   const eligible = (orders.data?.content || []).filter((order) => order.status === "DELIVERED");
   const selectedOrder = eligible.find((order) => order.id === orderId);
   function startEdit(review: Review) {
-    setEditingReview(review); setReviewType(review.foodItemId != null ? "FOOD_ITEM" : "KITCHEN"); setRating(review.rating); setComment(review.comment || ""); setOrderId(review.orderId); setMessage("");
+    setEditingReview(review); setReviewType(review.foodItemId != null ? "FOOD_ITEM" : "KITCHEN"); setFoodItemId(review.foodItemId ?? null); setRating(review.rating); setComment(review.comment || ""); setOrderId(review.orderId); setMessage("");
   }
   function cancelEdit() { setEditingReview(null); setOrderId(null); setFoodItemId(null); setComment(""); setRating(5); }
   return (
