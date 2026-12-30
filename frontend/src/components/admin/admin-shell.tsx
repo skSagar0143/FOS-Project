@@ -147,19 +147,32 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <div className="flex items-center gap-3">
             <button onClick={() => setMobileOpen(true)} className="rounded-xl border border-[#eaded4] bg-white/70 p-2.5 text-[#5d4e45] lg:hidden dark:border-white/10 dark:bg-white/5 dark:text-white" aria-label="Open navigation"><Menu size={19} /></button>
             <div className="min-w-0"><p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#a18c80] sm:text-[10px] sm:tracking-[0.2em]">Admin workspace</p><p className="truncate text-xs font-bold text-[#292524] dark:text-[#faf7f2] sm:text-sm">Platform operations</p></div>
-            <nav aria-label="Admin top navigation" className="ml-2 hidden items-center gap-1 md:flex">
+            <nav aria-label="Admin top navigation" className="ml-1 flex max-w-[min(58vw,460px)] items-center gap-1 overflow-x-auto py-1 sm:ml-3 sm:max-w-none">
               <Link
                 href="/admin"
                 aria-current={pathname === "/admin" ? "page" : undefined}
                 className={cn(
-                  "inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold transition-colors",
+                  "inline-flex shrink-0 items-center gap-1.5 rounded-xl px-2.5 py-2 text-[11px] font-bold transition-colors sm:gap-2 sm:px-3 sm:text-xs",
                   pathname === "/admin"
                     ? "bg-[#fce4dc] text-[#b83c2b] dark:bg-[#542d25] dark:text-[#ff9a87]"
                     : "text-[#65574f] hover:bg-[#f5eee8] dark:text-[#c4b8ae] dark:hover:bg-white/10",
                 )}
               >
-                <LayoutDashboard size={16} />
+                <LayoutDashboard size={15} />
                 Dashboard
+              </Link>
+              <Link
+                href="/admin/kitchen-dashboard"
+                aria-current={pathname === "/admin/kitchen-dashboard" ? "page" : undefined}
+                className={cn(
+                  "inline-flex shrink-0 items-center gap-1.5 rounded-xl px-2.5 py-2 text-[11px] font-bold transition-colors sm:gap-2 sm:px-3 sm:text-xs",
+                  pathname === "/admin/kitchen-dashboard"
+                    ? "bg-[#fce4dc] text-[#b83c2b] dark:bg-[#542d25] dark:text-[#ff9a87]"
+                    : "text-[#65574f] hover:bg-[#f5eee8] dark:text-[#c4b8ae] dark:hover:bg-white/10",
+                )}
+              >
+                <Store size={15} />
+                Kitchen Dashboard
               </Link>
             </nav>
           </div>
