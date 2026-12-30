@@ -1,4 +1,3 @@
-
 package com.fos.in.modules.user.service;
 
 import java.util.List;
@@ -35,150 +34,119 @@ public class UserServiceImpl implements UserService {
 
 	@Override
 	public UserResponse registerUser(RegistrationRequest request) {
-
 		log.info("[USER SERVICE] UserServiceImpl.registerUser() - START");
 		if (!platformSettingsService.isCustomerRegistrationEnabled()) {
 			throw new IllegalStateException("Customer registration is temporarily disabled");
 		}
 
-		String email = request.getEmail() == null || request.getEmail().isBlank() ? null
-				: request.getEmail().trim().toLowerCase();
-
-		String phone = request.getPhone() == null || request.getPhone().isBlank() ? null : request.getPhone().trim();
-
+		String email = normalizeEmail(request.getEmail());
+		String phone = normalizePhone(request.getPhone());
 		if (email == null && phone == null) {
 			throw new IllegalArgumentException("Email or phone number is required");
 		}
-
-		if (email != null) {
-			log.info("[REPOSITORY CALL] UserRepository.existsByEmail()");
-			if (userRepository.existsByEmail(email)) {
-				throw new IllegalArgumentException("Email is already registered");
-			}
+		if (email != null && userRepository.existsByEmail(email)) {
+			throw new IllegalArgumentException("Email is already registered");
+		}
+		if (phone != null && userRepository.existsByPhone(phone)) {
+			throw new IllegalArgumentException("Phone number is already registered");
 		}
 
-		if (phone != null) {
-			log.info("[REPOSITORY CALL] UserRepository.existsByPhone()");
-			if (userRepository.existsByPhone(phone)) {
-				throw new IllegalArgumentException("Phone number is already registered");
-			}
-		}
-
-		log.info("[USER SERVICE] PasswordEncoder.encode()");
-
-		String encodedPassword = passwordEncoder.encode(request.getPassword());
-
-		User user = User.builder().fullName(request.getFullName().trim()).email(email).phone(phone)
-				.passwordHash(encodedPassword).role(UserRole.USER).status(UserStatus.ACTIVE).emailVerified(false)
-				.phoneVerified(false).failedLoginAttempts(0).build();
-
-		log.info("[REPOSITORY CALL] UserRepository.save()");
+		User user = User.builder()
+				.fullName(request.getFullName().trim())
+				.email(email)
+				.phone(phone)
+				.passwordHash(passwordEncoder.encode(request.getPassword()))
+				.role(UserRole.CUSTOMER)
+				.status(UserStatus.ACTIVE)
+				.emailVerified(false)
+				.phoneVerified(false)
+				.failedLoginAttempts(0)
+				.build();
 
 		User savedUser = userRepository.save(user);
-
-		log.info("[USER SERVICE] Registration successful. User ID: {}, Role: {}, Status: {}", savedUser.getId(),
-				savedUser.getRole(), savedUser.getStatus());
-
+		log.info("[USER SERVICE] Registration successful. User ID: {}, Role: {}, Status: {}",
+				savedUser.getId(), savedUser.getRole(), savedUser.getStatus());
 		log.info("[USER SERVICE] UserServiceImpl.registerUser() - END");
-
 		return userMapper.toResponse(savedUser);
 	}
 
 	@Override
 	@Transactional(readOnly = true)
 	public UserResponse getUserById(Long id) {
-
 		User user = userRepository.findById(id)
 				.orElseThrow(() -> new IllegalArgumentException("User not found with ID: " + id));
-
 		return userMapper.toResponse(user);
 	}
 
 	@Override
 	@Transactional(readOnly = true)
 	public List<UserResponse> getAllUsers() {
-
 		return userRepository.findAll().stream().map(userMapper::toResponse).toList();
 	}
 
 	@Override
 	public UserResponse createStaff(StaffRegistrationRequest request) {
-
-		// Check duplicate email
-		if (userRepository.existsByEmail(request.getEmail())) {
+		String email = normalizeEmail(request.getEmail());
+		String phone = normalizePhone(request.getPhone());
+		if (email != null && userRepository.existsByEmail(email)) {
 			throw new IllegalArgumentException("Email already registered");
 		}
-
-		// Check duplicate phone
-		if (userRepository.existsByPhone(request.getPhone())) {
+		if (phone != null && userRepository.existsByPhone(phone)) {
 			throw new IllegalArgumentException("Phone number already registered");
 		}
 
-		// Allow only staff roles
 		UserRole role;
-
 		try {
-			role = UserRole.valueOf(request.getRole().toUpperCase());
+			role = UserRole.valueOf(request.getRole().trim().toUpperCase());
 		} catch (IllegalArgumentException ex) {
 			throw new IllegalArgumentException("Invalid staff role");
 		}
-
-		if (role != UserRole.KITCHEN_MANAGER && role != UserRole.KITCHEN_STAFF && role != UserRole.DELIVERY_PERSON) {
+		if (role != UserRole.KITCHEN_MANAGER && role != UserRole.KITCHEN_STAFF
+				&& role != UserRole.DELIVERY_PERSON) {
 			throw new IllegalArgumentException("You cannot create this user role");
 		}
 
-		// Encode password
-		String encodedPassword = passwordEncoder.encode(request.getPassword());
-
-		// Create user
-		User user = userMapper.toEntity(request, encodedPassword, role);
-
-		// Staff accounts are active when created by the owner
+		User user = userMapper.toEntity(request, passwordEncoder.encode(request.getPassword()), role);
+		user.setEmail(email);
+		user.setPhone(phone);
 		user.setStatus(UserStatus.ACTIVE);
-
 		User savedUser = userRepository.save(user);
-
 		log.info("Staff account created successfully. User ID: {}, Role: {}", savedUser.getId(), savedUser.getRole());
-
 		return userMapper.toResponse(savedUser);
 	}
 
 	@Override
 	public UserResponse updateUserStatus(Long userId, UserStatusUpdateRequest request) {
-
-		User user = userRepository.findById(userId).orElseThrow(() -> new IllegalArgumentException("User not found"));
-
-		// Prevent changing the owner's own account through staff management
+		User user = userRepository.findById(userId)
+				.orElseThrow(() -> new IllegalArgumentException("User not found"));
 		if (user.getRole() == UserRole.KITCHEN_OWNER || user.getRole() == UserRole.SUPER_ADMIN) {
 			throw new IllegalArgumentException("Owner and super admin status cannot be changed here");
 		}
-
 		UserStatus newStatus = request.getStatus();
-
 		user.setStatus(newStatus);
-
-		// Reset temporary login lock information when reactivating
 		if (newStatus == UserStatus.ACTIVE) {
 			user.setFailedLoginAttempts(0);
 			user.setLockedUntil(null);
-		}
-
-		User updatedUser = userRepository.save(user);
-		if (newStatus != UserStatus.ACTIVE) {
+		} else {
 			refreshTokenService.revokeAllUserTokens(user);
 		}
+		User updatedUser = userRepository.save(user);
 		log.info("User status updated. User ID: {}, Status: {}", updatedUser.getId(), updatedUser.getStatus());
-
 		return userMapper.toResponse(updatedUser);
 	}
 
 	@Override
 	@Transactional(readOnly = true)
 	public List<UserResponse> getActiveKitchenOwners() {
+		return userRepository.findAllByRoleAndStatus(UserRole.KITCHEN_OWNER, UserStatus.ACTIVE)
+				.stream().map(userMapper::toResponse).toList();
+	}
 
-		log.info("Fetching active kitchen owners");
+	private String normalizeEmail(String email) {
+		return email == null || email.isBlank() ? null : email.trim().toLowerCase();
+	}
 
-		return userRepository.findAllByRoleAndStatus(UserRole.KITCHEN_OWNER, UserStatus.ACTIVE).stream()
-				.map(userMapper::toResponse).toList();
+	private String normalizePhone(String phone) {
+		return phone == null || phone.isBlank() ? null : phone.trim();
 	}
 }
