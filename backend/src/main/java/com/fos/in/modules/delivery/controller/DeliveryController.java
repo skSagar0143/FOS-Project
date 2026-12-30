@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.fos.in.modules.delivery.dto.CompleteDeliveryRequest;
 import com.fos.in.modules.delivery.dto.DeliveryAssignmentResponse;
 import com.fos.in.modules.delivery.dto.DeliveryAvailabilityRequest;
+import com.fos.in.modules.delivery.dto.DeliveryLocationUpdateRequest;
 import com.fos.in.modules.delivery.dto.DeliveryAvailabilityResponse;
 import com.fos.in.modules.delivery.dto.RespondDeliveryAssignmentRequest;
 import com.fos.in.modules.delivery.service.DeliveryService;
@@ -104,6 +105,14 @@ public class DeliveryController {
 
 		return ResponseEntity
 				.ok(deliveryService.completeDelivery(deliveryPersonId, assignmentId, request.getDeliveryNote()));
+	}
+
+	@PatchMapping("/{assignmentId}/location")
+	public ResponseEntity<Void> updateLocation(@AuthenticationPrincipal Jwt jwt,
+			@PathVariable Long assignmentId, @Valid @RequestBody DeliveryLocationUpdateRequest request) {
+		Long deliveryPersonId = jwt.getClaim("userId");
+		deliveryService.updateMyLocation(deliveryPersonId, assignmentId, request.getLatitude(), request.getLongitude());
+		return ResponseEntity.noContent().build();
 	}
 
 	@PostMapping("/{assignmentId}/collect-cash")
