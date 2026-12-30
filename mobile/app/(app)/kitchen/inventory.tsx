@@ -3,7 +3,7 @@ import { useState } from "react";
 import { router } from "expo-router";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { getApi, getApiErrorMessage, postApi } from "@/services/api";
+import { getApi, getApiErrorMessage, postApi, putApi } from "@/services/api";
 
 interface Kitchen { id: number; }
 interface InventoryItem { id: number; name: string; unit: string; currentStock: number; lowStockThreshold: number; lowStock: boolean; notes?: string; }
@@ -23,6 +23,14 @@ export default function KitchenInventoryScreen() {
   const create = useMutation({
     mutationFn: (payload: Payload) => postApi<InventoryItem, Payload>(`/kitchen/${kitchenId}/inventory`, payload),
     onSuccess: async () => { setName(""); setMessage("Inventory item added."); await client.invalidateQueries({ queryKey: ["mobile", "inventory", kitchenId] }); },
+    onError: (error) => setMessage(getApiErrorMessage(error)),
+  });
+  const adjust = useMutation({
+    mutationFn: ({ item, delta }: { item: InventoryItem; delta: number }) => putApi<InventoryItem, Payload>(`/kitchen/${kitchenId}/inventory/${item.id}`, {
+      name: item.name, unit: item.unit, currentStock: Math.max(0, Number(item.currentStock) + delta),
+      lowStockThreshold: item.lowStockThreshold, notes: item.notes || "",
+    }),
+    onSuccess: async () => client.invalidateQueries({ queryKey: ["mobile", "inventory", kitchenId] }),
     onError: (error) => setMessage(getApiErrorMessage(error)),
   });
   const remove = useMutation({
@@ -51,7 +59,7 @@ export default function KitchenInventoryScreen() {
         <Text style={styles.section}>Stock register</Text>
         {items.isLoading ? <ActivityIndicator color="#EA580C" /> : null}
         {(items.error || kitchens.error) ? <Text style={styles.error}>{getApiErrorMessage(items.error || kitchens.error)}</Text> : null}
-        {items.data?.map((item) => <View key={item.id} style={styles.item}><View style={{ flex: 1 }}><Text style={styles.itemName}>{item.name}</Text><Text style={styles.muted}>{item.currentStock} {item.unit} · Alert at {item.lowStockThreshold} {item.unit}</Text>{item.notes ? <Text style={styles.muted}>{item.notes}</Text> : null}</View><View style={{ alignItems: "flex-end" }}><Text style={[styles.stock, item.lowStock && styles.low]}>{item.lowStock ? "LOW STOCK" : "IN STOCK"}</Text><Pressable onPress={() => remove.mutate(item.id)}><Text style={styles.delete}>Deactivate</Text></Pressable></View></View>)}
+        {items.data?.map((item) => <View key={item.id} style={styles.item}><View style={{ flex: 1 }}><Text style={styles.itemName}>{item.name}</Text><Text style={styles.muted}>{item.currentStock} {item.unit} · Alert at {item.lowStockThreshold} {item.unit}</Text>{item.notes ? <Text style={styles.muted}>{item.notes}</Text> : null}</View><View style={{ alignItems: "flex-end" }}><Text style={[styles.stock, item.lowStock && styles.low]}>{item.lowStock ? "LOW STOCK" : "IN STOCK"}</Text><View style={styles.stockActions}><Pressable onPress={() => adjust.mutate({ item, delta: -1 })} style={styles.stockButton}><Text style={styles.stockButtonText}>−1</Text></Pressable><Pressable onPress={() => adjust.mutate({ item, delta: 1 })} style={styles.stockButton}><Text style={styles.stockButtonText}>+1</Text></Pressable></View><Pressable onPress={() => remove.mutate(item.id)}><Text style={styles.delete}>Deactivate</Text></Pressable></View></View>)}
       </ScrollView>
     </SafeAreaView>
   );
@@ -78,6 +86,9 @@ const styles = StyleSheet.create({
   muted: { color: "#64748B", fontSize: 10, marginTop: 5 },
   stock: { color: "#15803D", fontSize: 9, fontWeight: "900" },
   low: { color: "#B91C1C" },
+  stockActions: { flexDirection: "row", gap: 5, marginTop: 7 },
+  stockButton: { backgroundColor: "#FFF7ED", borderRadius: 7, paddingHorizontal: 8, paddingVertical: 5 },
+  stockButtonText: { color: "#C2410C", fontSize: 10, fontWeight: "900" },
   delete: { color: "#B91C1C", fontSize: 10, fontWeight: "800", marginTop: 8 },
   error: { color: "#B91C1C", fontSize: 12 },
 });
