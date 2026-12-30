@@ -5,6 +5,7 @@ import * as Location from "expo-location";
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View, ActivityIndicator, TextInput } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { getApi, getApiErrorMessage, patchApi, postApi } from "@/services/api";
+import { startBackgroundDeliveryLocationUpdates, stopBackgroundDeliveryLocationUpdates } from "@/services/location";
 
 interface Assignment {
   id: number; orderId: number; orderNumber: string; customerName: string; customerPhone: string;
@@ -41,7 +42,11 @@ export default function DeliveryDetailScreen() {
       if (kind === "collect-cash") return postApi<unknown>(`/delivery/assignments/${assignmentId}/collect-cash`);
       return postApi<Assignment, { deliveryNote: string }>(`/delivery/assignments/${assignmentId}/complete`, { deliveryNote: note.trim() });
     },
-    onSuccess: async () => { setActionError(""); await refresh(); },
+    onSuccess: async (_result, kind) => {
+      setActionError("");
+      if (kind === "complete") await stopBackgroundDeliveryLocationUpdates();
+      await refresh();
+    },
     onError: (error) => setActionError(getApiErrorMessage(error)),
   });
 
@@ -52,8 +57,14 @@ export default function DeliveryDetailScreen() {
     let mounted = true;
     let subscription: Location.LocationSubscription | null = null;
     (async () => {
-      const permission = await Location.requestForegroundPermissionsAsync();
+      const backgroundStarted = await startBackgroundDeliveryLocationUpdates(assignment.id);
       if (!mounted) return;
+      if (backgroundStarted) {
+        setLocationState("Background location sharing is active for this delivery. It stops when delivery is completed.");
+        return;
+      }
+
+      const permission = await Location.getForegroundPermissionsAsync();
       if (!permission.granted) {
         setLocationState("Location permission denied. Enable it in device settings to share delivery progress.");
         return;
@@ -65,19 +76,25 @@ export default function DeliveryDetailScreen() {
             const coordinates: Coordinates = { latitude: position.coords.latitude, longitude: position.coords.longitude };
             try {
               await patchApi<void, Coordinates>(`/delivery/assignments/${assignment.id}/location`, coordinates);
-              if (mounted) setLocationState("Sharing your latest location during this active delivery.");
+              if (mounted) setLocationState("Sharing your latest location while this delivery screen is open.");
             } catch {
               if (mounted) setLocationState("Could not update location. Check your network connection.");
             }
           },
         );
-        if (mounted) setLocationState("Location sharing is active while this screen is open.");
+        if (mounted) setLocationState("Foreground location sharing is active. Allow background location to continue sharing when the app is minimized.");
       } catch {
         if (mounted) setLocationState("Unable to start location updates on this device.");
       }
     })();
     return () => { mounted = false; subscription?.remove(); };
   }, [assignment?.id, assignment?.assignmentStatus, assignment?.orderStatus]);
+
+  useEffect(() => {
+    if (assignment?.assignmentStatus === "DELIVERED" || assignment?.orderStatus === "DELIVERED") {
+      void stopBackgroundDeliveryLocationUpdates();
+    }
+  }, [assignment?.assignmentStatus, assignment?.orderStatus]);
 
   function openNavigation() {
     if (!assignment) return;
