@@ -291,4 +291,57 @@ public interface CustomerOrderRepository extends JpaRepository<CustomerOrder, Lo
 	List<RecentOrderProjection> findRecentOrdersToday(@Param("kitchenId") Long kitchenId,
 			@Param("start") LocalDateTime start, @Param("end") LocalDateTime end, Pageable pageable);
 
+
+	// Kitchen-scoped report queries. All kitchen dashboards must use these methods
+	// instead of the platform-wide aggregates above.
+	long countByKitchenIdAndCreatedAtGreaterThanEqualAndCreatedAtLessThanAndPaymentStatusIn(
+			Long kitchenId, LocalDateTime start, LocalDateTime end, List<PaymentStatus> paymentStatuses);
+
+	@Query(value = """
+			SELECT DATE_FORMAT(created_at, '%Y-%m-%d') AS period,
+			       COUNT(id) AS totalOrders,
+			       COALESCE(SUM(total_amount), 0) AS revenue
+			FROM customer_orders
+			WHERE kitchen_id = :kitchenId AND created_at >= :start AND created_at < :end
+			  AND payment_status IN ('PAID', 'PARTIALLY_REFUNDED')
+			GROUP BY DATE(created_at) ORDER BY DATE(created_at)
+			""", nativeQuery = true)
+	List<RevenuePeriodProjection> getKitchenDailyRevenue(@Param("kitchenId") Long kitchenId,
+			@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+
+	@Query(value = """
+			SELECT DATE_FORMAT(created_at, '%x-W%v') AS period,
+			       COUNT(id) AS totalOrders,
+			       COALESCE(SUM(total_amount), 0) AS revenue
+			FROM customer_orders
+			WHERE kitchen_id = :kitchenId AND created_at >= :start AND created_at < :end
+			  AND payment_status IN ('PAID', 'PARTIALLY_REFUNDED')
+			GROUP BY YEARWEEK(created_at, 3) ORDER BY YEARWEEK(created_at, 3)
+			""", nativeQuery = true)
+	List<RevenuePeriodProjection> getKitchenWeeklyRevenue(@Param("kitchenId") Long kitchenId,
+			@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+
+	@Query(value = """
+			SELECT DATE_FORMAT(created_at, '%Y-%m') AS period,
+			       COUNT(id) AS totalOrders,
+			       COALESCE(SUM(total_amount), 0) AS revenue
+			FROM customer_orders
+			WHERE kitchen_id = :kitchenId AND created_at >= :start AND created_at < :end
+			  AND payment_status IN ('PAID', 'PARTIALLY_REFUNDED')
+			GROUP BY YEAR(created_at), MONTH(created_at) ORDER BY YEAR(created_at), MONTH(created_at)
+			""", nativeQuery = true)
+	List<RevenuePeriodProjection> getKitchenMonthlyRevenue(@Param("kitchenId") Long kitchenId,
+			@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+
+	@Query(value = """
+			SELECT payment_method AS paymentMethod, COUNT(id) AS totalOrders,
+			       COALESCE(SUM(total_amount), 0) AS totalAmount
+			FROM customer_orders
+			WHERE kitchen_id = :kitchenId AND created_at >= :start AND created_at < :end
+			  AND payment_status IN ('PAID', 'PARTIALLY_REFUNDED')
+			GROUP BY payment_method ORDER BY payment_method
+			""", nativeQuery = true)
+	List<PaymentMethodProjection> getKitchenPaymentMethodBreakdown(@Param("kitchenId") Long kitchenId,
+			@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+
 }
