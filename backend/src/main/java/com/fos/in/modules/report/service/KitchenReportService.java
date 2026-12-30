@@ -10,11 +10,11 @@ import com.fos.in.modules.report.dto.RevenueReportResponse;
 
 public interface KitchenReportService {
 
-	RevenueReportResponse getRevenueReport(LocalDate startDate, LocalDate endDate, String groupBy);
+	RevenueReportResponse getRevenueReport(Long kitchenId, Long userId, LocalDate startDate, LocalDate endDate, String groupBy);
 
-	OrderStatisticsResponse getOrderStatistics(LocalDate startDate, LocalDate endDate);
+	OrderStatisticsResponse getOrderStatistics(Long kitchenId, Long userId, LocalDate startDate, LocalDate endDate);
 
-	List<BestSellingFoodResponse> getBestSellingFoods(LocalDate startDate, LocalDate endDate, int limit);
+	List<BestSellingFoodResponse> getBestSellingFoods(Long kitchenId, Long userId, LocalDate startDate, LocalDate endDate, int limit);
 
-	List<PaymentMethodReportResponse> getPaymentMethodReport(LocalDate startDate, LocalDate endDate);
+	List<PaymentMethodReportResponse> getPaymentMethodReport(Long kitchenId, Long userId, LocalDate startDate, LocalDate endDate);
 }
