@@ -5,6 +5,7 @@ import { Download, Filter, Search, SlidersHorizontal, ArrowUpRight, ChevronDown,
 import { GlassCard } from "@/components/common/glass-card";
 import { SectionHeading } from "@/components/common/section-heading";
 import { sectionConfigs, type AdminRecord, type AdminSection } from "@/components/admin/admin-data";
+import { SearchInput, SelectInput } from "@/components/form";
 
 function StatusBadge({ status }: { status: string }) {
   const normalized = status.toLowerCase();
@@ -61,8 +62,8 @@ export function AdminWorkspace({ section }: { section: string }) {
         <div className="flex flex-col gap-4 border-b border-border p-5 sm:p-6">
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center"><div><h2 className="text-base font-extrabold text-foreground">{config.title} directory</h2><p className="mt-1 text-xs text-muted-foreground">Search, filter and export the currently visible records.</p></div><button onClick={() => { setSearch(""); setFilter(config.filters[0]); setNotice(""); }} className="inline-flex items-center gap-2 self-start rounded-lg border border-border px-3 py-2 text-[11px] font-bold text-muted-foreground hover:bg-muted"><RefreshCw size={13}/> Reset filters</button></div>
           <div className="flex flex-col gap-3 md:flex-row">
-            <label className="relative min-w-0 flex-1"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"/><input value={search} onChange={(event)=>setSearch(event.target.value)} placeholder={config.searchPlaceholder} className="h-11 w-full rounded-xl border border-border bg-white/70 pl-10 pr-4 text-xs font-medium text-foreground outline-none transition placeholder:text-muted-foreground focus:border-[#e87963] focus:ring-2 focus:ring-[#f05a43]/10 dark:bg-black/10"/></label>
-            <label className="relative flex items-center gap-2 rounded-xl border border-border bg-white/70 px-3 dark:bg-black/10"><Filter size={15} className="text-muted-foreground"/><select value={filter} onChange={(event)=>setFilter(event.target.value)} className="h-11 min-w-[150px] appearance-none bg-transparent pr-6 text-xs font-semibold text-foreground outline-none">{config.filters.map((item)=><option key={item} value={item}>{item}</option>)}</select><ChevronDown size={13} className="pointer-events-none absolute right-3 text-muted-foreground"/></label>
+            <div className="min-w-0 flex-1"><SearchInput aria-label="Search records" value={search} onChange={(event)=>setSearch(event.target.value)} placeholder={config.searchPlaceholder} className="h-11 bg-white/70 text-xs font-medium dark:bg-black/10"/></div>
+            <div className="min-w-[170px]"><SelectInput aria-label="Filter records" value={filter} onChange={(event)=>setFilter(event.target.value)} options={config.filters.map((item)=>({ value: item, label: item }))} className="h-11 bg-white/70 text-xs font-semibold dark:bg-black/10"/></div>
           </div>
           {notice && <p role="status" className="text-xs font-semibold text-[#47714c] dark:text-[#bce1c0]">{notice}</p>}
         </div>
