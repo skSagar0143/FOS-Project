@@ -59,7 +59,8 @@ const backgroundOptions: { value: BackgroundPreset; label: string; color: string
 function AppearanceSettings({ onClose }: { onClose: () => void }) {
   const { theme, setTheme } = useTheme();
   const settings = useSettingsStore();
-  const [activeTab, setActiveTab] = useState<"appearance" | "navigation">("appearance");\n  const sidebarExpanded = settings.sidebarExpanded;
+  const [activeTab, setActiveTab] = useState<"appearance" | "navigation">("appearance");
+  const sidebarExpanded = settings.sidebarExpanded;
 
   const selectClass = "w-full rounded-xl border border-[var(--color-glass-border)] bg-[var(--color-surface-raised)] px-3 py-2 text-xs font-semibold text-[var(--color-text-primary)] outline-none focus:ring-2 focus:ring-[var(--color-accent)]/40";
 
@@ -126,7 +127,8 @@ export function KitchenShell({ children }: { children: ReactNode }) {
   const [loggingOut, setLoggingOut] = useState(false);
   const user = useAuthStore((state) => state.user);
   const clearSession = useAuthStore((state) => state.clearSession);
-  const sidebarExpanded = useSettingsStore((state) => state.sidebarExpanded);\n  const setSidebarExpanded = useSettingsStore((state) => state.setSidebarExpanded);
+  const sidebarExpanded = useSettingsStore((state) => state.sidebarExpanded);
+  const setSidebarExpanded = useSettingsStore((state) => state.setSidebarExpanded);
   const { toast } = useToast();
 
   const handleLogout = async () => {
