@@ -7,7 +7,8 @@ import { useAuthStore } from "@/stores/auth-store";
 
 /**
  * Shared Axios client for all FoodOrderSystem backend requests.
- * Access tokens remain in memory; the refresh token is scoped to the browser tab.
+ * Tenant identity is a routing hint; the backend must validate it against
+ * its tenant registry and the authenticated token.
  */
 export const apiClient = axios.create({
   baseURL: env.apiBaseUrl,
@@ -15,10 +16,12 @@ export const apiClient = axios.create({
   withCredentials: true,
   headers: {
     Accept: "application/json",
+    "X-Tenant-ID": env.tenantId,
   },
 });
 
 apiClient.interceptors.request.use((config) => {
+  config.headers["X-Tenant-ID"] = env.tenantId;
   const accessToken = useAuthStore.getState().accessToken;
   if (accessToken) {
     config.headers.Authorization = `Bearer ${accessToken}`;
