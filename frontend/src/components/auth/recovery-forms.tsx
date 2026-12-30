@@ -12,9 +12,13 @@ import { TextInput } from "@/components/form";
 import { authApi } from "@/services/auth-api";
 import { useToast } from "@/providers/toast-provider";
 
-const forgotSchema = z.object({ email: z.email("Enter a valid email address.") });
+const identifierSchema = z.string().trim().min(1, "Enter your email or mobile number.").refine(
+  (value) => z.email().safeParse(value).success || /^[6-9]\d{9}$/.test(value),
+  "Enter a valid email address or 10-digit Indian mobile number.",
+);
+const forgotSchema = z.object({ identifier: identifierSchema });
 const resetSchema = z.object({
-  email: z.email("Enter the email address linked to your account."),
+  identifier: identifierSchema,
   otp: z.string().regex(/^\d{6}$/, "Enter the 6-digit OTP."),
   newPassword: z.string().min(8, "Password must contain at least 8 characters."),
   confirmPassword: z.string().min(1, "Please confirm your password."),
@@ -46,7 +50,7 @@ export function ForgotPasswordForm() {
 
   async function onSubmit(values: ForgotValues) {
     try {
-      const response = await authApi.forgotPassword<{ message?: string }>({ email: values.email.trim().toLowerCase() });
+      const response = await authApi.forgotPassword<{ message?: string }>({ identifier: values.identifier.trim() });
       setNotice(response.message || "If the account exists, password reset instructions have been sent.");
     } catch (error) {
       toast("error", "Could not request password reset", errorMessage(error));
@@ -56,9 +60,9 @@ export function ForgotPasswordForm() {
   return (
     <form className="space-y-5" onSubmit={handleSubmit(onSubmit)} noValidate>
       <div>
-        <label className={labelClass} htmlFor="forgot-email">Email address</label>
-        <div className="relative"><Mail className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><TextInput id="forgot-email" type="email" autoComplete="email" placeholder="you@example.com" className={fieldClass + " mt-0 pl-11"} {...register("email")} /></div>
-        {errors.email && <p className={errorClass}>{errors.email.message}</p>}
+        <label className={labelClass} htmlFor="forgot-identifier">Email or mobile number</label>
+        <div className="relative"><Mail className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><TextInput id="forgot-identifier" autoComplete="username" placeholder="you@example.com or 9876543210" className={fieldClass + " mt-0 pl-11"} {...register("identifier")} /></div>
+        {errors.identifier && <p className={errorClass}>{errors.identifier.message}</p>}
       </div>
       {notice && <p role="status" className="rounded-xl border border-secondary/30 bg-secondary/10 px-4 py-3 text-sm font-semibold text-foreground">{notice}</p>}
       <button type="submit" className={submitClass} disabled={isSubmitting}>{isSubmitting ? "Sending..." : "Send reset instructions"} <span aria-hidden="true">→</span></button>
@@ -77,7 +81,7 @@ export function ResetPasswordForm() {
   async function onSubmit(values: ResetValues) {
     try {
       const response = await authApi.resetPassword<{ message?: string }>({
-        email: values.email.trim().toLowerCase(),
+        identifier: values.identifier.trim(),
         otp: values.otp.trim(),
         newPassword: values.newPassword,
         confirmPassword: values.confirmPassword,
@@ -92,13 +96,13 @@ export function ResetPasswordForm() {
   return (
     <form className="space-y-5" onSubmit={handleSubmit(onSubmit)} noValidate>
       <div>
-        <label className={labelClass} htmlFor="reset-email">Email address</label>
-        <TextInput id="reset-email" type="email" autoComplete="email" placeholder="you@example.com" className={fieldClass + " mt-0"} {...register("email")} />
-        {errors.email && <p className={errorClass}>{errors.email.message}</p>}
+        <label className={labelClass} htmlFor="reset-identifier">Email or mobile number</label>
+        <TextInput id="reset-identifier" autoComplete="username" placeholder="you@example.com or 9876543210" className={fieldClass + " mt-0"} {...register("identifier")} />
+        {errors.identifier && <p className={errorClass}>{errors.identifier.message}</p>}
       </div>
       <div>
         <label className={labelClass} htmlFor="reset-otp">6-digit OTP</label>
-        <div className="relative"><KeyRound className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><TextInput id="reset-otp" inputMode="numeric" maxLength={6} placeholder="Enter OTP from your email" className={fieldClass + " mt-0 pl-11"} {...register("otp")} /></div>
+        <div className="relative"><KeyRound className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><TextInput id="reset-otp" inputMode="numeric" maxLength={6} placeholder="Enter OTP" className={fieldClass + " mt-0 pl-11"} {...register("otp")} /></div>
         {errors.otp && <p className={errorClass}>{errors.otp.message}</p>}
       </div>
       <div>
