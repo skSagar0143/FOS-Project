@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import {
-  Check, ChefHat, Clock3, Eye, LoaderCircle, PackageCheck, RefreshCw,
-  Search, ShoppingBag, X, XCircle,
+  Check, ChefHat, Eye, LoaderCircle, PackageCheck, RefreshCw,
+  ShoppingBag, X, XCircle,
 } from "lucide-react";
 import { GlassCard } from "@/components/common/glass-card";
 import { SectionHeading } from "@/components/common/section-heading";
