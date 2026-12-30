@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import {
-  Activity, Bell, ChevronDown, ChevronLeft, CircleHelp, CreditCard,
+  Activity, Bell, ChevronDown, ChevronLeft, CreditCard,
   LayoutDashboard, LogOut, Menu, MessageSquare, Package, Settings, ShieldCheck,
   Store, Truck, Users, X, LoaderCircle,
 } from "lucide-react";
@@ -176,7 +176,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
               {profileOpen && <div className="fixed inset-0 z-[80] bg-black/30 backdrop-blur-[2px]" onMouseDown={(event) => { if (event.target === event.currentTarget) setProfileOpen(false); }}>
                 <div role="dialog" aria-modal="true" aria-label="User account menu" className="absolute right-3 top-[84px] w-64 overflow-hidden rounded-2xl border border-[#eaded4] bg-[#fffaf5]/95 shadow-2xl backdrop-blur-2xl dark:border-white/10 dark:bg-[#211d1a]/95 sm:right-6">
                   <div className="border-b border-[#eaded4] p-4 dark:border-white/10"><p className="truncate text-sm font-bold text-[#292524] dark:text-[#faf7f2]">{displayName}</p><p className="mt-1 truncate text-[11px] text-[#88776d] dark:text-[#b9aaa0]">{user?.email || user?.phone || "Administrator account"}</p><span className="mt-2 inline-flex rounded-full bg-[#f05a43]/10 px-2 py-1 text-[9px] font-bold capitalize text-[#b83c2b] dark:text-[#ff9a87]">{roleLabel}</span></div>
-                  <div className="p-2"><Link href="/admin/settings" onClick={() => setProfileOpen(false)} className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold text-[#65574f] hover:bg-[#f5eee8] dark:text-[#e7ded7] dark:hover:bg-white/10"><Settings size={15}/>Platform settings</Link><button onClick={handleLogout} disabled={loggingOut} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-bold text-red-500 hover:bg-red-500/10 disabled:opacity-60">{loggingOut ? <LoaderCircle size={15} className="animate-spin"/> : <LogOut size={15}/ >}{loggingOut ? "Signing out..." : "Sign out"}</button></div>
+                  <div className="p-2"><Link href="/admin/settings" onClick={() => setProfileOpen(false)} className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold text-[#65574f] hover:bg-[#f5eee8] dark:text-[#e7ded7] dark:hover:bg-white/10"><Settings size={15}/>Platform settings</Link><button onClick={handleLogout} disabled={loggingOut} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-bold text-red-500 hover:bg-red-500/10 disabled:opacity-60">{loggingOut ? <LoaderCircle size={15} className="animate-spin"/> : <LogOut size={15}/>}{loggingOut ? "Signing out..." : "Sign out"}</button></div>
                 </div>
               </div>}
             </div>
