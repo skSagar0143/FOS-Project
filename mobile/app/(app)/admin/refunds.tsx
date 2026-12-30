@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { apiClient, getApi, getApiErrorMessage } from "@/services/api";
-interface Refund { id: number; orderNumber: string; customerName: string; amount: number; currency: string; refundStatus: string; reason?: string; createdAt: string; }
+interface Refund { id: number; paymentId: number; orderNumber: string; customerName: string; amount: number; currency: string; refundStatus: string; reason?: string; createdAt: string; }
 interface Page<T> { content: T[]; totalElements: number; }
 export default function AdminRefundsScreen() {
   const client = useQueryClient();
