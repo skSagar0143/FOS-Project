@@ -1,3 +1,4 @@
+import axios from "axios";
 import * as Location from "expo-location";
 import * as SecureStore from "expo-secure-store";
 import * as TaskManager from "expo-task-manager";
@@ -25,8 +26,17 @@ if (!TaskManager.isTaskDefined(DELIVERY_LOCATION_TASK)) {
         { latitude: latest.coords.latitude, longitude: latest.coords.longitude },
         { headers: { Authorization: `Bearer ${accessToken}` } },
       );
-    } catch {
-      // Location samples are best-effort; the next scheduled sample can retry.
+    } catch (cause) {
+      if (axios.isAxiosError(cause) && [401, 403, 404, 409].includes(cause.response?.status || 0)) {
+        try {
+          if (await Location.hasStartedLocationUpdatesAsync(DELIVERY_LOCATION_TASK)) {
+            await Location.stopLocationUpdatesAsync(DELIVERY_LOCATION_TASK);
+          }
+        } finally {
+          await SecureStore.deleteItemAsync(ACTIVE_ASSIGNMENT_KEY);
+        }
+      }
+      // Network failures are best-effort; the next scheduled sample can retry.
     }
   });
 }
