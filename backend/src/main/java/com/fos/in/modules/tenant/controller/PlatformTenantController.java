@@ -11,6 +11,10 @@ import org.springframework.web.bind.annotation.RestController;
 import com.fos.in.modules.tenant.dto.TenantCreateRequest;
 import com.fos.in.modules.tenant.dto.TenantResponse;
 import com.fos.in.modules.tenant.service.TenantProvisioningService;
+import com.fos.in.modules.tenant.dto.TenantOwnerCreateRequest;
+import com.fos.in.modules.tenant.dto.TenantOwnerResponse;
+import com.fos.in.modules.tenant.service.TenantOwnerProvisioningService;
+import org.springframework.web.bind.annotation.PathVariable;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 @RestController
@@ -19,10 +23,18 @@ import lombok.RequiredArgsConstructor;
 @PreAuthorize("hasRole('SUPER_ADMIN')")
 public class PlatformTenantController {
     private final TenantProvisioningService tenantProvisioningService;
+    private final TenantOwnerProvisioningService tenantOwnerProvisioningService;
     @PostMapping
     public ResponseEntity<TenantResponse> createTenant(@Valid @RequestBody TenantCreateRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(tenantProvisioningService.create(request));
     }
+    @PostMapping("/{tenantId}/owner")
+    public ResponseEntity<TenantOwnerResponse> createTenantOwner(@PathVariable String tenantId,
+            @Valid @RequestBody TenantOwnerCreateRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(tenantOwnerProvisioningService.createOwner(tenantId, request));
+    }
+
     @GetMapping
     public ResponseEntity<List<TenantResponse>> getTenants() {
         return ResponseEntity.ok(tenantProvisioningService.findAll());
