@@ -289,8 +289,8 @@ public class DeliveryServiceImpl implements DeliveryService {
 				|| order.getStatus() != OrderStatus.OUT_FOR_DELIVERY) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "Pick up this order before completing delivery");
 		}
-		if (order.getPaymentMethod() == PaymentMethod.COD && order.getPaymentStatus() != PaymentStatus.PAID) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT, "Collect the cash payment before marking this order delivered");
+		if (order.getPaymentStatus() != PaymentStatus.PAID) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "Complete or collect the payment before marking this order delivered");
 		}
 
 		LocalDateTime deliveredAt = LocalDateTime.now();
