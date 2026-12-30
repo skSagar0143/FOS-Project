@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { CreditCard, Eye, LoaderCircle, Plus, RefreshCw, X } from "lucide-react";
 import { GlassCard } from "@/components/common/glass-card";
 import { SectionHeading } from "@/components/common/section-heading";
@@ -48,7 +48,7 @@ export function AdminRefundManagement() {
 
   useEffect(() => { void load(); }, [load]);
 
-  async function initiateRefund(event: React.FormEvent<HTMLFormElement>) {
+  async function initiateRefund(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!paymentId.trim() || Number(paymentId) <= 0) { setError("Enter a valid payment ID."); return; }
     setSaving(true); setError("");
