@@ -503,7 +503,12 @@ public class OrderServiceImpl implements OrderService {
 		if (assignment != null
 				&& assignment.getAssignmentStatus() != DeliveryAssignmentStatus.REJECTED) {
 
-			if (assignment.getDeliveryPerson() != null) {
+			DeliveryAssignmentStatus assignmentStatus = assignment.getAssignmentStatus();
+			boolean driverAccepted = assignmentStatus == DeliveryAssignmentStatus.ACCEPTED
+					|| assignmentStatus == DeliveryAssignmentStatus.PICKED_UP
+					|| assignmentStatus == DeliveryAssignmentStatus.DELIVERED
+					|| (assignmentStatus == null && assignment.getPickedUpAt() != null);
+			if (driverAccepted && assignment.getDeliveryPerson() != null) {
 				deliveryPersonName = assignment.getDeliveryPerson().getFullName();
 				deliveryPersonPhone = assignment.getDeliveryPerson().getPhone();
 			}
