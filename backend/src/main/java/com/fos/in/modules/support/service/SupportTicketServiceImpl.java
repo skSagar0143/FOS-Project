@@ -6,6 +6,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.fos.in.modules.admin.service.PlatformSettingsService;
+import com.fos.in.modules.admin.enums.AdminAuditAction;
+import com.fos.in.modules.admin.enums.AdminAuditTargetType;
+import com.fos.in.modules.admin.service.AdminAuditLogService;
 import com.fos.in.modules.support.dto.SupportTicketCreateRequest;
 import com.fos.in.modules.support.dto.SupportTicketResponse;
 import com.fos.in.modules.support.dto.SupportTicketUpdateRequest;
@@ -25,6 +28,7 @@ public class SupportTicketServiceImpl implements SupportTicketService {
 	private final SupportTicketRepository supportTicketRepository;
 	private final UserRepository userRepository;
 	private final PlatformSettingsService platformSettingsService;
+	private final AdminAuditLogService adminAuditLogService;
 
 	@Override
 	public SupportTicketResponse create(Long requesterId, SupportTicketCreateRequest request) {
@@ -73,7 +77,10 @@ public class SupportTicketServiceImpl implements SupportTicketService {
 		} else {
 			ticket.setResolvedAt(null);
 		}
-		return map(supportTicketRepository.save(ticket));
+		SupportTicket saved = supportTicketRepository.save(ticket);
+		adminAuditLogService.logForUser(admin, AdminAuditAction.SUPPORT_TICKET_UPDATED,
+				AdminAuditTargetType.SUPPORT_TICKET, saved.getId(), "Support ticket updated: " + saved.getTicketNumber());
+		return map(saved);
 	}
 
 	private SupportTicket findTicket(Long id) {
