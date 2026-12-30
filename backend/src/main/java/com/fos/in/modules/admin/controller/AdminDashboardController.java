@@ -15,7 +15,7 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequestMapping("/api/admin/dashboard")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'KITCHEN_OWNER', 'KITCHEN_MANAGER', 'KITCHEN_STAFF')")
+@PreAuthorize("hasRole('SUPER_ADMIN')")
 public class AdminDashboardController {
 
 	private final AdminDashboardService adminDashboardService;
