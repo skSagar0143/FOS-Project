@@ -5,6 +5,7 @@ import { Download, RefreshCw, Search, X, LoaderCircle, Eye } from "lucide-react"
 import { GlassCard } from "@/components/common/glass-card";
 import { SectionHeading } from "@/components/common/section-heading";
 import { AdminKitchenManagement } from "@/components/admin/admin-kitchen-management";
+import { AdminReports } from "@/components/admin/admin-reports";
 import { SearchInput, SelectInput } from "@/components/form";
 import { getApi, patchApi } from "@/services/api";
 
@@ -20,7 +21,7 @@ const configs: Record<string, Config> = {
   users: { title: "User management", description: "Search platform accounts, review roles and manage account access.", endpoint: "/admin/users", detail: "/admin/users", search: "search", filters: [{ label: "Role", param: "role", values: ["SUPER_ADMIN","KITCHEN_OWNER","KITCHEN_MANAGER","KITCHEN_STAFF","DELIVERY_PERSON","CUSTOMER"] }, { label: "Account status", param: "status", values: ["ACTIVE","PENDING","LOCKED","DISABLED"] }], statusAction: { endpoint: "/admin/users", statusKey: "status" } },
   refunds: { title: "Refund management", description: "Review refund records and provider processing outcomes. Refund execution is not exposed by the current backend.", endpoint: "/admin/refunds", detail: "/admin/refunds", search: "search", filters: [{ label: "Refund status", param: "refundStatus", values: ["PENDING","PROCESSED","FAILED"] }] },
   "security-events": { title: "Security events", description: "Monitor authentication and platform security events.", endpoint: "/admin/security-events" },
-  reports: { title: "Reports & analytics", description: "Revenue analytics from the platform reporting service.", endpoint: "/admin/reports/revenue" },
+  reports: { title: "Reports & analytics", description: "Platform analytics.", endpoint: "" },
   support: { title: "Support inbox", description: "Support ticket workflow is not yet available in the backend.", endpoint: "" },
   settings: { title: "Audit logs", description: "Review platform administration activity.", endpoint: "/admin/audit-logs", search: "search" },
 };
@@ -113,6 +114,7 @@ export function AdminWorkspace({ section }: { section: string }) {
   }
 
   if (section === "kitchens") return <AdminKitchenManagement />;
+  if (section === "reports") return <AdminReports />;
   if (!config) return <GlassCard padding="lg"><p className="text-sm font-bold">Unknown admin section</p></GlassCard>;
 
   const columns = rows.length ? Object.keys(rows[0]).filter((key) => !["id"].includes(key)).slice(0, 7) : [];
