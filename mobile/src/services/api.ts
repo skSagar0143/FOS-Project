@@ -56,6 +56,11 @@ apiClient.interceptors.response.use(
   },
 );
 
+export async function restoreSession(): Promise<boolean> {
+  const token = await refreshAccessToken();
+  return Boolean(token);
+}
+
 export async function getApi<T>(path: string): Promise<T> {
   return (await apiClient.get<T>(path)).data;
 }
