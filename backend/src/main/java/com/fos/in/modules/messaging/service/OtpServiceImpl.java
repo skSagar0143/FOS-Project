@@ -93,6 +93,7 @@ public class OtpServiceImpl implements OtpService {
 	}
 
 	@Override
+	@Transactional(noRollbackFor = { IllegalArgumentException.class, IllegalStateException.class })
 	public void verifyOtp(Long userId, OtpPurpose purpose, String otp) {
 
 		if (otp == null || !otp.matches("\\d{6}")) {
