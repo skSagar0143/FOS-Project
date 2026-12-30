@@ -281,8 +281,8 @@ function DashboardContent({ data }: { data: AdminDashboardResponse }) {
             </div>
           </div>
           <div className="mt-5 flex flex-wrap gap-2">
-            <Link href="/admin/customers" className="rounded-xl border border-border px-3 py-2 text-[11px] font-bold text-foreground hover:bg-muted">Review users</Link>
-            <Link href="/admin/payments" className="rounded-xl border border-border px-3 py-2 text-[11px] font-bold text-foreground hover:bg-muted">Review refunds</Link>
+            <Link href="/admin/users" className="rounded-xl border border-border px-3 py-2 text-[11px] font-bold text-foreground hover:bg-muted">Review users</Link>
+            <Link href="/admin/refunds" className="rounded-xl border border-border px-3 py-2 text-[11px] font-bold text-foreground hover:bg-muted">Review refunds</Link>
           </div>
           <div className="mt-5 flex items-center gap-2 border-t border-border pt-4 text-[10px] text-muted-foreground">
             <ArrowUpRight size={13} /> Pending attention count: {formatNumber(pendingActions)}
