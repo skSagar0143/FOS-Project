@@ -71,8 +71,8 @@ public class DeliveryServiceImpl implements DeliveryService {
 
 		User deliveryPerson = getUserOrThrow(request.getDeliveryPersonId());
 
-		if (deliveryPerson.getRole() != UserRole.DELIVERY_PERSON) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selected user is not a delivery person");
+		if (deliveryPerson.getRole() != UserRole.DELIVERY_PERSON || deliveryPerson.getStatus() != UserStatus.ACTIVE) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selected user is not an active delivery person");
 		}
 
 		DeliveryAssignment assignment = new DeliveryAssignment();
