@@ -7,6 +7,7 @@ import { SectionHeading } from "@/components/common/section-heading";
 import { AdminKitchenManagement } from "@/components/admin/admin-kitchen-management";
 import { AdminReports } from "@/components/admin/admin-reports";
 import { AdminSecurityEvents } from "@/components/admin/admin-security-events";
+import { AdminSupportInbox } from "@/components/admin/admin-support-inbox";
 import { SearchInput, SelectInput } from "@/components/form";
 import { getApi, patchApi } from "@/services/api";
 
@@ -118,6 +119,7 @@ export function AdminWorkspace({ section }: { section: string }) {
   if (section === "kitchens") return <AdminKitchenManagement />;
   if (section === "reports") return <AdminReports />;
   if (section === "security-events") return <AdminSecurityEvents />;
+  if (section === "support") return <AdminSupportInbox />;
   if (!config) return <GlassCard padding="lg"><p className="text-sm font-bold">Unknown admin section</p></GlassCard>;
 
   const columns = rows.length ? Object.keys(rows[0]).filter((key) => !["id"].includes(key)).slice(0, 7) : [];
