@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import * as Location from "expo-location";
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View, ActivityIndicator, TextInput } from "react-native";
+import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View, ActivityIndicator, TextInput } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { getApi, getApiErrorMessage, patchApi, postApi } from "@/services/api";
 import { startBackgroundDeliveryLocationUpdates, stopBackgroundDeliveryLocationUpdates } from "@/services/location";
