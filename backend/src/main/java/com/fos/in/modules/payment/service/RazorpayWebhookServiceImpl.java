@@ -229,8 +229,8 @@ public class RazorpayWebhookServiceImpl implements RazorpayWebhookService {
 				NotificationType.PAYMENT_SUCCESS, "ORDER", order.getId());
 
 		if (order.getStatus() == com.fos.in.modules.order.enums.OrderStatus.CANCELLED) {
-			RefundResponse refund = refundCancelledOrder(payment, order);
-			log.info("Late payment for cancelled order {} was refunded with status {}", order.getOrderNumber(),
+			RefundResponse refund = refundInactiveOrder(payment, order);
+			log.info("Late payment for cancelled or rejected order {} was refunded with status {}", order.getOrderNumber(),
 					refund.getRefundStatus());
 		} else {
 			notifyKitchenOfPaidOrder(order);
@@ -240,7 +240,7 @@ public class RazorpayWebhookServiceImpl implements RazorpayWebhookService {
 
 	private RefundResponse refundCancelledOrder(Payment payment, CustomerOrder order) {
 		RefundRequest request = new RefundRequest();
-		request.setReason("Automatic refund because order " + order.getOrderNumber() + " was cancelled");
+		request.setReason("Automatic refund because order " + order.getOrderNumber() + " was cancelled or rejected");
 		RefundResponse refund = refundService.createRefund(payment.getId(), request,
 				"auto-refund-cancelled-order-" + order.getId() + "-payment-" + payment.getId());
 		notificationService.createNotification(order.getCustomer().getId(), "Refund requested",
