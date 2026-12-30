@@ -1,0 +1,202 @@
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { router } from "expo-router";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { getApi, getApiErrorMessage, postApi } from "@/services/api";
+import { requestCurrentLocation, reverseGeocodeCoordinates } from "@/services/location";
+
+interface Address {
+  id: number; addressType: string; fullName: string; phone: string; addressLine1: string;
+  addressLine2?: string; landmark?: string; city: string; state: string; pincode: string;
+  defaultAddress?: boolean; latitude?: number; longitude?: number;
+}
+interface AddressPayload {
+  addressType: "HOME" | "WORK" | "OTHER"; fullName: string; phone: string;
+  addressLine1: string; addressLine2?: string; landmark?: string; city: string; state: string;
+  pincode: string; defaultAddress: boolean; latitude?: number; longitude?: number;
+}
+interface Cart { totalItems: number; subtotal: number; }
+interface Order { id: number; orderNumber: string; status: string; totalAmount: number; }
+
+const blankAddress: AddressPayload = {
+  addressType: "HOME", fullName: "", phone: "", addressLine1: "", addressLine2: "",
+  landmark: "", city: "", state: "", pincode: "", defaultAddress: true,
+};
+
+export default function CheckoutScreen() {
+  const queryClient = useQueryClient();
+  const [selectedAddress, setSelectedAddress] = useState<number | null>(null);
+  const [showAddressForm, setShowAddressForm] = useState(false);
+  const [address, setAddress] = useState<AddressPayload>(blankAddress);
+  const [note, setNote] = useState("");
+  const [locationBusy, setLocationBusy] = useState(false);
+  const [locationMessage, setLocationMessage] = useState("");
+  const [error, setError] = useState("");
+
+  const cartQuery = useQuery({ queryKey: ["mobile", "cart"], queryFn: () => getApi<Cart>("/customers/cart") });
+  const addressesQuery = useQuery({ queryKey: ["mobile", "addresses"], queryFn: () => getApi<Address[]>("/customers/addresses") });
+
+  const createAddress = useMutation({
+    mutationFn: (payload: AddressPayload) => postApi<Address, AddressPayload>("/customers/addresses", payload),
+    onSuccess: async (created) => {
+      await queryClient.invalidateQueries({ queryKey: ["mobile", "addresses"] });
+      setSelectedAddress(created.id);
+      setShowAddressForm(false);
+      setAddress(blankAddress);
+    },
+    onError: (cause) => setError(getApiErrorMessage(cause)),
+  });
+
+  const placeOrder = useMutation({
+    mutationFn: (payload: { addressId: number; paymentMethod: "COD"; customerNote: string }) =>
+      postApi<Order, typeof payload>("/customers/orders", payload),
+    onSuccess: async (order) => {
+      await queryClient.invalidateQueries({ queryKey: ["mobile", "cart"] });
+      await queryClient.invalidateQueries({ queryKey: ["mobile", "customer-orders-preview"] });
+      router.replace({ pathname: "/order/[id]", params: { id: String(order.id) } });
+    },
+    onError: (cause) => setError(getApiErrorMessage(cause)),
+  });
+
+  const addresses = addressesQuery.data || [];
+  const activeAddressId = selectedAddress ?? addresses.find((item) => item.defaultAddress)?.id ?? addresses[0]?.id ?? null;
+
+  async function fillCurrentLocation() {
+    setLocationBusy(true);
+    setLocationMessage("");
+    try {
+      const result = await requestCurrentLocation();
+      if (!result.granted) {
+        setLocationMessage(result.message);
+        return;
+      }
+      const formatted = await reverseGeocodeCoordinates(result.coordinates);
+      setAddress((current) => ({
+        ...current,
+        addressLine1: formatted || current.addressLine1,
+        latitude: result.coordinates.latitude,
+        longitude: result.coordinates.longitude,
+      }));
+      setLocationMessage("Current coordinates added. Please review and complete your address.");
+    } catch (cause) {
+      setLocationMessage(getApiErrorMessage(cause, "Could not read your location."));
+    } finally {
+      setLocationBusy(false);
+    }
+  }
+
+  function updateAddress<K extends keyof AddressPayload>(key: K, value: AddressPayload[K]) {
+    setAddress((current) => ({ ...current, [key]: value }));
+  }
+
+  function submitAddress() {
+    setError("");
+    if (!address.fullName.trim() || !/^[0-9]{10}$/.test(address.phone) ||
+      !address.addressLine1.trim() || !address.city.trim() || !address.state.trim() || !/^[0-9]{6}$/.test(address.pincode)) {
+      setError("Complete the name, 10-digit phone, address, city, state and 6-digit PIN code.");
+      return;
+    }
+    createAddress.mutate(address);
+  }
+
+  function submitOrder() {
+    setError("");
+    if (!activeAddressId) {
+      setError("Add or select a delivery address first.");
+      return;
+    }
+    placeOrder.mutate({ addressId: activeAddressId, paymentMethod: "COD", customerNote: note.trim() });
+  }
+
+  return (
+    <SafeAreaView style={styles.safe}>
+      <View style={styles.header}><Pressable onPress={() => router.back()} style={styles.back}><Text style={styles.backText}>‹</Text></Pressable><Text style={styles.title}>Checkout</Text></View>
+      <ScrollView contentContainerStyle={styles.content}>
+        <Text style={styles.sectionTitle}>Delivery address</Text>
+        {addressesQuery.isLoading ? <ActivityIndicator color="#EA580C" /> : addresses.map((item) => (
+          <Pressable key={item.id} onPress={() => setSelectedAddress(item.id)} style={[styles.addressCard, activeAddressId === item.id && styles.addressSelected]}>
+            <View style={styles.addressTop}><Text style={styles.addressType}>{item.addressType}</Text>{item.defaultAddress ? <Text style={styles.defaultTag}>DEFAULT</Text> : null}</View>
+            <Text style={styles.addressName}>{item.fullName} · {item.phone}</Text>
+            <Text style={styles.muted}>{[item.addressLine1, item.addressLine2, item.landmark, item.city, item.state, item.pincode].filter(Boolean).join(", ")}</Text>
+            <Text style={styles.selectText}>{activeAddressId === item.id ? "Selected" : "Deliver here"}</Text>
+          </Pressable>
+        ))}
+        <Pressable onPress={() => setShowAddressForm((value) => !value)} style={styles.secondary}><Text style={styles.secondaryText}>{showAddressForm ? "Close address form" : "+ Add a new address"}</Text></Pressable>
+
+        {showAddressForm ? (
+          <View style={styles.form}>
+            <Text style={styles.formTitle}>New delivery address</Text>
+            <Pressable onPress={fillCurrentLocation} disabled={locationBusy} style={styles.gpsButton}>{locationBusy ? <ActivityIndicator color="#C2410C" /> : <Text style={styles.secondaryText}>Use current GPS location</Text>}</Pressable>
+            {!!locationMessage && <Text style={styles.locationMessage}>{locationMessage}</Text>}
+            <Text style={styles.label}>Address type</Text>
+            <View style={styles.typeRow}>{(["HOME", "WORK", "OTHER"] as const).map((type) => <Pressable key={type} onPress={() => updateAddress("addressType", type)} style={[styles.typeOption, address.addressType === type && styles.typeSelected]}><Text style={[styles.typeText, address.addressType === type && styles.typeTextSelected]}>{type}</Text></Pressable>)}</View>
+            <Field label="Full name" value={address.fullName} onChangeText={(v) => updateAddress("fullName", v)} />
+            <Field label="10-digit phone" value={address.phone} keyboardType="phone-pad" onChangeText={(v) => updateAddress("phone", v.replace(/\D/g, "").slice(0, 10))} />
+            <Field label="Address line 1" value={address.addressLine1} onChangeText={(v) => updateAddress("addressLine1", v)} />
+            <Field label="Address line 2 (optional)" value={address.addressLine2 || ""} onChangeText={(v) => updateAddress("addressLine2", v)} />
+            <Field label="Landmark (optional)" value={address.landmark || ""} onChangeText={(v) => updateAddress("landmark", v)} />
+            <Field label="City" value={address.city} onChangeText={(v) => updateAddress("city", v)} />
+            <Field label="State" value={address.state} onChangeText={(v) => updateAddress("state", v)} />
+            <Field label="6-digit PIN code" value={address.pincode} keyboardType="number-pad" onChangeText={(v) => updateAddress("pincode", v.replace(/\D/g, "").slice(0, 6))} />
+            <Pressable disabled={createAddress.isPending} onPress={submitAddress} style={styles.primary}>{createAddress.isPending ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryText}>Save address</Text>}</Pressable>
+          </View>
+        ) : null}
+
+        <Text style={styles.sectionTitle}>Payment method</Text>
+        <View style={styles.addressCard}><Text style={styles.addressName}>Cash on Delivery</Text><Text style={styles.muted}>Pay when your order arrives.</Text><Text style={styles.defaultTag}>SELECTED</Text></View>
+        <Text style={styles.sectionTitle}>Order note (optional)</Text>
+        <TextInput value={note} onChangeText={setNote} placeholder="Any delivery or preparation instructions" placeholderTextColor="#94A3B8" multiline style={styles.noteInput} maxLength={500} />
+        <View style={styles.summary}>
+          <View style={styles.row}><Text style={styles.muted}>Items ({cartQuery.data?.totalItems || 0})</Text><Text style={styles.value}>₹{Number(cartQuery.data?.subtotal || 0).toFixed(2)}</Text></View>
+          <Text style={styles.muted}>Delivery fee and taxes are calculated by the server when the order is placed.</Text>
+          <Pressable disabled={placeOrder.isPending || !cartQuery.data?.totalItems} onPress={submitOrder} style={styles.primary}>{placeOrder.isPending ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryText}>Place COD order</Text>}</Pressable>
+        </View>
+        {!!error && <Text style={styles.error}>{error}</Text>}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+function Field({ label, value, onChangeText, keyboardType }: { label: string; value: string; onChangeText: (value: string) => void; keyboardType?: "default" | "phone-pad" | "number-pad" }) {
+  return <View style={styles.field}><Text style={styles.label}>{label}</Text><TextInput value={value} onChangeText={onChangeText} keyboardType={keyboardType || "default"} placeholder={label} placeholderTextColor="#94A3B8" style={styles.input} /></View>;
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: "#F8FAFC" },
+  header: { flexDirection: "row", alignItems: "center", gap: 12, padding: 18, backgroundColor: "#FFFFFF", borderBottomWidth: 1, borderColor: "#E2E8F0" },
+  back: { width: 38, height: 38, borderRadius: 12, backgroundColor: "#FFF7ED", alignItems: "center", justifyContent: "center" },
+  backText: { color: "#C2410C", fontSize: 30, lineHeight: 33 },
+  title: { color: "#0F172A", fontSize: 20, fontWeight: "900" },
+  content: { padding: 18, paddingBottom: 48 },
+  sectionTitle: { color: "#0F172A", fontSize: 17, fontWeight: "900", marginTop: 14, marginBottom: 11 },
+  addressCard: { backgroundColor: "#FFFFFF", borderRadius: 15, borderWidth: 1, borderColor: "#E2E8F0", padding: 15, marginBottom: 10 },
+  addressSelected: { borderColor: "#EA580C", borderWidth: 2 },
+  addressTop: { flexDirection: "row", justifyContent: "space-between" },
+  addressType: { color: "#C2410C", fontWeight: "900", fontSize: 11 },
+  defaultTag: { color: "#15803D", fontWeight: "900", fontSize: 9, marginTop: 7 },
+  addressName: { color: "#0F172A", fontWeight: "800", fontSize: 13, marginTop: 7 },
+  muted: { color: "#64748B", fontSize: 11, lineHeight: 17, marginTop: 5 },
+  selectText: { color: "#C2410C", fontWeight: "800", fontSize: 11, marginTop: 9 },
+  secondary: { height: 46, borderRadius: 12, borderWidth: 1, borderColor: "#FDBA74", alignItems: "center", justifyContent: "center", backgroundColor: "#FFF7ED", marginBottom: 12 },
+  secondaryText: { color: "#C2410C", fontWeight: "800", fontSize: 12 },
+  form: { backgroundColor: "#FFFFFF", borderRadius: 16, padding: 15, marginVertical: 10, borderWidth: 1, borderColor: "#E2E8F0" },
+  formTitle: { color: "#0F172A", fontWeight: "900", fontSize: 15, marginBottom: 10 },
+  gpsButton: { height: 42, borderRadius: 10, backgroundColor: "#FFF7ED", alignItems: "center", justifyContent: "center", marginBottom: 8 },
+  locationMessage: { color: "#64748B", fontSize: 11, lineHeight: 16, marginBottom: 8 },
+  typeRow: { flexDirection: "row", gap: 8, marginBottom: 9 },
+  typeOption: { borderWidth: 1, borderColor: "#E2E8F0", borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8 },
+  typeSelected: { backgroundColor: "#EA580C", borderColor: "#EA580C" },
+  typeText: { color: "#475569", fontWeight: "700", fontSize: 10 },
+  typeTextSelected: { color: "#FFFFFF" },
+  field: { marginTop: 9 },
+  label: { color: "#334155", fontSize: 11, fontWeight: "800", marginBottom: 6 },
+  input: { height: 44, borderWidth: 1, borderColor: "#E2E8F0", borderRadius: 10, paddingHorizontal: 12, color: "#0F172A", backgroundColor: "#F8FAFC", fontSize: 13 },
+  noteInput: { minHeight: 78, borderWidth: 1, borderColor: "#E2E8F0", borderRadius: 12, padding: 12, color: "#0F172A", backgroundColor: "#FFFFFF", textAlignVertical: "top" },
+  summary: { backgroundColor: "#FFFFFF", borderRadius: 16, padding: 16, borderWidth: 1, borderColor: "#E2E8F0", marginTop: 15 },
+  row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  value: { color: "#0F172A", fontWeight: "900" },
+  primary: { height: 49, backgroundColor: "#EA580C", borderRadius: 12, alignItems: "center", justifyContent: "center", marginTop: 14 },
+  primaryText: { color: "#FFFFFF", fontWeight: "900", fontSize: 13 },
+  error: { color: "#B91C1C", fontSize: 12, marginTop: 12, lineHeight: 18 },
+});
