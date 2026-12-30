@@ -6,6 +6,7 @@ import { GlassCard } from "@/components/common/glass-card";
 import { SectionHeading } from "@/components/common/section-heading";
 import { SearchInput } from "@/components/form";
 import { KitchenStaff } from "@/components/kitchen/kitchen-staff";
+import { KitchenOrders } from "@/components/kitchen/kitchen-orders";
 
 const sections: Record<string, { title: string; description: string; tasks: string[] }> = {
   orders: { title: "Orders", description: "Review incoming orders and manage preparation and fulfilment.", tasks: ["View new and active orders", "Accept or reject eligible orders", "Update preparation and ready status"] },
@@ -27,6 +28,7 @@ export function KitchenSection({ section }: { section: string }) {
   const config = sections[section];
   const [search, setSearch] = useState("");
   if (section === "staff") return <KitchenStaff />;
+  if (section === "orders") return <KitchenOrders />;
   if (!config) return null;
   const tasks = config.tasks.filter((task) => task.toLowerCase().includes(search.toLowerCase()));
 
