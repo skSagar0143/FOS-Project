@@ -1,5 +1,6 @@
 package com.fos.in.modules.delivery.service;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import com.fos.in.modules.delivery.dto.AssignDeliveryRequest;
@@ -30,6 +31,8 @@ public interface DeliveryService {
 	DeliveryAssignmentResponse pickupOrder(Long deliveryPersonId, Long assignmentId);
 
 	DeliveryAssignmentResponse completeDelivery(Long deliveryPersonId, Long assignmentId, String deliveryNote);
+
+	void updateMyLocation(Long deliveryPersonId, Long assignmentId, BigDecimal latitude, BigDecimal longitude);
 
 	PaymentResponse collectCash(Long assignmentId, Long deliveryPersonId);
 }
