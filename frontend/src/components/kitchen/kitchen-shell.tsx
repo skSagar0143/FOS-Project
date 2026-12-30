@@ -131,6 +131,7 @@ export function KitchenShell({ children }: { children: ReactNode }) {
   const [profileOpen, setProfileOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const user = useAuthStore((state) => state.user);
+  const visibleNavigation = navigation.filter(({ href }) => href !== "/kitchen/staff" || user?.role === "KITCHEN_OWNER");
   const clearSession = useAuthStore((state) => state.clearSession);
   const sidebarExpanded = useSettingsStore((state) => state.sidebarExpanded);
   const setSidebarExpanded = useSettingsStore((state) => state.setSidebarExpanded);
@@ -174,7 +175,7 @@ export function KitchenShell({ children }: { children: ReactNode }) {
       </div>
       {!sidebarCollapsed && <p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--color-text-tertiary)]">Manage kitchen</p>}
       <nav className="flex-1 space-y-1 overflow-y-auto" aria-label="Kitchen navigation">
-        {navigation.map(({label,href,icon:Icon}) => <Link key={href} href={href} onClick={() => setMobileOpen(false)} title={sidebarCollapsed ? label : undefined}
+        {visibleNavigation.map(({label,href,icon:Icon}) => <Link key={href} href={href} onClick={() => setMobileOpen(false)} title={sidebarCollapsed ? label : undefined}
           className={cn("group flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition-all",
             isActive(href) ? "bg-[var(--color-accent)]/15 text-[var(--color-accent)] shadow-sm" : "text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-active)] hover:text-[var(--color-text-primary)]",
             sidebarCollapsed && "justify-center px-2")}>
