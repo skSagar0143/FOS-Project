@@ -32,7 +32,7 @@ public class Tenant {
     @Column(nullable = false)
     private boolean active = true;
 
-    @Column(name = "primary_domain", length = 255)
+    @Column(name = "primary_domain", length = 255, unique = true)
     private String primaryDomain;
 
     @Column(name = "app_name", length = 100)
