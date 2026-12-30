@@ -14,10 +14,13 @@ import { TextInput } from "@/components/form";
 
 const registerSchema = z.object({
   fullName: z.string().trim().min(2, "Enter your full name."),
-  email: z.email("Enter a valid email address."),
-  phone: z.string().regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit Indian mobile number."),
+  email: z.union([z.email("Enter a valid email address."), z.literal("")]).optional(),
+  phone: z.union([z.string().regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit Indian mobile number."), z.literal("")]).optional(),
   password: z.string().min(8, "Password must contain at least 8 characters."),
   confirmPassword: z.string().min(1, "Please confirm your password."),
+}).refine((values) => Boolean(values.email?.trim() || values.phone?.trim()), {
+  message: "Enter an email address or mobile number.",
+  path: ["email"],
 }).refine((values) => values.password === values.confirmPassword, {
   message: "Passwords do not match.",
   path: ["confirmPassword"],
@@ -56,8 +59,8 @@ export function RegisterForm() {
     try {
       await authApi.register({
         fullName: values.fullName.trim(),
-        email: values.email.trim().toLowerCase(),
-        phone: values.phone.trim(),
+        email: values.email?.trim() ? values.email.trim().toLowerCase() : null,
+        phone: values.phone?.trim() || null,
         password: values.password,
       });
       toast("success", "Account created", "Your account has been registered. Sign in to continue.");
@@ -75,15 +78,17 @@ export function RegisterForm() {
         {errors.fullName && <p className={errorClass}>{errors.fullName.message}</p>}
       </div>
       <div>
-        <label className={labelClass} htmlFor="register-email">Email address</label>
+        <label className={labelClass} htmlFor="register-email">Email address <span className="font-medium text-muted-foreground">(optional)</span></label>
         <div className="relative"><Mail className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><TextInput id="register-email" type="email" autoComplete="email" placeholder="you@example.com" className={fieldClass + " mt-0 pl-11"} {...register("email")} /></div>
         {errors.email && <p className={errorClass}>{errors.email.message}</p>}
       </div>
       <div>
-        <label className={labelClass} htmlFor="register-phone">Mobile number</label>
+        <label className={labelClass} htmlFor="register-phone">Mobile number <span className="font-medium text-muted-foreground">(optional)</span></label>
         <div className="relative"><Phone className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><TextInput id="register-phone" type="tel" inputMode="numeric" autoComplete="tel" placeholder="10-digit mobile number" className={fieldClass + " mt-0 pl-11"} {...register("phone")} /></div>
         {errors.phone && <p className={errorClass}>{errors.phone.message}</p>}
       </div>
+      {errors.email && <p className={errorClass}>{errors.email.message}</p>}
+      {errors.phone && <p className={errorClass}>{errors.phone.message}</p>}
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className={labelClass} htmlFor="register-password">Password</label>
