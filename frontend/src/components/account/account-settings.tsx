@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import axios from "axios";
 import { LoaderCircle, LockKeyhole, Save, UserRound } from "lucide-react";
 import { GlassCard } from "@/components/common/glass-card";
+import { CustomerAddresses } from "@/components/account/customer-addresses";
 import { SectionHeading } from "@/components/common/section-heading";
 import { TextInput } from "@/components/form";
 import { useToast } from "@/providers/toast-provider";
@@ -166,6 +167,7 @@ export function AccountSettings() {
           </form>
         </GlassCard>
       </div>
+      {profile?.role === "CUSTOMER" && <CustomerAddresses />}
     </div>
   );
 }
