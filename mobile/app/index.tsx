@@ -1,7 +1,9 @@
 import { Redirect } from "expo-router";
 import { useAuthStore } from "@/stores/auth-store";
 
-export default function IndexRoute() {
+export default function IndexScreen() {
   const accessToken = useAuthStore((state) => state.accessToken);
-  return <Redirect href={accessToken ? "/(app)" : "/login"} />;
+  const isHydrated = useAuthStore((state) => state.isHydrated);
+  if (!isHydrated) return null;
+  return <Redirect href={accessToken ? "/(app)" : "/browse"} />;
 }
