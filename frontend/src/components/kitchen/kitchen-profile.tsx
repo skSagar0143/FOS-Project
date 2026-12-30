@@ -15,7 +15,7 @@ type Kitchen={
  addressLine1:string;addressLine2?:string|null;landmark?:string|null;city:string;state:string;postalCode:string;country:string;
  latitude?:number|null;longitude?:number|null;logoUrl?:string|null;description?:string|null;
  deliveryEnabled:boolean;maxDeliveryDistanceKm:number;deliveryFeePerKm:number;minimumOrderAmount:number;
- freeDeliveryEnabled:boolean;freeDeliveryMinOrderAmount?:number|null;isOpen:boolean;
+ freeDeliveryEnabled:boolean;freeDeliveryMinOrderAmount?:number|null;isOpen:boolean;fssaiLicenseNumber?:string|null;fssaiLicenseDocumentUrl?:string|null;
 };
 function errorText(error:unknown){if(axios.isAxiosError(error)){const d=error.response?.data as {message?:string;detail?:string;error?:string}|undefined;return d?.message||d?.detail||d?.error||error.message||"Please try again.";}return error instanceof Error?error.message:"Something went wrong.";}
 
