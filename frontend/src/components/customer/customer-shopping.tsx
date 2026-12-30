@@ -68,8 +68,9 @@ function OrderReviewForm({orderId,foodItemId,label}:{orderId:number;foodItemId?:
 
 export function CustomerOrderDetailPage(){
  const allowed=useCustomerGuard();const params=useParams<{id:string}>();const router=useRouter();const {toast}=useToast();const [order,setOrder]=useState<Order|null>(null);const [tracking,setTracking]=useState<Tracking|null>(null);const [loading,setLoading]=useState(true);const [busy,setBusy]=useState(false);
- const load=useCallback(async()=>{setLoading(true);try{const [o,t]=await Promise.all([getApi<Order>("/customers/orders/"+params.id),getApi<Tracking>("/customers/orders/"+params.id+"/tracking")]);setOrder(o);setTracking(t);}catch(e){toast("error","Could not load order",message(e));}finally{setLoading(false);}},[params.id,toast]);
+ const load=useCallback(async(showLoading=true)=>{if(showLoading)setLoading(true);try{const [o,t]=await Promise.all([getApi<Order>("/customers/orders/"+params.id),getApi<Tracking>("/customers/orders/"+params.id+"/tracking")]);setOrder(o);setTracking(t);}catch(e){if(showLoading)toast("error","Could not load order",message(e));}finally{if(showLoading)setLoading(false);}},[params.id,toast]);
  useEffect(()=>{if(allowed)void load();},[allowed,load]);
+ useEffect(()=>{if(!allowed||!tracking?.active)return;const interval=window.setInterval(()=>void load(false),15000);return()=>window.clearInterval(interval);},[allowed,tracking?.active,load]);
  async function cancel(){if(!order||!window.confirm("Cancel this order?"))return;setBusy(true);try{const updated=await deleteApi<Order>("/customers/orders/"+order.id+"/cancel");setOrder(updated);toast("success","Order cancelled");await load();}catch(e){toast("error","Could not cancel order",message(e));}finally{setBusy(false);}}
  async function reorder(){if(!order)return;setBusy(true);try{await postApi<Cart>("/customers/orders/"+order.id+"/reorder",{});toast("success","Items added to cart");router.push("/cart");}catch(e){toast("error","Could not reorder",message(e));}finally{setBusy(false);}}
  if(!allowed||loading)return <Loading/>;
