@@ -17,6 +17,7 @@ import {
   useSettingsStore,
   type VisualTheme,
   type BackgroundPreset,
+  type NavigationLayout,
 } from "@/stores/settings-store";
 import { useToast } from "@/providers/toast-provider";
 
@@ -61,11 +62,12 @@ function AppearanceSettings({ onClose }: { onClose: () => void }) {
   const settings = useSettingsStore();
   const [activeTab, setActiveTab] = useState<"appearance" | "navigation">("appearance");
   const sidebarExpanded = settings.sidebarExpanded;
+  const navigationLayout = settings.navigationLayout;
 
   const selectClass = "w-full rounded-xl border border-[var(--color-glass-border)] bg-[var(--color-surface-raised)] px-3 py-2 text-xs font-semibold text-[var(--color-text-primary)] outline-none focus:ring-2 focus:ring-[var(--color-accent)]/40";
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-start justify-end bg-black/35 p-3 pt-[88px] backdrop-blur-[2px] sm:p-6 sm:pt-[92px]" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><div role="dialog" aria-modal="true" aria-label="Workspace settings" className="glass-overlay w-[min(92vw,390px)] overflow-hidden rounded-2xl text-[var(--color-text-primary)]">
+    <div className="fixed inset-0 z-[80] flex items-start justify-center bg-black/40 p-2 pt-[82px] backdrop-blur-[3px] sm:justify-end sm:p-6 sm:pt-[92px]" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><div role="dialog" aria-modal="true" aria-label="Workspace settings" className="glass-overlay flex max-h-[calc(100dvh-96px)] w-full max-w-[440px] flex-col overflow-hidden rounded-2xl text-[var(--color-text-primary)]">
       <div className="flex items-center justify-between border-b border-[var(--color-glass-border)] px-4 py-3.5">
         <div className="flex items-center gap-2"><span className="rounded-lg bg-[var(--color-accent)]/15 p-2 text-[var(--color-accent)]"><SlidersHorizontal size={16}/></span><div><p className="text-sm font-bold">Workspace settings</p><p className="text-[10px] text-[var(--color-text-tertiary)]">Personalize your kitchen workspace</p></div></div>
         <button onClick={onClose} aria-label="Close settings" className="rounded-lg p-2 text-[var(--color-text-tertiary)] hover:bg-[var(--color-surface-active)]"><X size={16}/></button>
@@ -74,7 +76,7 @@ function AppearanceSettings({ onClose }: { onClose: () => void }) {
         <button onClick={() => setActiveTab("appearance")} className={cn("rounded-lg px-3 py-2 text-xs font-bold",activeTab==="appearance" ? "bg-[var(--color-accent)]/15 text-[var(--color-accent)]" : "text-[var(--color-text-tertiary)] hover:bg-[var(--color-surface-active)]")}><Palette size={14} className="mr-2 inline"/>Appearance</button>
         <button onClick={() => setActiveTab("navigation")} className={cn("rounded-lg px-3 py-2 text-xs font-bold",activeTab==="navigation" ? "bg-[var(--color-accent)]/15 text-[var(--color-accent)]" : "text-[var(--color-text-tertiary)] hover:bg-[var(--color-surface-active)]")}><PanelLeft size={14} className="mr-2 inline"/>Navigation</button>
       </div>
-      <div className="max-h-[min(68vh,580px)] space-y-5 overflow-y-auto p-4">
+      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-3 sm:p-4">
         {activeTab === "appearance" ? <>
           <section>
             <div className="mb-2 flex items-center justify-between"><p className="text-xs font-bold">Color mode</p><span className="text-[10px] text-[var(--color-text-tertiary)]">Display</span></div>
@@ -84,7 +86,7 @@ function AppearanceSettings({ onClose }: { onClose: () => void }) {
           </section>
           <section>
             <p className="mb-2 text-xs font-bold">Accent theme</p>
-            <div className="grid grid-cols-5 gap-2">
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
               {themeOptions.map((option) => <button key={option.value} onClick={() => settings.setVisualTheme(option.value)} title={option.label} aria-label={option.label} className={cn("relative flex flex-col items-center gap-1.5 rounded-xl border p-2",settings.visualTheme===option.value ? "border-[var(--color-accent)] bg-[var(--color-surface-active)]" : "border-[var(--color-glass-border)] hover:bg-[var(--color-surface-active)]")}><span className="flex size-7 items-center justify-center gap-0.5 rounded-full">{option.colors.map((color) => <i key={color} className="size-2 rounded-full" style={{backgroundColor:color}}/>)}</span><span className="text-[9px] font-semibold text-[var(--color-text-secondary)]">{option.label}</span>{settings.visualTheme===option.value && <Check size={11} className="absolute right-1 top-1 text-[var(--color-accent)]"/>}</button>)}
             </div>
           </section>
@@ -103,11 +105,14 @@ function AppearanceSettings({ onClose }: { onClose: () => void }) {
             <label className="space-y-1.5 text-xs font-bold">Density<select value={settings.spacing} onChange={(event) => settings.setSpacing(event.target.value as "compact"|"comfortable")} className={selectClass}><option value="compact">Compact</option><option value="comfortable">Comfortable</option></select></label>
           </section>
         </> : <section className="space-y-3">
-          <div><p className="text-xs font-bold">Sidebar visibility</p><p className="mt-1 text-[10px] text-[var(--color-text-tertiary)]">Choose whether the kitchen sidebar starts expanded or collapsed. Your choice is saved on this device.</p></div>
-          <button type="button" role="switch" aria-checked={sidebarExpanded} onClick={() => settings.setSidebarExpanded(!sidebarExpanded)} className="flex w-full items-center justify-between rounded-xl border border-[var(--color-glass-border)] bg-[var(--color-surface-raised)] p-3 text-left">
+          <div><p className="text-xs font-bold">Navigation layout</p><p className="mt-1 text-[10px] text-[var(--color-text-tertiary)]">Choose how workspace navigation appears. Your choice is saved on this device.</p></div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            {([{value:"sidebar",label:"Sidebar",description:"Fixed sidebar on desktop",icon:PanelLeft},{value:"top",label:"Top navigation",description:"Horizontal menu across the top",icon:Menu},{value:"drawer",label:"Mobile drawer",description:"Menu opens from the side",icon:SlidersHorizontal}] as {value:NavigationLayout;label:string;description:string;icon:typeof PanelLeft}[]).map(({value,label,description,icon:Icon}) => <button key={value} type="button" onClick={() => settings.setNavigationLayout(value)} aria-pressed={navigationLayout===value} className={cn("flex items-center gap-3 rounded-xl border p-3 text-left transition sm:flex-col sm:items-start",navigationLayout===value ? "border-[var(--color-accent)] bg-[var(--color-accent)]/10" : "border-[var(--color-glass-border)] bg-[var(--color-surface-raised)] hover:bg-[var(--color-surface-active)]")}><Icon size={18} className="shrink-0 text-[var(--color-accent)]"/><span className="min-w-0"><span className="block text-xs font-bold">{label}</span><span className="mt-0.5 block text-[10px] text-[var(--color-text-tertiary)]">{description}</span></span>{navigationLayout===value && <Check size={15} className="ml-auto text-[var(--color-accent)] sm:ml-0"/>}</button>)}
+          </div>
+          {navigationLayout === "sidebar" && <button type="button" role="switch" aria-checked={sidebarExpanded} onClick={() => settings.setSidebarExpanded(!sidebarExpanded)} className="flex w-full items-center justify-between rounded-xl border border-[var(--color-glass-border)] bg-[var(--color-surface-raised)] p-3 text-left">
             <span className="flex items-center gap-3"><span className="rounded-lg bg-[var(--color-accent)]/15 p-2 text-[var(--color-accent)]"><PanelLeft size={17}/></span><span><span className="block text-xs font-bold">Expanded sidebar</span><span className="mt-0.5 block text-[10px] text-[var(--color-text-tertiary)]">{sidebarExpanded ? "Sidebar opens with labels visible" : "Sidebar opens in compact icon mode"}</span></span></span>
-            <span className={cn("relative h-6 w-11 rounded-full transition-colors",sidebarExpanded ? "bg-[var(--color-accent)]" : "bg-[var(--color-text-muted)]/40")}><span className={cn("absolute top-0.5 size-5 rounded-full bg-white shadow transition-transform",sidebarExpanded ? "translate-x-[22px]" : "translate-x-0.5")}/></span>
-          </button>
+            <span className={cn("relative h-6 w-11 shrink-0 rounded-full transition-colors",sidebarExpanded ? "bg-[var(--color-accent)]" : "bg-[var(--color-text-muted)]/40")}><span className={cn("absolute top-0.5 size-5 rounded-full bg-white shadow transition-transform",sidebarExpanded ? "translate-x-[22px]" : "translate-x-0.5")}/></span>
+          </button>}
         </section>}
       </div>
       <div className="flex items-center justify-between border-t border-[var(--color-glass-border)] px-4 py-3">
@@ -151,6 +156,7 @@ export function KitchenShell({ children }: { children: ReactNode }) {
   const roleLabel = user?.role?.replaceAll("_", " ").toLowerCase() || "team member";
   const initials = displayName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "KT";
   const sidebarCollapsed = !sidebarExpanded;
+  const navigationLayout = useSettingsStore((state) => state.navigationLayout);
 
   const isActive = (href: string) => href === "/kitchen" ? pathname === href : pathname.startsWith(href);
 
@@ -187,12 +193,12 @@ export function KitchenShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen text-foreground">
-      <div className="fixed inset-y-0 left-0 z-30 hidden lg:block">{sidebar}</div>
-      {mobileOpen && <div className="fixed inset-0 z-50 lg:hidden"><button className="absolute inset-0 bg-black/50 backdrop-blur-sm" aria-label="Close navigation" onClick={() => setMobileOpen(false)}/><div className="relative h-full w-[min(86vw,300px)]">{sidebar}<button onClick={() => setMobileOpen(false)} className="absolute right-3 top-4 rounded-lg p-2 text-[var(--color-text-tertiary)]" aria-label="Close menu"><X size={18}/></button></div></div>}
-      <div className={cn("min-h-screen transition-[padding] duration-200",sidebarCollapsed ? "lg:pl-[88px]" : "lg:pl-[264px]")}>
+      {navigationLayout === "sidebar" && <div className="fixed inset-y-0 left-0 z-30 hidden lg:block">{sidebar}</div>}
+      {mobileOpen && <div className="fixed inset-0 z-50"><button className="absolute inset-0 bg-black/50 backdrop-blur-sm" aria-label="Close navigation" onClick={() => setMobileOpen(false)}/><div className="relative h-full w-[min(86vw,300px)]">{sidebar}<button onClick={() => setMobileOpen(false)} className="absolute right-3 top-4 rounded-lg p-2 text-[var(--color-text-tertiary)]" aria-label="Close menu"><X size={18}/></button></div></div>}
+      <div className={cn("min-h-screen transition-[padding] duration-200",navigationLayout === "sidebar" ? (sidebarCollapsed ? "lg:pl-[88px]" : "lg:pl-[264px]") : "")}>
         <header className="glass-topbar sticky top-0 z-40 flex min-h-[76px] items-center justify-between gap-3 border-b px-4 py-3 sm:px-7">
           <div className="flex min-w-0 items-center gap-3">
-            <button onClick={() => setMobileOpen(true)} className="rounded-xl border border-[var(--color-glass-border)] bg-[var(--color-surface-raised)] p-2.5 text-[var(--color-text-secondary)] lg:hidden" aria-label="Open navigation"><Menu size={19}/></button>
+            <button onClick={() => setMobileOpen(true)} className={cn("rounded-xl border border-[var(--color-glass-border)] bg-[var(--color-surface-raised)] p-2.5 text-[var(--color-text-secondary)]", navigationLayout === "drawer" ? "inline-flex" : "lg:hidden") } aria-label="Open navigation"><Menu size={19}/></button>
             <div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--color-text-tertiary)]">Kitchen workspace</p><p className="truncate text-sm font-bold text-[var(--color-text-primary)]">Operations & management</p></div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
@@ -213,7 +219,8 @@ export function KitchenShell({ children }: { children: ReactNode }) {
             </div>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-[1600px] px-4 py-7 sm:px-7 sm:py-9">{children}</main>
+        {navigationLayout === "top" && <nav aria-label="Kitchen top navigation" className="glass-nav hidden overflow-x-auto border-b px-4 py-2 lg:flex lg:items-center lg:gap-1 xl:px-7">{[...navigation,...settingsNavigation].map(({label,href,icon:Icon}) => <Link key={href} href={href} className={cn("flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition",isActive(href) ? "bg-[var(--color-accent)]/15 text-[var(--color-accent)]" : "text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-active)]")}><Icon size={15}/>{label}</Link>)}</nav>}
+        <main className="mx-auto w-full max-w-[1600px] px-3 py-5 sm:px-5 sm:py-7 lg:px-7 lg:py-9">{children}</main>
         <footer className="px-7 pb-7 text-center text-[11px] text-[var(--color-text-tertiary)]">FoodOrderSystem Kitchen · Kitchen operations workspace</footer>
       </div>
     </div>
