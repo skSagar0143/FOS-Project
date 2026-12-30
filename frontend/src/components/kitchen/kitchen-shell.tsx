@@ -133,7 +133,11 @@ export function KitchenShell({ children }: { children: ReactNode }) {
   const [loggingOut, setLoggingOut] = useState(false);
   const user = useAuthStore((state) => state.user);
   const ownerOnlyPaths = ["/kitchen/menu", "/kitchen/categories", "/kitchen/staff"];
-  const visibleNavigation = navigation.filter(({ href }) => !ownerOnlyPaths.includes(href) || user?.role === "KITCHEN_OWNER");
+  const staffAllowedPaths = ["/kitchen", "/kitchen/orders", "/kitchen/inventory"];
+  const visibleNavigation = navigation.filter(({ href }) => {
+    if (user?.role === "KITCHEN_STAFF") return staffAllowedPaths.includes(href);
+    return !ownerOnlyPaths.includes(href) || user?.role === "KITCHEN_OWNER";
+  });
   const clearSession = useAuthStore((state) => state.clearSession);
   const sidebarExpanded = useSettingsStore((state) => state.sidebarExpanded);
   const setSidebarExpanded = useSettingsStore((state) => state.setSidebarExpanded);
@@ -217,7 +221,7 @@ export function KitchenShell({ children }: { children: ReactNode }) {
               </button>
               {profileOpen && <div className="fixed inset-0 z-[80] bg-black/30 backdrop-blur-[2px]" onMouseDown={(event) => { if (event.target === event.currentTarget) setProfileOpen(false); }}><div role="dialog" aria-modal="true" aria-label="User account menu" className="glass-overlay absolute right-3 top-[84px] w-64 overflow-hidden rounded-2xl sm:right-6">
                 <div className="border-b border-[var(--color-glass-border)] p-4"><p className="truncate text-sm font-bold text-[var(--color-text-primary)]">{displayName}</p><p className="mt-1 truncate text-[11px] text-[var(--color-text-tertiary)]">{user?.email || user?.phone || "Kitchen account"}</p><span className="mt-2 inline-flex rounded-full bg-[var(--color-accent)]/15 px-2 py-1 text-[9px] font-bold capitalize text-[var(--color-accent)]">{roleLabel}</span></div>
-                <div className="p-2"><Link href="/kitchen/profile" onClick={() => setProfileOpen(false)} className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-active)]"><UserRound size={15}/>Account profile</Link><button onClick={handleLogout} disabled={loggingOut} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-bold text-red-500 hover:bg-red-500/10 disabled:opacity-60">{loggingOut ? <LoaderCircle size={15} className="animate-spin"/> : <LogOut size={15}/>}{loggingOut ? "Signing out..." : "Sign out"}</button></div>
+                <div className="p-2">{user?.role === "KITCHEN_OWNER" && <Link href="/kitchen/profile" onClick={() => setProfileOpen(false)} className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-active)]"><UserRound size={15}/>Account profile</Link>}<button onClick={handleLogout} disabled={loggingOut} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-bold text-red-500 hover:bg-red-500/10 disabled:opacity-60">{loggingOut ? <LoaderCircle size={15} className="animate-spin"/> : <LogOut size={15}/>}{loggingOut ? "Signing out..." : "Sign out"}</button></div>
               </div></div>}
             </div>
           </div>
