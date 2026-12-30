@@ -278,7 +278,6 @@ export function AdminKitchenManagement() {
   const [owners, setOwners] = useState<KitchenOwner[]>([]);
   const [kitchens, setKitchens] = useState<Kitchen[]>([]);
   const [loading, setLoading] = useState(true);
-  const [loadingOwners, setLoadingOwners] = useState(false);
   const [busy, setBusy] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
   const [error, setError] = useState("");
@@ -304,6 +303,21 @@ export function AdminKitchenManagement() {
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  async function toggleKitchen(kitchen: Kitchen) {
+    setBusy(true);
+    try {
+      await patchApi("/admin/kitchens/" + kitchen.id + "/status", {
+        adminEnabled: kitchen.adminEnabled === false,
+      });
+      toast("success", kitchen.adminEnabled === false ? "Kitchen enabled" : "Kitchen suspended");
+      await loadData();
+    } catch (requestError) {
+      toast("error", "Could not update kitchen", getError(requestError));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function createKitchen(payload: KitchenPayload) {
     setBusy(true);
