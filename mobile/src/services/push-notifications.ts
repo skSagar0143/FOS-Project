@@ -1,4 +1,5 @@
 import { Platform } from "react-native";
+import Constants from "expo-constants";
 import * as Notifications from "expo-notifications";
 import * as SecureStore from "expo-secure-store";
 import { deleteApi, postApi } from "@/services/api";
@@ -24,7 +25,7 @@ export async function registerNativePushToken(): Promise<DeviceTokenResponse> {
   const platform = Platform.OS.toUpperCase() as "ANDROID" | "IOS";
   const response = await postApi<DeviceTokenResponse, { token: string; platform: "ANDROID" | "IOS"; deviceName: string }>(
     "/devices/tokens",
-    { token: String(deviceToken.data), platform, deviceName: `TS Kitchen ${Platform.OS}` },
+    { token: deviceToken.data, platform, deviceName: `TS Kitchen ${Platform.OS}` },
   );
   await SecureStore.setItemAsync(REGISTERED_DEVICE_TOKEN_ID, String(response.id));
   return response;
