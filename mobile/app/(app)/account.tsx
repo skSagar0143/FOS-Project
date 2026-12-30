@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
@@ -15,9 +15,15 @@ export default function AccountScreen() {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [message, setMessage] = useState("");
-  const query = useQuery({ queryKey: ["mobile", "my-profile"], queryFn: () => getApi<Profile>("/users/me"), select: (data) => { if (!fullName) setFullName(data.fullName); if (!email) setEmail(data.email || ""); if (!phone) setPhone(data.phone || ""); return data; } });
+  const query = useQuery({ queryKey: ["mobile", "my-profile"], queryFn: () => getApi<Profile>("/users/me") });
+  useEffect(() => {
+    if (!query.data) return;
+    setFullName(query.data.fullName || "");
+    setEmail(query.data.email || "");
+    setPhone(query.data.phone || "");
+  }, [query.data]);
   const update = useMutation({
-    mutationFn: () => patchApi<Profile, { fullName: string; email: string; phone: string }>("/users/me", { fullName: fullName.trim(), email: email.trim(), phone: phone.trim() }),
+    mutationFn: () => patchApi<Profile, { fullName: string; email: string | null; phone: string | null }>("/users/me", { fullName: fullName.trim(), email: email.trim() || null, phone: phone.trim() || null }),
     onSuccess: async (profile) => { setUser(profile); setMessage("Profile updated."); await client.invalidateQueries({ queryKey: ["mobile", "my-profile"] }); },
     onError: (error) => setMessage(getApiErrorMessage(error)),
   });
