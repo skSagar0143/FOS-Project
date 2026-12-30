@@ -1,5 +1,6 @@
 package com.fos.in.modules.delivery.service;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -340,6 +341,20 @@ public class DeliveryServiceImpl implements DeliveryService {
 		if (!assignment.getDeliveryPerson().getId().equals(deliveryPersonId)) {
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You are not authorized to access this delivery");
 		}
+	}
+
+	@Override
+	public void updateMyLocation(Long deliveryPersonId, Long assignmentId, BigDecimal latitude, BigDecimal longitude) {
+		DeliveryAssignment assignment = getAssignmentOrThrow(assignmentId);
+		validateDeliveryOwnership(assignment, deliveryPersonId);
+		if (assignment.getAssignmentStatus() != DeliveryAssignmentStatus.PICKED_UP
+				|| assignment.getOrder().getStatus() != OrderStatus.OUT_FOR_DELIVERY) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "Location can only be shared during an active delivery");
+		}
+		assignment.setCurrentLatitude(latitude);
+		assignment.setCurrentLongitude(longitude);
+		assignment.setLocationUpdatedAt(LocalDateTime.now());
+		deliveryAssignmentRepository.save(assignment);
 	}
 
 	@Override
