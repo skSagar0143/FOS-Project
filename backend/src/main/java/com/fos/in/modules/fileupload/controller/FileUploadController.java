@@ -64,9 +64,21 @@ public class FileUploadController {
 	}
 
 	@PostMapping(value = "/food-image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-	@PreAuthorize("hasRole('SUPER_ADMIN')")
+	@PreAuthorize("hasAnyRole('KITCHEN_OWNER', 'SUPER_ADMIN')")
 	@ResponseStatus(HttpStatus.CREATED)
-	public FileUploadResponse uploadFoodImage(@RequestPart("file") MultipartFile file) {
+	public FileUploadResponse uploadFoodImage(@RequestParam(required = false) Long kitchenId,
+			@RequestPart("file") MultipartFile file, @AuthenticationPrincipal Jwt jwt) {
+
+		if (jwt == null) {
+			throw new IllegalArgumentException("Authentication required");
+		}
+		String role = jwt.getClaimAsString("role");
+		if (!"SUPER_ADMIN".equals(role)) {
+			if (kitchenId == null) {
+				throw new IllegalArgumentException("Kitchen ID is required for kitchen food image uploads");
+			}
+			getAuthorizedKitchen(kitchenId, jwt);
+		}
 
 		String fileUrl = fileStorageService.uploadImage(file, "food-items");
 
