@@ -61,6 +61,18 @@ export async function restoreSession(): Promise<boolean> {
   return Boolean(token);
 }
 
+export async function logoutApiSession(): Promise<void> {
+  const refreshToken = await readStoredRefreshToken();
+  if (refreshToken) {
+    try {
+      await axios.post(`${mobileEnv.apiBaseUrl}/auth/logout`, { refreshToken }, { timeout: 10_000 });
+    } catch {
+      // Local credentials must still be cleared if the server cannot be reached.
+    }
+  }
+  await useAuthStore.getState().clearSession();
+}
+
 export async function getApi<T>(path: string): Promise<T> {
   return (await apiClient.get<T>(path)).data;
 }
