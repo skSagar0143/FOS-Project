@@ -51,8 +51,19 @@ For a web deployment on the registered custom domain, the browser Origin resolve
 
 - Hibernate @TenantId scopes ORM entity operations. Audit every native SQL/JDBC query, external query, scheduled worker and message listener; these must explicitly establish and apply tenant context.
 - Redis keys, Kafka messages, uploads, reports and background jobs must carry tenant identity. The notification worker iterates active tenants and establishes tenant context for each batch. New local images are stored under `uploads/kitchens/{tenantId}` or `uploads/food-items/{tenantId}`; Cloudinary and S3 keys also include the tenant ID. Existing unscoped TS Kitchen file URLs remain readable/deletable only in the `ts-kitchen` tenant context.
+- Set a strong, persistent APP_ENCRYPTION_KEY in the backend environment before saving merchant credentials. Keep it backed up and stable; changing it without re-encrypting stored values makes tenant secrets unreadable.
 - Razorpay credentials are stored per tenant through GET/PUT /api/kitchen/payment-gateway/razorpay. The key secret and webhook secret are encrypted with the application's AES-GCM encryption key and are never returned by the API. Only KITCHEN_OWNER can update them. The existing ts-kitchen environment credentials remain a temporary fallback for compatibility; new tenants must configure their own merchant credentials before accepting online payments.
 - Configure each Razorpay webhook callback URL with the tenant path, for example /api/webhooks/razorpay/new-restaurant. The webhook signature is verified using that tenant's encrypted webhook secret.
 - PlatformSettings is intentionally platform-level. Keep platform-only records separate from restaurant business data.
 - Super Admin onboarding creates the tenant registry record and provisions its first KITCHEN_OWNER account. The owner then creates the kitchen from the kitchen setup screen/API. Custom-domain DNS/ownership verification, automatic Firebase provisioning and app-store publishing are separate operational steps.
 - Run migration and cross-tenant isolation tests against a disposable database before production onboarding. Do not deploy another restaurant until those checks pass.
+
+## Build a branded mobile app on Windows
+
+From the repository root, run the PowerShell helper after creating a separate Expo/EAS project for the restaurant:
+
+```powershell
+.\mobile\scripts\build-tenant.ps1 -TenantId "restaurant-slug" -AppName "Restaurant Name" -AppSlug "restaurant-slug" -AndroidPackage "in.restaurant.app" -IosBundleIdentifier "in.restaurant.app" -EasProjectId "00000000-0000-0000-0000-000000000000" -ApiBaseUrl "https://api.your-domain.com/api" -Platform "all"
+```
+
+The script sets the tenant ID, app display name, URL scheme, Android package and iOS bundle ID before invoking EAS. Each restaurant needs unique app identifiers and its own EAS project/build credentials. iOS production builds also require the appropriate Apple Developer account and signing credentials. Keep Google Maps and other private build credentials in your local environment or EAS secrets; never commit them.
