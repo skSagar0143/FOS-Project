@@ -35,7 +35,7 @@ class TenantResolutionFilterTest {
             throw new AssertionError("Request without tenant must not reach the application");
         });
 
-        assertEquals(400, response.getStatus());
+        assertEquals(404, response.getStatus());
         assertNull(TenantContext.getTenantId());
     }
 
@@ -52,6 +52,31 @@ class TenantResolutionFilterTest {
         TenantResolutionFilter filter = new TenantResolutionFilter(repository);
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/orders");
         request.addHeader(TenantResolutionFilter.TENANT_HEADER, "restaurant-one");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        AtomicReference<String> tenantDuringRequest = new AtomicReference<>();
+
+        filter.doFilter(request, response,
+                (servletRequest, servletResponse) -> tenantDuringRequest.set(TenantContext.getTenantId()));
+
+        assertEquals("restaurant-one", tenantDuringRequest.get());
+        assertNull(TenantContext.getTenantId());
+    }
+
+
+    @Test
+    void resolvesTenantFromTheConfiguredOriginWhenNoTenantHeaderIsPresent() throws Exception {
+        TenantRepository repository = org.mockito.Mockito.mock(TenantRepository.class);
+        Tenant tenant = new Tenant();
+        tenant.setId("restaurant-one");
+        tenant.setSlug("restaurant-one");
+        tenant.setPrimaryDomain("https://restaurant-one.example.com");
+        tenant.setActive(true);
+        when(repository.findByPrimaryDomainAndActiveTrue("https://restaurant-one.example.com"))
+                .thenReturn(Optional.of(tenant));
+
+        TenantResolutionFilter filter = new TenantResolutionFilter(repository);
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/menu/items/available");
+        request.addHeader("Origin", "https://restaurant-one.example.com");
         MockHttpServletResponse response = new MockHttpServletResponse();
         AtomicReference<String> tenantDuringRequest = new AtomicReference<>();
 
