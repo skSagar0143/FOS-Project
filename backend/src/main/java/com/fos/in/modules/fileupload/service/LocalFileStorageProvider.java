@@ -94,7 +94,7 @@ public class LocalFileStorageProvider implements FileStorageProvider {
 	public Resource load(String fileUrl) {
 
 		if (fileUrl == null || !fileUrl.matches(
-				"/uploads/(?:[a-z0-9-]+/)?documents/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\.pdf")) {
+				"/uploads/documents/(?:[a-z0-9-]+/)?[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\.pdf")) {
 
 			throw new IllegalArgumentException("Invalid document URL");
 		}
