@@ -8,8 +8,8 @@ The same backend, web and mobile source code is used by every restaurant. Each r
 
 ## Request and data isolation
 
-1. Web/mobile sends X-Tenant-ID on every /api/** request.
-2. TenantResolutionFilter resolves the ID or slug against the active tenants registry.
+1. Mobile sends X-Tenant-ID on every /api/** request. Web deployments may set NEXT_PUBLIC_TENANT_ID explicitly, or omit it and let the backend resolve the tenant from the browser Origin and the tenant's registered primaryDomain.
+2. TenantResolutionFilter resolves the ID/slug or registered domain against the active tenants registry. Localhost resolves to the existing ts-kitchen tenant for development.
 3. TenantContext is set for the request before authentication and business code run.
 4. Hibernate applies the tenant discriminator to ORM operations for tenant-owned entities.
 5. Access JWTs contain tenantId. Authentication rejects a token used with a different tenant header.
@@ -45,7 +45,7 @@ A platform super administrator calls POST /api/platform/tenants with:
 
 The response includes tenantId = new-restaurant. Create the restaurant owner with POST /api/platform/tenants/new-restaurant/owner and a body containing fullName, email or phone, and password. This endpoint creates an active KITCHEN_OWNER inside the new tenant. The owner logs in with X-Tenant-ID: new-restaurant, then calls POST /api/kitchen with the restaurant details; the backend assigns the authenticated owner automatically.
 
-Set NEXT_PUBLIC_TENANT_ID=new-restaurant for the web deployment and EXPO_PUBLIC_TENANT_ID=new-restaurant for the mobile build. Also set the restaurant's app name, slug, scheme, Android package and iOS bundle identifier to unique values. User email and phone uniqueness is scoped by tenant, so separate restaurants can have the same customer email or phone.
+For a web deployment on the registered custom domain, the browser Origin resolves the tenant automatically; alternatively set NEXT_PUBLIC_TENANT_ID=new-restaurant. For every restaurant's separately branded mobile build, set EXPO_PUBLIC_TENANT_ID=new-restaurant and EXPO_PUBLIC_TENANT_SLUG=new-restaurant. Also set the restaurant's app name, slug, scheme, Android package and iOS bundle identifier to unique values. User email and phone uniqueness is scoped by tenant, so separate restaurants can have the same customer email or phone.
 
 ## Important implementation limits before production
 
