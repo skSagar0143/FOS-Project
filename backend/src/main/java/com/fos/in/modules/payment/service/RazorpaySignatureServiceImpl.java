@@ -10,7 +10,7 @@ import javax.crypto.spec.SecretKeySpec;
 
 import org.springframework.stereotype.Service;
 
-import com.fos.in.modules.payment.config.RazorpayProperties;
+
 
 import lombok.RequiredArgsConstructor;
 
@@ -18,7 +18,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class RazorpaySignatureServiceImpl implements RazorpaySignatureService {
 
-	private final RazorpayProperties razorpayProperties;
+	private final TenantRazorpayConfigurationService configurationService;
 
 	@Override
 	public boolean verifyPaymentSignature(String razorpayOrderId, String razorpayPaymentId, String razorpaySignature) {
@@ -29,7 +29,7 @@ public class RazorpaySignatureServiceImpl implements RazorpaySignatureService {
 			Mac mac = Mac.getInstance("HmacSHA256");
 
 			SecretKeySpec secretKey = new SecretKeySpec(
-					razorpayProperties.getKeySecret().getBytes(StandardCharsets.UTF_8), "HmacSHA256");
+					configurationService.getCredentials().keySecret().getBytes(StandardCharsets.UTF_8), "HmacSHA256");
 
 			mac.init(secretKey);
 
