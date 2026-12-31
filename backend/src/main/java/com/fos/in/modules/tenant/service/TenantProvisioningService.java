@@ -50,7 +50,10 @@ public class TenantProvisioningService {
                 throw new IllegalArgumentException("Primary domain must be an HTTP or HTTPS origin without a path");
             }
             String host = uri.getHost().toLowerCase(Locale.ROOT);
-            String port = uri.getPort() < 0 ? "" : ":" + uri.getPort();
+            int parsedPort = uri.getPort();
+            boolean defaultPort = ("https".equalsIgnoreCase(scheme) && parsedPort == 443)
+                    || ("http".equalsIgnoreCase(scheme) && parsedPort == 80);
+            String port = parsedPort < 0 || defaultPort ? "" : ":" + parsedPort;
             return scheme.toLowerCase(Locale.ROOT) + "://" + host + port;
         } catch (URISyntaxException exception) {
             throw new IllegalArgumentException("Invalid primary domain", exception);
