@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { useTheme } from "next-themes";
 import {
-  Activity, ChefHat, ChevronDown, ChevronLeft, ClipboardList, LayoutDashboard,
+  Activity, ChefHat, ChevronDown, ChevronLeft, ClipboardList, LayoutDashboard, CreditCard,
   LogOut, Menu, MessageSquare, Settings, ShoppingBasket, Star, Truck,
   Users, Wallet, X, LoaderCircle, Tags, Utensils, UserRound, Palette, Sun, Moon,
   Monitor, PanelLeft, RotateCcw, Check, SlidersHorizontal,
@@ -41,6 +41,7 @@ const navigation = [
 const settingsNavigation = [
   { label: "Kitchen profile", href: "/kitchen/profile", icon: ChefHat },
   { label: "Operating settings", href: "/kitchen/settings", icon: Settings },
+  { label: "Payment gateway", href: "/kitchen/payment-gateway", icon: CreditCard },
 ];
 
 const themeOptions: { value: VisualTheme; label: string; colors: string[] }[] = [
