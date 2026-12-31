@@ -38,7 +38,7 @@ public class FileStorageUrlValidator {
             return false;
         }
 
-        String scopedLocalPrefix = "/uploads/" + tenantId + "/" + expectedFolder + "/";
+        String scopedLocalPrefix = "/uploads/" + expectedFolder + "/" + tenantId + "/";
         if (imageUrl.startsWith(scopedLocalPrefix)
                 && IMAGE_FILENAME_PATTERN.matcher(imageUrl.substring(scopedLocalPrefix.length())).matches()) {
             return true;
@@ -75,7 +75,7 @@ public class FileStorageUrlValidator {
                 remainingPath = remainingPath.substring(remainingPath.indexOf('/') + 1);
             }
 
-            String scopedCloudinaryPrefix = tenantId + "/" + expectedFolder + "/";
+            String scopedCloudinaryPrefix = expectedFolder + "/" + tenantId + "/";
             if (remainingPath.startsWith(scopedCloudinaryPrefix)
                     && IMAGE_FILENAME_PATTERN.matcher(remainingPath.substring(scopedCloudinaryPrefix.length())).matches()) {
                 return true;
