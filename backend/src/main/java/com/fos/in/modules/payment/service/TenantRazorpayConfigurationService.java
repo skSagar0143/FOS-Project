@@ -42,7 +42,7 @@ public class TenantRazorpayConfigurationService {
     public TenantRazorpayConfigurationResponse getCurrent() {
         TenantRazorpayConfiguration config = repository.findFirstByEnabledTrueOrderByUpdatedAtDesc().orElse(null);
         return config == null
-                ? TenantRazorpayConfigurationResponse.builder().configured(false).enabled(false).build()
+                ? TenantRazorpayConfigurationResponse.builder().tenantId(TenantContext.getTenantId()).configured(false).enabled(false).build()
                 : toResponse(config);
     }
 
@@ -78,7 +78,7 @@ public class TenantRazorpayConfigurationService {
     }
 
     private TenantRazorpayConfigurationResponse toResponse(TenantRazorpayConfiguration config) {
-        return TenantRazorpayConfigurationResponse.builder().keyId(config.getKeyId())
+        return TenantRazorpayConfigurationResponse.builder().tenantId(TenantContext.getTenantId()).keyId(config.getKeyId())
                 .baseUrl(config.getBaseUrl()).configured(true).enabled(config.isEnabled()).build();
     }
 }
