@@ -181,7 +181,7 @@ public class PaymentServiceImpl implements PaymentService {
 
 		return OnlinePaymentResponse.builder().paymentId(savedPayment.getId()).orderId(order.getId())
 				.orderNumber(order.getOrderNumber()).razorpayOrderId(razorpayResponse.getId())
-				.razorpayKeyId(razorpayProperties.getKeyId()).amount(order.getTotalAmount()).currency("INR").build();
+				.razorpayKeyId(configurationService.getCredentials().keyId()).amount(order.getTotalAmount()).currency("INR").build();
 	}
 
 	@Override
