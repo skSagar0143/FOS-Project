@@ -9,6 +9,7 @@ import { KitchenCustomers, KitchenMessages, KitchenReviews } from "@/components/
 import { KitchenDelivery } from "@/components/kitchen/kitchen-delivery";
 import { KitchenProfile } from "@/components/kitchen/kitchen-profile";
 import { KitchenInventory } from "@/components/kitchen/kitchen-inventory";
+import { KitchenPaymentGateway } from "@/components/kitchen/kitchen-payment-gateway";
 import { GlassCard } from "@/components/common/glass-card";
 import { useAuthStore } from "@/stores/auth-store";
 
@@ -31,6 +32,7 @@ export function KitchenSection({ section }: { section: string }) {
     case "reports": return <KitchenReports />;
     case "profile": return <KitchenProfile />;
     case "settings": return <KitchenSettings />;
+    case "payment-gateway": return <KitchenPaymentGateway />;
     default: return null;
   }
 }
