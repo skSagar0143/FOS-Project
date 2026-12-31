@@ -1,0 +1,79 @@
+package com.fos.in.modules.tenant;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.mockito.Mockito.when;
+
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+
+import com.fos.in.modules.tenant.context.TenantContext;
+import com.fos.in.modules.tenant.entity.Tenant;
+import com.fos.in.modules.tenant.filter.TenantResolutionFilter;
+import com.fos.in.modules.tenant.repository.TenantRepository;
+
+class TenantResolutionFilterTest {
+
+    @AfterEach
+    void clearTenantContext() {
+        TenantContext.clear();
+    }
+
+    @Test
+    void rejectsApiRequestsWithoutTenantHeader() throws Exception {
+        TenantRepository repository = org.mockito.Mockito.mock(TenantRepository.class);
+        TenantResolutionFilter filter = new TenantResolutionFilter(repository);
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/orders");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        filter.doFilter(request, response, (servletRequest, servletResponse) -> {
+            throw new AssertionError("Request without tenant must not reach the application");
+        });
+
+        assertEquals(400, response.getStatus());
+        assertNull(TenantContext.getTenantId());
+    }
+
+    @Test
+    void resolvesTenantSlugBeforeCallingApplicationAndClearsContextAfterward() throws Exception {
+        TenantRepository repository = org.mockito.Mockito.mock(TenantRepository.class);
+        Tenant tenant = new Tenant();
+        tenant.setId("restaurant-one");
+        tenant.setSlug("restaurant-one");
+        tenant.setActive(true);
+        when(repository.findByIdAndActiveTrue("restaurant-one")).thenReturn(Optional.empty());
+        when(repository.findBySlugAndActiveTrue("restaurant-one")).thenReturn(Optional.of(tenant));
+
+        TenantResolutionFilter filter = new TenantResolutionFilter(repository);
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/orders");
+        request.addHeader(TenantResolutionFilter.TENANT_HEADER, "restaurant-one");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        AtomicReference<String> tenantDuringRequest = new AtomicReference<>();
+
+        filter.doFilter(request, response,
+                (servletRequest, servletResponse) -> tenantDuringRequest.set(TenantContext.getTenantId()));
+
+        assertEquals("restaurant-one", tenantDuringRequest.get());
+        assertNull(TenantContext.getTenantId());
+    }
+
+    @Test
+    void platformRoutesUsePlatformContextAndClearItAfterward() throws Exception {
+        TenantRepository repository = org.mockito.Mockito.mock(TenantRepository.class);
+        TenantResolutionFilter filter = new TenantResolutionFilter(repository);
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/platform/tenants");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        AtomicReference<String> tenantDuringRequest = new AtomicReference<>();
+
+        filter.doFilter(request, response,
+                (servletRequest, servletResponse) -> tenantDuringRequest.set(TenantContext.getTenantId()));
+
+        assertEquals("__platform__", tenantDuringRequest.get());
+        assertNull(TenantContext.getTenantId());
+    }
+}
