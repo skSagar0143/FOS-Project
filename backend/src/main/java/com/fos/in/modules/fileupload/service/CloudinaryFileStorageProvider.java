@@ -46,7 +46,7 @@ public class CloudinaryFileStorageProvider implements FileStorageProvider {
 
 			String tenantId = requireTenantId();
             String publicId = UUID.randomUUID().toString();
-            String tenantFolder = tenantId + "/" + folder;
+            String tenantFolder = folder + "/" + tenantId;
 
             Map<?, ?> result = cloudinary.uploader().upload(bytes, ObjectUtils.asMap("folder", tenantFolder, "public_id",
                     publicId, "resource_type", "image", "overwrite", false));
@@ -243,8 +243,8 @@ public class CloudinaryFileStorageProvider implements FileStorageProvider {
 
 			String tenantId = requireTenantId();
             String uuidPattern = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
-            boolean tenantScoped = publicId.matches(java.util.regex.Pattern.quote(tenantId)
-                    + "/(kitchens|food-items)/" + uuidPattern);
+            boolean tenantScoped = publicId.matches("(kitchens|food-items)/"
+                    + java.util.regex.Pattern.quote(tenantId) + "/" + uuidPattern);
             boolean legacyTsKitchen = "ts-kitchen".equals(tenantId)
                     && publicId.matches("(kitchens|food-items)/" + uuidPattern);
             if (!tenantScoped && !legacyTsKitchen) {
