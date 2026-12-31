@@ -6,6 +6,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
+import org.springframework.http.HttpHeaders;
 import org.springframework.web.client.RestClientResponseException;
 
 import com.fos.in.modules.payment.dto.RazorpayOrderRequest;
@@ -23,13 +24,20 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class RazorpayApiServiceImpl implements RazorpayApiService {
 
-	private final RestClient razorpayRestClient;
+	private final TenantRazorpayConfigurationService configurationService;
+
+    private RestClient client() {
+        TenantRazorpayConfigurationService.Credentials credentials = configurationService.getCredentials();
+        return RestClient.builder().baseUrl(credentials.baseUrl())
+                .defaultHeaders(headers -> headers.setBasicAuth(credentials.keyId(), credentials.keySecret()))
+                .defaultHeader(HttpHeaders.CONTENT_TYPE, "application/json").build();
+    }
 
 	@Override
 	public RazorpayOrderResponse createOrder(RazorpayOrderRequest request) {
 
 		try {
-			RazorpayOrderResponse response = razorpayRestClient.post().uri("/orders").body(request).retrieve()
+			RazorpayOrderResponse response = client().post().uri("/orders").body(request).retrieve()
 					.body(RazorpayOrderResponse.class);
 
 			if (response == null || response.getId() == null || response.getId().isBlank()) {
