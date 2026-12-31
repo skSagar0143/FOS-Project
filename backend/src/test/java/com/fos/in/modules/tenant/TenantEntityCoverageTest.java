@@ -57,10 +57,10 @@ class TenantEntityCoverageTest {
 
 
     private boolean hasTenantMigrationColumn(String migration, String table) {
-        String alterPattern = "(?is).*ALTER\\\\s+TABLE\\\\s+" + table
-                + "\\\\s+ADD\\\\s+COLUMN\\\\s+tenant_id\\\\b.*";
-        String createPattern = "(?is).*CREATE\\\\s+TABLE(?:\\\\s+IF\\\\s+NOT\\\\s+EXISTS)?\\\\s+"
-                + table + "\\\\s*\\\\(.*?tenant_id\\\\s+VARCHAR\\\\(64\\\\)\\\\s+NOT\\\\s+NULL.*";
+        String alterPattern = "(?is).*ALTER\\s+TABLE\\s+" + table
+                + "\\s+ADD\\s+COLUMN\\s+tenant_id\\b.*";
+        String createPattern = "(?is).*CREATE\\s+TABLE(?:\\s+IF\\s+NOT\\s+EXISTS)?\\s+"
+                + table + "\\s*\\(.*?tenant_id\\s+VARCHAR\\(64\\)\\s+NOT\\s+NULL.*";
         return migration.matches(alterPattern) || migration.matches(createPattern);
     }
 
