@@ -17,17 +17,9 @@ public class FileResourceConfig implements WebMvcConfigurer {
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
         Path rootPath = properties.getLocation().toAbsolutePath().normalize();
-
         registry.addResourceHandler("/uploads/kitchens/**")
                 .addResourceLocations(rootPath.resolve("kitchens").toUri().toString());
         registry.addResourceHandler("/uploads/food-items/**")
                 .addResourceLocations(rootPath.resolve("food-items").toUri().toString());
-
-        // Only public image folders are mapped. Private documents remain accessible through
-        // the authenticated, tenant-scoped download controller.
-        registry.addResourceHandler("/uploads/*/kitchens/**")
-                .addResourceLocations(rootPath.toUri().toString());
-        registry.addResourceHandler("/uploads/*/food-items/**")
-                .addResourceLocations(rootPath.toUri().toString());
     }
 }
