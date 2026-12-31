@@ -5,7 +5,7 @@ export default function AuthenticatedLayout() {
   const accessToken = useAuthStore((state) => state.accessToken);
   const user = useAuthStore((state) => state.user);
   const isHydrated = useAuthStore((state) => state.isHydrated);
-  const segments = useSegments();
+  const segments = useSegments() as string[];
   if (!isHydrated) return null;
   if (!accessToken) return <Redirect href="/login" />;
 
