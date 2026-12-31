@@ -18,7 +18,7 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequestMapping("/api/kitchen/payment-gateway/razorpay")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('KITCHEN_OWNER','KITCHEN_MANAGER')")
+@PreAuthorize("hasRole('KITCHEN_OWNER')")
 public class TenantRazorpayConfigurationController {
 
     private final TenantRazorpayConfigurationService configurationService;
