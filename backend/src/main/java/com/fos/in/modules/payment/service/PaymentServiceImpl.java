@@ -14,7 +14,7 @@ import com.fos.in.modules.order.entity.CustomerOrder;
 import com.fos.in.modules.order.enums.OrderStatus;
 import com.fos.in.modules.order.enums.PaymentMethod;
 import com.fos.in.modules.order.enums.PaymentStatus;
-import com.fos.in.modules.payment.config.RazorpayProperties;
+
 import com.fos.in.modules.payment.dto.OnlinePaymentResponse;
 import com.fos.in.modules.payment.dto.PaymentResponse;
 import com.fos.in.modules.payment.dto.PaymentVerificationRequest;
@@ -47,7 +47,7 @@ public class PaymentServiceImpl implements PaymentService {
 	private final PaymentRepository paymentRepository;
 	private final PaymentMapper paymentMapper;
 	private final RazorpayApiService razorpayApiService;
-	private final RazorpayProperties razorpayProperties;
+	private final TenantRazorpayConfigurationService configurationService;
 	private final RazorpaySignatureService razorpaySignatureService;
 	private final PaymentAttemptRepository paymentAttemptRepository;
 	private final PaymentAttemptMapper paymentAttemptMapper;
@@ -144,7 +144,7 @@ public class PaymentServiceImpl implements PaymentService {
 		if (existingPendingPayment != null) {
 			return OnlinePaymentResponse.builder().paymentId(existingPendingPayment.getId()).orderId(order.getId())
 					.orderNumber(order.getOrderNumber()).razorpayOrderId(existingPendingPayment.getProviderOrderId())
-					.razorpayKeyId(razorpayProperties.getKeyId()).amount(existingPendingPayment.getAmount())
+					.razorpayKeyId(configurationService.getCredentials().keyId()).amount(existingPendingPayment.getAmount())
 					.currency(existingPendingPayment.getCurrency()).build();
 		}
 
@@ -181,7 +181,7 @@ public class PaymentServiceImpl implements PaymentService {
 
 		return OnlinePaymentResponse.builder().paymentId(savedPayment.getId()).orderId(order.getId())
 				.orderNumber(order.getOrderNumber()).razorpayOrderId(razorpayResponse.getId())
-				.razorpayKeyId(razorpayProperties.getKeyId()).amount(order.getTotalAmount()).currency("INR").build();
+				.razorpayKeyId(configurationService.getCredentials().keyId()).amount(order.getTotalAmount()).currency("INR").build();
 	}
 
 	@Override

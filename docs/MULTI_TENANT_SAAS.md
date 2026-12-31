@@ -27,7 +27,7 @@ backend/src/main/resources/db/migration/V1__shared_database_tenant_id.sql
 
 This one-time script creates the tenants registry table, adds tenant_id to tenant-owned tables, assigns all existing rows to ts-kitchen, adds tenant indexes and foreign keys to the tenant registry, and changes user email/phone, coupon code and food-category name uniqueness to be tenant-scoped. It also seeds the ts-kitchen tenant registry row.
 
-The script is not automatically executed by Spring Boot. Run it once before deploying this code. TenantBootstrap creates the initial ts-kitchen registry row if it does not already exist.
+The script is not automatically executed by Spring Boot. Back up the database, verify the table/index names against the live schema, and run it once before deploying this code. TenantBootstrap creates the initial ts-kitchen registry row if it does not already exist.
 
 ## Registering another restaurant
 
@@ -50,7 +50,9 @@ Set NEXT_PUBLIC_TENANT_ID=new-restaurant for the web deployment and EXPO_PUBLIC_
 ## Important implementation limits before production
 
 - Hibernate @TenantId scopes ORM entity operations. Audit every native SQL/JDBC query, external query, scheduled worker and message listener; these must explicitly establish and apply tenant context.
-- Redis keys, Kafka messages, notification workers, uploads, payment/webhook lookups, reports and background jobs must carry tenant identity. The notification worker iterates active tenants. Configure Razorpay's callback URL with the tenant path, for example /api/webhooks/razorpay/ts-kitchen; the webhook payload signature is still verified with the configured platform webhook secret. If restaurants use separate Razorpay merchant accounts/secrets, add per-tenant credential storage and signature verification before enabling that model.
+- Redis keys, Kafka messages, uploads, reports and background jobs must carry tenant identity. The notification worker iterates active tenants and establishes tenant context for each batch.
+- Razorpay credentials are stored per tenant through GET/PUT /api/kitchen/payment-gateway/razorpay. The key secret and webhook secret are encrypted with the application's AES-GCM encryption key and are never returned by the API. Only KITCHEN_OWNER can update them. The existing ts-kitchen environment credentials remain a temporary fallback for compatibility; new tenants must configure their own merchant credentials before accepting online payments.
+- Configure each Razorpay webhook callback URL with the tenant path, for example /api/webhooks/razorpay/new-restaurant. The webhook signature is verified using that tenant's encrypted webhook secret.
 - PlatformSettings is intentionally platform-level. Keep platform-only records separate from restaurant business data.
-- The current onboarding API registers tenant identity and brand metadata. It does not yet create owner accounts, verify custom domains, provision Firebase/payment credentials, or publish mobile apps.
+- Super Admin onboarding creates the tenant registry record and provisions its first KITCHEN_OWNER account. The owner then creates the kitchen from the kitchen setup screen/API. Custom-domain DNS/ownership verification, automatic Firebase provisioning and app-store publishing are separate operational steps.
 - Run migration and cross-tenant isolation tests against a disposable database before production onboarding. Do not deploy another restaurant until those checks pass.

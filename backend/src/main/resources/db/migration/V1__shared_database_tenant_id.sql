@@ -12,6 +12,22 @@ CREATE TABLE IF NOT EXISTS tenants (
   updated_at DATETIME NOT NULL
 );
 
+
+CREATE TABLE tenant_razorpay_configurations (
+  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  tenant_id VARCHAR(64) NOT NULL,
+  key_id VARCHAR(150) NOT NULL,
+  encrypted_key_secret VARCHAR(1000) NOT NULL,
+  encrypted_webhook_secret VARCHAR(1000) NOT NULL,
+  base_url VARCHAR(255) NOT NULL DEFAULT 'https://api.razorpay.com/v1',
+  enabled BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL,
+  UNIQUE KEY uk_tenant_razorpay_config_tenant (tenant_id),
+  CONSTRAINT fk_tenant_razorpay_config_tenant FOREIGN KEY (tenant_id)
+    REFERENCES tenants (tenant_id) ON UPDATE CASCADE ON DELETE RESTRICT
+);
+
 INSERT INTO tenants (tenant_id, slug, display_name, active, app_name, created_at, updated_at)
 VALUES ('ts-kitchen', 'ts-kitchen', 'TS Kitchen', TRUE, 'TS Kitchen', NOW(), NOW())
 ON DUPLICATE KEY UPDATE display_name = VALUES(display_name), active = TRUE, updated_at = NOW();

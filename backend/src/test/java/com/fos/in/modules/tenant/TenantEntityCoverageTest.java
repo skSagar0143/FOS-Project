@@ -48,12 +48,20 @@ class TenantEntityCoverageTest {
         Set<String> missingMigrationColumns = entities.stream()
                 .filter(entity -> !GLOBAL_ENTITIES.contains(entity.getName()))
                 .map(this::tableName)
-                .filter(table -> !migration.matches("(?s).*ALTER\\s+TABLE\\s+" + table
-                        + "\\s+ADD\\s+COLUMN\\s+tenant_id\\b.*"))
+                .filter(table -> !hasTenantMigrationColumn(migration, table))
                 .collect(Collectors.toSet());
 
         assertTrue(missingMigrationColumns.isEmpty(),
                 () -> "Tenant migration missing tenant_id columns for tables: " + missingMigrationColumns);
+    }
+
+
+    private boolean hasTenantMigrationColumn(String migration, String table) {
+        String alterPattern = "(?is).*ALTER\\s+TABLE\\s+" + table
+                + "\\s+ADD\\s+COLUMN\\s+tenant_id\\b.*";
+        String createPattern = "(?is).*CREATE\\s+TABLE(?:\\s+IF\\s+NOT\\s+EXISTS)?\\s+"
+                + table + "\\s*\\(.*?tenant_id\\s+VARCHAR\\(64\\)\\s+NOT\\s+NULL.*";
+        return migration.matches(alterPattern) || migration.matches(createPattern);
     }
 
     private Class<?> loadClass(BeanDefinition definition) {
