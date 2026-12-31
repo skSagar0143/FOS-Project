@@ -11,6 +11,7 @@ import { useAuthStore } from "@/stores/auth-store";
 import { useToast } from "@/providers/toast-provider";
 
 type GatewayStatus = {
+  tenantId?: string;
   keyId?: string;
   baseUrl?: string;
   configured: boolean;
@@ -118,7 +119,7 @@ export function KitchenPaymentGateway() {
             <div className="rounded-xl border border-border bg-background/50 p-3 text-xs text-muted-foreground">
               <div className="flex items-center gap-2 font-bold text-foreground"><ShieldCheck size={15} className="text-primary" />Security and webhook setup</div>
               <p className="mt-2">The key secret and webhook secret are encrypted before they are saved. They are never returned to the browser. Configure this callback URL in the same Razorpay account:</p>
-              <code className="mt-2 block break-all rounded-lg bg-muted/70 p-2 text-[11px] text-foreground">/api/webhooks/razorpay/{process.env.NEXT_PUBLIC_TENANT_ID || "YOUR_TENANT_ID"}</code>
+              <code className="mt-2 block break-all rounded-lg bg-muted/70 p-2 text-[11px] text-foreground">/api/webhooks/razorpay/{status?.tenantId || process.env.NEXT_PUBLIC_TENANT_ID || "YOUR_TENANT_ID"}</code>
               <p className="mt-2">Use the same tenant ID configured for this restaurant's web and mobile app. Test payments before switching to live keys.</p>
             </div>
             <div className="flex justify-end">
