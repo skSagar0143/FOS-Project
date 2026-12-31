@@ -1,11 +1,13 @@
 package com.fos.in.modules.tenant.filter;
 
 import java.io.IOException;
+import java.util.Locale;
+import java.util.Optional;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Component;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import com.fos.in.modules.tenant.context.TenantContext;
@@ -24,6 +26,8 @@ import lombok.RequiredArgsConstructor;
 public class TenantResolutionFilter extends OncePerRequestFilter {
 
     public static final String TENANT_HEADER = "X-Tenant-ID";
+    private static final String DEFAULT_LOCAL_TENANT = "ts-kitchen";
+
     private final TenantRepository tenantRepository;
 
     @Override
@@ -35,7 +39,6 @@ public class TenantResolutionFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
             FilterChain filterChain) throws ServletException, IOException {
-
         try {
             if (request.getRequestURI().startsWith("/api/platform/")) {
                 TenantContext.setTenantId("__platform__");
@@ -52,26 +55,58 @@ public class TenantResolutionFilter extends OncePerRequestFilter {
             if (requestedTenant == null || requestedTenant.isBlank()) {
                 requestedTenant = request.getHeader(TENANT_HEADER);
             }
-            if (requestedTenant == null || requestedTenant.isBlank()) {
-                response.sendError(HttpStatus.BAD_REQUEST.value(), "X-Tenant-ID header is required");
+
+            Optional<Tenant> tenant = resolveTenant(request, requestedTenant);
+            if (tenant.isEmpty()) {
+                response.sendError(HttpStatus.NOT_FOUND.value(),
+                        "Restaurant tenant could not be resolved or is inactive");
                 return;
             }
 
-            String tenantIdentifier = requestedTenant.trim();
-            TenantContext.setTenantId(tenantIdentifier);
-            Tenant tenant = tenantRepository.findByIdAndActiveTrue(tenantIdentifier)
-                    .or(() -> tenantRepository.findBySlugAndActiveTrue(tenantIdentifier))
-                    .orElse(null);
-
-            if (tenant == null) {
-                response.sendError(HttpStatus.NOT_FOUND.value(), "Restaurant tenant was not found or is inactive");
-                return;
-            }
-
-            TenantContext.setTenantId(tenant.getId());
+            TenantContext.setTenantId(tenant.get().getId());
             filterChain.doFilter(request, response);
         } finally {
             TenantContext.clear();
         }
+    }
+
+    private Optional<Tenant> resolveTenant(HttpServletRequest request, String requestedTenant) {
+        if (requestedTenant != null && !requestedTenant.isBlank()) {
+            String identifier = requestedTenant.trim();
+            TenantContext.setTenantId(identifier);
+            return tenantRepository.findByIdAndActiveTrue(identifier)
+                    .or(() -> tenantRepository.findBySlugAndActiveTrue(identifier));
+        }
+
+        String origin = request.getHeader("Origin");
+        if (origin != null && !origin.isBlank()) {
+            String normalizedOrigin = origin.trim().toLowerCase(Locale.ROOT);
+            Optional<Tenant> byOrigin = tenantRepository.findByPrimaryDomainAndActiveTrue(normalizedOrigin);
+            if (byOrigin.isPresent()) {
+                return byOrigin;
+            }
+            if (isLocalOrigin(normalizedOrigin)) {
+                return tenantRepository.findByIdAndActiveTrue(DEFAULT_LOCAL_TENANT);
+            }
+            return Optional.empty();
+        }
+
+        String host = request.getServerName();
+        if (host != null && (host.equalsIgnoreCase("localhost") || host.equals("127.0.0.1"))) {
+            return tenantRepository.findByIdAndActiveTrue(DEFAULT_LOCAL_TENANT);
+        }
+        if (host == null || host.isBlank()) {
+            return Optional.empty();
+        }
+        String normalizedHost = host.trim().toLowerCase(Locale.ROOT);
+        return tenantRepository.findByPrimaryDomainAndActiveTrue("https://" + normalizedHost)
+                .or(() -> tenantRepository.findByPrimaryDomainAndActiveTrue("http://" + normalizedHost));
+    }
+
+    private boolean isLocalOrigin(String origin) {
+        return origin.startsWith("http://localhost:")
+                || origin.startsWith("https://localhost:")
+                || origin.startsWith("http://127.0.0.1:")
+                || origin.startsWith("https://127.0.0.1:");
     }
 }
