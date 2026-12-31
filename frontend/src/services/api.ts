@@ -16,12 +16,16 @@ export const apiClient = axios.create({
   withCredentials: true,
   headers: {
     Accept: "application/json",
-    "X-Tenant-ID": env.tenantId,
+    ...(env.tenantId ? { "X-Tenant-ID": env.tenantId } : {}),
   },
 });
 
 apiClient.interceptors.request.use((config) => {
-  config.headers["X-Tenant-ID"] = env.tenantId;
+  if (env.tenantId) {
+    config.headers["X-Tenant-ID"] = env.tenantId;
+  } else {
+    delete config.headers["X-Tenant-ID"];
+  }
   const accessToken = useAuthStore.getState().accessToken;
   if (accessToken) {
     config.headers.Authorization = `Bearer ${accessToken}`;
