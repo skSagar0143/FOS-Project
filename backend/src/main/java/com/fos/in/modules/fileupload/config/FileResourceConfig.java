@@ -1,4 +1,3 @@
-
 package com.fos.in.modules.fileupload.config;
 
 import java.nio.file.Path;
@@ -13,19 +12,14 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class FileResourceConfig implements WebMvcConfigurer {
 
-	private final FileStorageProperties properties;
+    private final FileStorageProperties properties;
 
-	@Override
-	public void addResourceHandlers(ResourceHandlerRegistry registry) {
-
-		Path rootPath = properties.getLocation().toAbsolutePath().normalize();
-
-		String kitchenImagesPath = rootPath.resolve("kitchens").toUri().toString();
-
-		String foodImagesPath = rootPath.resolve("food-items").toUri().toString();
-
-		registry.addResourceHandler("/uploads/kitchens/**").addResourceLocations(kitchenImagesPath);
-
-		registry.addResourceHandler("/uploads/food-items/**").addResourceLocations(foodImagesPath);
-	}
+    @Override
+    public void addResourceHandlers(ResourceHandlerRegistry registry) {
+        Path rootPath = properties.getLocation().toAbsolutePath().normalize();
+        registry.addResourceHandler("/uploads/kitchens/**")
+                .addResourceLocations(rootPath.resolve("kitchens").toUri().toString());
+        registry.addResourceHandler("/uploads/food-items/**")
+                .addResourceLocations(rootPath.resolve("food-items").toUri().toString());
+    }
 }

@@ -17,6 +17,7 @@ import org.springframework.web.multipart.MultipartFile;
 import com.cloudinary.Cloudinary;
 import com.cloudinary.utils.ObjectUtils;
 import com.fos.in.modules.fileupload.config.FileStorageProperties;
+import com.fos.in.modules.tenant.context.TenantContext;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -43,10 +44,12 @@ public class CloudinaryFileStorageProvider implements FileStorageProvider {
 		try {
 			byte[] bytes = file.getBytes();
 
-			String publicId = UUID.randomUUID().toString();
+			String tenantId = requireTenantId();
+            String publicId = UUID.randomUUID().toString();
+            String tenantFolder = folder + "/" + tenantId;
 
-			Map<?, ?> result = cloudinary.uploader().upload(bytes, ObjectUtils.asMap("folder", folder, "public_id",
-					publicId, "resource_type", "image", "overwrite", false));
+            Map<?, ?> result = cloudinary.uploader().upload(bytes, ObjectUtils.asMap("folder", tenantFolder, "public_id",
+                    publicId, "resource_type", "image", "overwrite", false));
 
 			Object secureUrl = result.get("secure_url");
 
@@ -183,6 +186,15 @@ public class CloudinaryFileStorageProvider implements FileStorageProvider {
 		}
 	}
 
+    private String requireTenantId() {
+        String tenantId = TenantContext.getTenantId();
+        if (tenantId == null || tenantId.isBlank() || "__platform__".equals(tenantId)
+                || "__no_tenant__".equals(tenantId) || !tenantId.matches("[a-z0-9][a-z0-9-]{0,63}")) {
+            throw new IllegalStateException("A valid restaurant tenant context is required for file storage");
+        }
+        return tenantId;
+    }
+
 	private String extractPublicId(String fileUrl) {
 
 		try {
@@ -229,10 +241,15 @@ public class CloudinaryFileStorageProvider implements FileStorageProvider {
 
 			String publicId = publicIdPath.substring(0, extensionIndex);
 
-			if (!publicId.matches(
-					"(kitchens|food-items)/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")) {
-				throw new IllegalArgumentException("Invalid Cloudinary public ID");
-			}
+			String tenantId = requireTenantId();
+            String uuidPattern = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
+            boolean tenantScoped = publicId.matches("(kitchens|food-items)/"
+                    + java.util.regex.Pattern.quote(tenantId) + "/" + uuidPattern);
+            boolean legacyTsKitchen = "ts-kitchen".equals(tenantId)
+                    && publicId.matches("(kitchens|food-items)/" + uuidPattern);
+            if (!tenantScoped && !legacyTsKitchen) {
+                throw new IllegalArgumentException("Cloudinary image belongs to a different restaurant");
+            }
 
 			return publicId;
 

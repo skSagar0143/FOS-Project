@@ -13,6 +13,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.fos.in.modules.fileupload.config.FileStorageProperties;
+import com.fos.in.modules.tenant.context.TenantContext;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -69,7 +70,7 @@ public class S3FileStorageProvider implements FileStorageProvider {
 			validatePdfSignature(bytes);
 
 			String bucket = getBucket();
-			String key = "documents/" + UUID.randomUUID() + ".pdf";
+			String key = "documents/" + requireTenantId() + "/" + UUID.randomUUID() + ".pdf";
 
 			PutObjectRequest request = PutObjectRequest.builder().bucket(bucket).key(key).contentType("application/pdf")
 					.build();
@@ -181,6 +182,15 @@ public class S3FileStorageProvider implements FileStorageProvider {
 		return bucket;
 	}
 
+    private String requireTenantId() {
+        String tenantId = TenantContext.getTenantId();
+        if (tenantId == null || tenantId.isBlank() || "__platform__".equals(tenantId)
+                || "__no_tenant__".equals(tenantId) || !tenantId.matches("[a-z0-9][a-z0-9-]{0,63}")) {
+            throw new IllegalStateException("A valid restaurant tenant context is required for file storage");
+        }
+        return tenantId;
+    }
+
 	private S3FileReference parseReference(String fileUrl) {
 
 		if (fileUrl == null || fileUrl.isBlank()) {
@@ -196,9 +206,13 @@ public class S3FileStorageProvider implements FileStorageProvider {
 
 		String key = fileUrl.substring(prefix.length());
 
-		if (!PDF_KEY_PATTERN.matcher(key).matches()) {
-			throw new IllegalArgumentException("Invalid S3 document key");
-		}
+		String tenantId = requireTenantId();
+        boolean tenantScoped = key.matches("documents/" + java.util.regex.Pattern.quote(tenantId)
+                + "/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\.pdf");
+        boolean legacyTsKitchen = "ts-kitchen".equals(tenantId) && PDF_KEY_PATTERN.matcher(key).matches();
+        if (!tenantScoped && !legacyTsKitchen) {
+            throw new IllegalArgumentException("S3 document belongs to a different restaurant");
+        }
 
 		return new S3FileReference(bucket, key);
 	}

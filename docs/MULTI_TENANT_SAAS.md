@@ -50,7 +50,7 @@ Set NEXT_PUBLIC_TENANT_ID=new-restaurant for the web deployment and EXPO_PUBLIC_
 ## Important implementation limits before production
 
 - Hibernate @TenantId scopes ORM entity operations. Audit every native SQL/JDBC query, external query, scheduled worker and message listener; these must explicitly establish and apply tenant context.
-- Redis keys, Kafka messages, uploads, reports and background jobs must carry tenant identity. The notification worker iterates active tenants and establishes tenant context for each batch.
+- Redis keys, Kafka messages, uploads, reports and background jobs must carry tenant identity. The notification worker iterates active tenants and establishes tenant context for each batch. New local images are stored under `uploads/kitchens/{tenantId}` or `uploads/food-items/{tenantId}`; Cloudinary and S3 keys also include the tenant ID. Existing unscoped TS Kitchen file URLs remain readable/deletable only in the `ts-kitchen` tenant context.
 - Razorpay credentials are stored per tenant through GET/PUT /api/kitchen/payment-gateway/razorpay. The key secret and webhook secret are encrypted with the application's AES-GCM encryption key and are never returned by the API. Only KITCHEN_OWNER can update them. The existing ts-kitchen environment credentials remain a temporary fallback for compatibility; new tenants must configure their own merchant credentials before accepting online payments.
 - Configure each Razorpay webhook callback URL with the tenant path, for example /api/webhooks/razorpay/new-restaurant. The webhook signature is verified using that tenant's encrypted webhook secret.
 - PlatformSettings is intentionally platform-level. Keep platform-only records separate from restaurant business data.

@@ -20,6 +20,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.fos.in.modules.fileupload.config.FileStorageProperties;
+import com.fos.in.modules.tenant.context.TenantContext;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -93,7 +94,7 @@ public class LocalFileStorageProvider implements FileStorageProvider {
 	public Resource load(String fileUrl) {
 
 		if (fileUrl == null || !fileUrl.matches(
-				"/uploads/documents/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\.pdf")) {
+				"/uploads/documents/(?:[a-z0-9-]+/)?[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\.pdf")) {
 
 			throw new IllegalArgumentException("Invalid document URL");
 		}
@@ -120,44 +121,24 @@ public class LocalFileStorageProvider implements FileStorageProvider {
 
 	@Override
 	public void delete(String fileUrl) {
-
-		if (fileUrl == null || !fileUrl.startsWith("/uploads/")) {
-			throw new IllegalArgumentException("Invalid file URL");
-		}
-
-		String[] parts = fileUrl.substring("/uploads/".length()).split("/", -1);
-
-		if (parts.length != 2) {
-			throw new IllegalArgumentException("Invalid file URL");
-		}
-
-		String folder = parts[0];
-		String filename = parts[1];
-
-		boolean validImage = DELETE_IMAGE_FOLDERS.contains(folder)
-				&& IMAGE_FILENAME_PATTERN.matcher(filename).matches();
-
-		boolean validDocument = "documents".equals(folder) && PDF_FILENAME_PATTERN.matcher(filename).matches();
-
-		if (!validImage && !validDocument) {
-			throw new IllegalArgumentException("Invalid file path or filename");
-		}
-
-		try {
-
-			Path filePath = resolveExistingFile(fileUrl, folder);
-
-			Files.deleteIfExists(filePath);
-
-			log.info("Local file deleted from folder: {}", folder);
-
-		} catch (IOException exception) {
-
-			log.error("Local file deletion failed", exception);
-
-			throw new IllegalStateException("Unable to delete file", exception);
-		}
-	}
+        StoragePath storagePath = parseStoragePath(fileUrl, null);
+        String folder = storagePath.folder();
+        String filename = storagePath.filename();
+        boolean validImage = DELETE_IMAGE_FOLDERS.contains(folder)
+                && IMAGE_FILENAME_PATTERN.matcher(filename).matches();
+        boolean validDocument = "documents".equals(folder) && PDF_FILENAME_PATTERN.matcher(filename).matches();
+        if (!validImage && !validDocument) {
+            throw new IllegalArgumentException("Invalid file path or filename");
+        }
+        try {
+            Path filePath = resolveExistingFile(fileUrl, folder);
+            Files.deleteIfExists(filePath);
+            log.info("Local file deleted for tenant {} from folder {}", storagePath.tenantId(), folder);
+        } catch (IOException exception) {
+            log.error("Local file deletion failed", exception);
+            throw new IllegalStateException("Unable to delete file", exception);
+        }
+    }
 
 	private String storeFile(MultipartFile file, String folder, String extension) {
 
@@ -174,7 +155,8 @@ public class LocalFileStorageProvider implements FileStorageProvider {
 
 			Path realRoot = rootPath.toRealPath();
 
-			Path uploadDirectory = rootPath.resolve(folder).normalize();
+			String tenantId = requireTenantId();
+			Path uploadDirectory = rootPath.resolve(folder).resolve(tenantId).normalize();
 
 			if (!uploadDirectory.startsWith(rootPath)) {
 				throw new IllegalArgumentException("Invalid upload directory");
@@ -209,7 +191,7 @@ public class LocalFileStorageProvider implements FileStorageProvider {
 
 			log.info("File uploaded locally to folder: {}", folder);
 
-			return "/uploads/" + folder + "/" + filename;
+			return "/uploads/" + folder + "/" + tenantId + "/" + filename;
 
 		} catch (IOException exception) {
 
@@ -220,48 +202,74 @@ public class LocalFileStorageProvider implements FileStorageProvider {
 	}
 
 	private Path resolveExistingFile(String fileUrl, String expectedFolder) throws IOException {
+        StoragePath storagePath = parseStoragePath(fileUrl, expectedFolder);
+        Path rootPath = properties.getLocation().toAbsolutePath().normalize();
+        if (!Files.exists(rootPath, LinkOption.NOFOLLOW_LINKS) || Files.isSymbolicLink(rootPath)
+                || !Files.isDirectory(rootPath, LinkOption.NOFOLLOW_LINKS)) {
+            throw new IllegalArgumentException("Invalid storage directory");
+        }
+        Path directory = storagePath.legacy()
+                ? rootPath.resolve(storagePath.folder()).normalize()
+                : rootPath.resolve(storagePath.folder()).resolve(storagePath.tenantId()).normalize();
+        if (!directory.startsWith(rootPath) || !Files.exists(directory, LinkOption.NOFOLLOW_LINKS)
+                || Files.isSymbolicLink(directory) || !Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS)) {
+            throw new IllegalArgumentException("Invalid file directory");
+        }
+        Path realRoot = rootPath.toRealPath();
+        Path realDirectory = directory.toRealPath();
+        if (!realDirectory.startsWith(realRoot)) {
+            throw new IllegalArgumentException("Invalid file directory");
+        }
+        Path filePath = realDirectory.resolve(storagePath.filename()).normalize();
+        if (!filePath.startsWith(realDirectory) || Files.isSymbolicLink(filePath)
+                || !Files.isRegularFile(filePath, LinkOption.NOFOLLOW_LINKS)) {
+            throw new IllegalArgumentException("File not found");
+        }
+        return filePath;
+    }
 
-		String relativePath = fileUrl.substring("/uploads/".length());
+    private StoragePath parseStoragePath(String fileUrl, String expectedFolder) {
+        if (fileUrl == null || !fileUrl.startsWith("/uploads/")) {
+            throw new IllegalArgumentException("Invalid file URL");
+        }
+        String[] parts = fileUrl.substring("/uploads/".length()).split("/", -1);
+        String tenantId;
+        String folder;
+        String filename;
+        boolean legacy;
+        if (parts.length == 3) {
+            folder = parts[0];
+            tenantId = parts[1];
+            filename = parts[2];
+            legacy = false;
+            if (!tenantId.equals(requireTenantId())) {
+                throw new IllegalArgumentException("File belongs to a different restaurant");
+            }
+        } else if (parts.length == 2 && "ts-kitchen".equals(requireTenantId())) {
+            folder = parts[0];
+            tenantId = "ts-kitchen";
+            filename = parts[1];
+            legacy = true;
+        } else {
+            throw new IllegalArgumentException("Invalid file URL");
+        }
+        if (!ALLOWED_FOLDERS.contains(folder) || (expectedFolder != null && !expectedFolder.equals(folder))
+                || filename.isBlank()) {
+            throw new IllegalArgumentException("Invalid file URL");
+        }
+        return new StoragePath(tenantId, folder, filename, legacy);
+    }
 
-		String[] parts = relativePath.split("/", -1);
+    private String requireTenantId() {
+        String tenantId = TenantContext.getTenantId();
+        if (tenantId == null || tenantId.isBlank() || "__platform__".equals(tenantId)
+                || "__no_tenant__".equals(tenantId) || !tenantId.matches("[a-z0-9][a-z0-9-]{0,63}")) {
+            throw new IllegalStateException("A valid restaurant tenant context is required for file storage");
+        }
+        return tenantId;
+    }
 
-		if (parts.length != 2 || !expectedFolder.equals(parts[0])) {
-			throw new IllegalArgumentException("Invalid file URL");
-		}
-
-		Path rootPath = properties.getLocation().toAbsolutePath().normalize();
-
-		if (!Files.exists(rootPath, LinkOption.NOFOLLOW_LINKS) || Files.isSymbolicLink(rootPath)
-				|| !Files.isDirectory(rootPath, LinkOption.NOFOLLOW_LINKS)) {
-
-			throw new IllegalArgumentException("Invalid storage directory");
-		}
-
-		Path directory = rootPath.resolve(expectedFolder).normalize();
-
-		if (!directory.startsWith(rootPath) || !Files.exists(directory, LinkOption.NOFOLLOW_LINKS)
-				|| Files.isSymbolicLink(directory) || !Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS)) {
-
-			throw new IllegalArgumentException("Invalid file directory");
-		}
-
-		Path realRoot = rootPath.toRealPath();
-		Path realDirectory = directory.toRealPath();
-
-		if (!realDirectory.startsWith(realRoot)) {
-			throw new IllegalArgumentException("Invalid file directory");
-		}
-
-		Path filePath = realDirectory.resolve(parts[1]).normalize();
-
-		if (!filePath.startsWith(realDirectory) || Files.isSymbolicLink(filePath)
-				|| !Files.isRegularFile(filePath, LinkOption.NOFOLLOW_LINKS)) {
-
-			throw new IllegalArgumentException("File not found");
-		}
-
-		return filePath;
-	}
+    private record StoragePath(String tenantId, String folder, String filename, boolean legacy) {}
 
 	private void validateFile(MultipartFile file) {
 
