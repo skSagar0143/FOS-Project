@@ -156,7 +156,7 @@ public class LocalFileStorageProvider implements FileStorageProvider {
 			Path realRoot = rootPath.toRealPath();
 
 			String tenantId = requireTenantId();
-			Path uploadDirectory = rootPath.resolve(tenantId).resolve(folder).normalize();
+			Path uploadDirectory = rootPath.resolve(folder).resolve(tenantId).normalize();
 
 			if (!uploadDirectory.startsWith(rootPath)) {
 				throw new IllegalArgumentException("Invalid upload directory");
@@ -191,7 +191,7 @@ public class LocalFileStorageProvider implements FileStorageProvider {
 
 			log.info("File uploaded locally to folder: {}", folder);
 
-			return "/uploads/" + tenantId + "/" + folder + "/" + filename;
+			return "/uploads/" + folder + "/" + tenantId + "/" + filename;
 
 		} catch (IOException exception) {
 
@@ -210,7 +210,7 @@ public class LocalFileStorageProvider implements FileStorageProvider {
         }
         Path directory = storagePath.legacy()
                 ? rootPath.resolve(storagePath.folder()).normalize()
-                : rootPath.resolve(storagePath.tenantId()).resolve(storagePath.folder()).normalize();
+                : rootPath.resolve(storagePath.folder()).resolve(storagePath.tenantId()).normalize();
         if (!directory.startsWith(rootPath) || !Files.exists(directory, LinkOption.NOFOLLOW_LINKS)
                 || Files.isSymbolicLink(directory) || !Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS)) {
             throw new IllegalArgumentException("Invalid file directory");
@@ -238,16 +238,16 @@ public class LocalFileStorageProvider implements FileStorageProvider {
         String filename;
         boolean legacy;
         if (parts.length == 3) {
-            tenantId = parts[0];
-            folder = parts[1];
+            folder = parts[0];
+            tenantId = parts[1];
             filename = parts[2];
             legacy = false;
             if (!tenantId.equals(requireTenantId())) {
                 throw new IllegalArgumentException("File belongs to a different restaurant");
             }
         } else if (parts.length == 2 && "ts-kitchen".equals(requireTenantId())) {
-            tenantId = "ts-kitchen";
             folder = parts[0];
+            tenantId = "ts-kitchen";
             filename = parts[1];
             legacy = true;
         } else {
