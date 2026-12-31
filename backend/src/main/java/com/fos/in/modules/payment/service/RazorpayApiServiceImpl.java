@@ -67,7 +67,7 @@ public class RazorpayApiServiceImpl implements RazorpayApiService {
 	public RazorpayPaymentResponse getPayment(String paymentId) {
 
 		try {
-			RazorpayPaymentResponse response = razorpayRestClient.get().uri("/payments/{paymentId}", paymentId)
+			RazorpayPaymentResponse response = client().get().uri("/payments/{paymentId}", paymentId)
 					.retrieve().body(RazorpayPaymentResponse.class);
 
 			if (response == null || response.getId() == null || response.getId().isBlank()) {
@@ -95,7 +95,7 @@ public class RazorpayApiServiceImpl implements RazorpayApiService {
 	public RazorpayRefundResponse createRefund(String paymentId, RazorpayRefundRequest request) {
 
 		try {
-			RazorpayRefundResponse response = razorpayRestClient.post().uri("/payments/{paymentId}/refund", paymentId)
+			RazorpayRefundResponse response = client().post().uri("/payments/{paymentId}/refund", paymentId)
 					.body(request).retrieve().body(RazorpayRefundResponse.class);
 
 			if (response == null || response.getId() == null || response.getId().isBlank()) {
@@ -129,7 +129,7 @@ public class RazorpayApiServiceImpl implements RazorpayApiService {
 	public List<RazorpayRefundResponse> getRefunds(String paymentId) {
 
 		try {
-			RazorpayRefundListResponse response = razorpayRestClient.get()
+			RazorpayRefundListResponse response = client().get()
 					.uri("/payments/{paymentId}/refunds", paymentId).retrieve().body(RazorpayRefundListResponse.class);
 
 			if (response == null || response.getItems() == null) {
