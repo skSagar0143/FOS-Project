@@ -73,7 +73,7 @@ export default function CheckoutScreen() {
           description: `Payment for order ${order.orderNumber}`,
           currency: payment.currency || "INR",
           key: payment.razorpayKeyId,
-          amount: String(Math.round(Number(payment.amount) * 100)),
+          amount: Math.round(Number(payment.amount) * 100),
           order_id: payment.razorpayOrderId,
           prefill: {
             name: user?.fullName || "",

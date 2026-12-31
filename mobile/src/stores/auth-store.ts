@@ -12,6 +12,7 @@ interface AuthState {
   isBusy: boolean;
   hydrate: () => Promise<void>;
   setSession: (session: AuthResponse) => Promise<void>;
+  setUser: (user: AuthUser) => Promise<void>;
   clearSession: () => Promise<void>;
   setBusy: (busy: boolean) => void;
 }
@@ -29,11 +30,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       const rawUser = await SecureStore.getItemAsync("ts-kitchen.user");
       let user: AuthUser | null = null;
       if (rawUser) {
-        try {
-          user = JSON.parse(rawUser) as AuthUser;
-        } catch {
-          user = null;
-        }
+        try { user = JSON.parse(rawUser) as AuthUser; } catch { user = null; }
       }
       set({ accessToken: refreshToken ? accessToken : null, user, isHydrated: true });
     } catch {
@@ -48,6 +45,11 @@ export const useAuthStore = create<AuthState>((set) => ({
       SecureStore.setItemAsync("ts-kitchen.user", JSON.stringify(session.user)),
     ]);
     set({ accessToken: session.accessToken, user: session.user, isHydrated: true });
+  },
+
+  setUser: async (user) => {
+    await SecureStore.setItemAsync("ts-kitchen.user", JSON.stringify(user));
+    set({ user });
   },
 
   clearSession: async () => {
@@ -69,9 +71,5 @@ export async function readStoredRefreshToken(): Promise<string | null> {
 export async function readStoredUser(): Promise<AuthUser | null> {
   const raw = await SecureStore.getItemAsync("ts-kitchen.user");
   if (!raw) return null;
-  try {
-    return JSON.parse(raw) as AuthUser;
-  } catch {
-    return null;
-  }
+  try { return JSON.parse(raw) as AuthUser; } catch { return null; }
 }

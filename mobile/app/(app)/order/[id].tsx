@@ -51,7 +51,7 @@ export default function OrderDetailScreen() {
         description: `Payment for order ${payment.orderNumber}`,
         currency: payment.currency || "INR",
         key: payment.razorpayKeyId,
-        amount: String(Math.round(Number(payment.amount) * 100)),
+        amount: Math.round(Number(payment.amount) * 100),
         order_id: payment.razorpayOrderId,
         prefill: { name: user?.fullName || "", email: user?.email || "", contact: user?.phone || "" },
         theme: { color: "#EA580C" },

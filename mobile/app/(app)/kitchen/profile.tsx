@@ -5,7 +5,7 @@ import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Switch, Te
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
-import { apiClient, getApi, getApiErrorMessage, patchApi, putApi } from "@/services/api";
+import { apiClient, getApi, getApiErrorMessage, patchApi, postApi, putApi } from "@/services/api";
 import { requestCurrentLocation } from "@/services/location";
 import { useAuthStore } from "@/stores/auth-store";
 interface Kitchen {
