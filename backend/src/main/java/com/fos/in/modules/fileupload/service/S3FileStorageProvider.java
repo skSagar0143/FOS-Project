@@ -70,7 +70,7 @@ public class S3FileStorageProvider implements FileStorageProvider {
 			validatePdfSignature(bytes);
 
 			String bucket = getBucket();
-			String key = requireTenantId() + "/documents/" + UUID.randomUUID() + ".pdf";
+			String key = "documents/" + requireTenantId() + "/" + UUID.randomUUID() + ".pdf";
 
 			PutObjectRequest request = PutObjectRequest.builder().bucket(bucket).key(key).contentType("application/pdf")
 					.build();
@@ -207,8 +207,8 @@ public class S3FileStorageProvider implements FileStorageProvider {
 		String key = fileUrl.substring(prefix.length());
 
 		String tenantId = requireTenantId();
-        boolean tenantScoped = key.matches(java.util.regex.Pattern.quote(tenantId)
-                + "/documents/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\.pdf");
+        boolean tenantScoped = key.matches("documents/" + java.util.regex.Pattern.quote(tenantId)
+                + "/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\.pdf");
         boolean legacyTsKitchen = "ts-kitchen".equals(tenantId) && PDF_KEY_PATTERN.matcher(key).matches();
         if (!tenantScoped && !legacyTsKitchen) {
             throw new IllegalArgumentException("S3 document belongs to a different restaurant");
