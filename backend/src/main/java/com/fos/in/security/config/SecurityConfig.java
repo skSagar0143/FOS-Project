@@ -18,8 +18,6 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 
-import com.fos.in.modules.tenant.context.TenantContext;
-import com.fos.in.modules.tenant.entity.Tenant;
 import com.fos.in.modules.tenant.repository.TenantRepository;
 
 @Configuration
@@ -36,7 +34,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/info").permitAll()
-                        // Method-level @PreAuthorize protects kitchen mutations.
+                        // Kitchen writes are protected by controller-level @PreAuthorize.
                         .requestMatchers(HttpMethod.GET, "/api/kitchen/**", "/api/kitchen").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/menu/categories/active").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/menu/items/available", "/api/menu/items/category/**").permitAll()
@@ -61,27 +59,9 @@ public class SecurityConfig {
             String origin = request.getHeader("Origin");
             if (origin == null || origin.isBlank()) return null;
 
-            String currentTenantId = TenantContext.getTenantId();
             boolean allowed = "http://localhost:3000".equals(origin)
-                    || "https://localhost:3000".equals(origin);
-
-            if (!allowed && currentTenantId != null && !"__platform__".equals(currentTenantId)) {
-                allowed = isCurrentTenantLocalOrigin(origin, currentTenantId, tenantRepository)
-                        || tenantRepository.findByIdAndActiveTrue(currentTenantId)
-                                .map(Tenant::getPrimaryDomain)
-                                .filter(origin::equals)
-                                .isPresent();
-            }
-
-            if (!allowed && "__platform__".equals(currentTenantId)) {
-                String previousTenantId = currentTenantId;
-                TenantContext.setTenantId("__platform__");
-                try {
-                    allowed = tenantRepository.findByPrimaryDomainAndActiveTrue(origin).isPresent();
-                } finally {
-                    TenantContext.setTenantId(previousTenantId);
-                }
-            }
+                    || "https://localhost:3000".equals(origin)
+                    || isRegisteredRestaurantOrigin(origin, tenantRepository);
 
             CorsConfiguration configuration = new CorsConfiguration();
             configuration.setAllowedOrigins(allowed ? List.of(origin) : List.of());
@@ -93,17 +73,26 @@ public class SecurityConfig {
         };
     }
 
-    private boolean isCurrentTenantLocalOrigin(String origin, String tenantId, TenantRepository tenantRepository) {
+    /**
+     * CORS preflight requests intentionally bypass tenant context resolution, so
+     * validate local subdomains/custom domains directly against the tenant registry.
+     */
+    private boolean isRegisteredRestaurantOrigin(String origin, TenantRepository tenantRepository) {
         try {
             URI uri = URI.create(origin);
             String host = uri.getHost();
-            if (host == null || !host.toLowerCase().endsWith(".localhost") || uri.getPort() != 3000) {
+            if (host == null || uri.getUserInfo() != null || uri.getPath() != null && !uri.getPath().isBlank()) {
                 return false;
             }
-            String subdomain = host.substring(0, host.length() - ".localhost".length());
-            return tenantRepository.findByIdAndActiveTrue(tenantId)
-                    .map(tenant -> tenant.getSlug().equalsIgnoreCase(subdomain))
-                    .orElse(false);
+            String normalizedHost = host.toLowerCase();
+            if (normalizedHost.endsWith(".localhost") && uri.getPort() == 3000
+                    && ("http".equalsIgnoreCase(uri.getScheme()) || "https".equalsIgnoreCase(uri.getScheme()))) {
+                String slug = normalizedHost.substring(0, normalizedHost.length() - ".localhost".length());
+                return !slug.isBlank() && !slug.contains(".")
+                        && (tenantRepository.findByIdAndActiveTrue(slug).isPresent()
+                                || tenantRepository.findBySlugAndActiveTrue(slug).isPresent());
+            }
+            return tenantRepository.findByPrimaryDomainAndActiveTrue(origin).isPresent();
         } catch (IllegalArgumentException exception) {
             return false;
         }
