@@ -25,6 +25,30 @@ public class TenantOwnerProvisioningService {
     private final PasswordEncoder passwordEncoder;
     private final PlatformTransactionManager transactionManager;
 
+    public TenantOwnerResponse findOwner(String tenantId) {
+        var tenant = tenantRepository.findByIdAndActiveTrue(tenantId)
+                .orElseThrow(() -> new IllegalArgumentException("Active restaurant tenant was not found"));
+        TenantContext.setTenantId(tenant.getId());
+        try {
+            TransactionTemplate transactionTemplate = new TransactionTemplate(transactionManager);
+            return transactionTemplate.execute(status -> userRepository
+                    .findAllByRoleAndStatus(UserRole.KITCHEN_OWNER, UserStatus.ACTIVE).stream()
+                    .findFirst()
+                    .map(owner -> TenantOwnerResponse.builder()
+                            .userId(owner.getId())
+                            .tenantId(tenant.getId())
+                            .fullName(owner.getFullName())
+                            .email(owner.getEmail())
+                            .phone(owner.getPhone())
+                            .role(owner.getRole().name())
+                            .status(owner.getStatus().name())
+                            .build())
+                    .orElseThrow(() -> new IllegalArgumentException("No active kitchen owner exists for this restaurant")));
+        } finally {
+            TenantContext.clear();
+        }
+    }
+
     public TenantOwnerResponse createOwner(String tenantId, TenantOwnerCreateRequest request) {
         var tenant = tenantRepository.findByIdAndActiveTrue(tenantId)
                 .orElseThrow(() -> new IllegalArgumentException("Active restaurant tenant was not found"));
