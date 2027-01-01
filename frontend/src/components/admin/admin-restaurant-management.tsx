@@ -55,6 +55,7 @@ export function AdminRestaurantManagement() {
   const [form, setForm] = useState(initialForm);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [provisioningTenantId, setProvisioningTenantId] = useState<string | null>(null);
   const [error, setError] = useState("");
 
   const loadTenants = useCallback(async () => {
@@ -139,6 +140,45 @@ export function AdminRestaurantManagement() {
       await loadTenants();
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function createKitchenForExistingTenant(tenant: Tenant) {
+    if (!form.kitchenEmail.trim() || !form.kitchenPhone.trim() || !form.addressLine1.trim()
+        || !form.city.trim() || !form.state.trim() || !form.postalCode.trim() || !form.country.trim()) {
+      setError("Fill the Kitchen details section in the registration form first, then use Create kitchen for the existing restaurant.");
+      return;
+    }
+    setProvisioningTenantId(tenant.tenantId);
+    setError("");
+    try {
+      const owner = await getApi<OwnerResponse>(`/platform/tenants/${encodeURIComponent(tenant.tenantId)}/owner`);
+      const kitchenPayload: KitchenPayload = {
+        kitchenName: tenant.displayName,
+        ownerName: owner.fullName,
+        ownerUserId: owner.userId,
+        email: form.kitchenEmail.trim(),
+        phone: form.kitchenPhone.trim(),
+        addressLine1: form.addressLine1.trim(),
+        city: form.city.trim(),
+        state: form.state.trim(),
+        postalCode: form.postalCode.trim(),
+        country: form.country.trim(),
+        deliveryEnabled: true,
+        maxDeliveryDistanceKm: Number(form.maxDeliveryDistanceKm),
+        deliveryFeePerKm: Number(form.deliveryFeePerKm),
+        minimumOrderAmount: Number(form.minimumOrderAmount),
+        freeDeliveryEnabled: false,
+      };
+      await postApi(`/platform/tenants/${encodeURIComponent(tenant.tenantId)}/kitchen`, kitchenPayload);
+      toast("success", "Kitchen created", `${tenant.displayName} is now set up and assigned to its existing owner.`);
+      await loadTenants();
+    } catch (requestError) {
+      const message = requestError instanceof Error ? requestError.message : "Kitchen setup failed.";
+      setError(`Could not create a kitchen for "${tenant.displayName}": ${message}`);
+      toast("error", "Kitchen was not created", message);
+    } finally {
+      setProvisioningTenantId(null);
     }
   }
 
@@ -252,6 +292,10 @@ export function AdminRestaurantManagement() {
               return <div key={tenant.tenantId} className="rounded-xl border border-border bg-background/60 p-4">
                 <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="truncate text-sm font-bold text-foreground">{tenant.displayName}</p><p className="mt-1 text-[11px] text-muted-foreground">Tenant: {tenant.tenantId}</p></div><span className={tenant.active ? "rounded-full bg-emerald-500/10 px-2.5 py-1 text-[10px] font-bold text-emerald-600" : "rounded-full bg-muted px-2.5 py-1 text-[10px] font-bold text-muted-foreground"}>{tenant.active ? "Active" : "Inactive"}</span></div>
                 <a href={url} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-2 text-xs font-bold text-primary"><Globe size={14} />{url}</a>
+                <button type="button" onClick={() => void createKitchenForExistingTenant(tenant)} disabled={provisioningTenantId === tenant.tenantId || submitting} className="mt-3 inline-flex items-center gap-2 rounded-lg border border-primary/30 px-3 py-2 text-xs font-bold text-primary disabled:opacity-50">
+                  {provisioningTenantId === tenant.tenantId ? <LoaderCircle size={13} className="animate-spin" /> : <Store size={13} />}
+                  Create kitchen for this existing restaurant
+                </button>
                 <div className="mt-3 rounded-lg bg-muted/60 p-3"><p className="mb-1 flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground"><Smartphone size={12} />Mobile app build command</p><code className="block break-all text-[10px] leading-5 text-foreground">{buildCommand}</code></div>
               </div>;
             })}

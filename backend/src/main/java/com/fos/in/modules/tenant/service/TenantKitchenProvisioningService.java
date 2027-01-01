@@ -24,9 +24,18 @@ public class TenantKitchenProvisioningService {
         var tenant = tenantRepository.findByIdAndActiveTrue(tenantId)
                 .orElseThrow(() -> new IllegalArgumentException("Active restaurant tenant was not found"));
 
+        if (request.getOwnerUserId() == null) {
+            throw new IllegalArgumentException("Please select a kitchen owner");
+        }
+
         TenantContext.setTenantId(tenant.getId());
         try {
-            return new TransactionTemplate(transactionManager).execute(status -> kitchenService.createKitchen(request));
+            return new TransactionTemplate(transactionManager).execute(status -> {
+                if (!kitchenService.getAllKitchens().isEmpty()) {
+                    throw new IllegalArgumentException("This restaurant already has a kitchen");
+                }
+                return kitchenService.createKitchen(request);
+            });
         } finally {
             TenantContext.clear();
         }

@@ -40,6 +40,11 @@ public class PlatformTenantController {
         return ResponseEntity.status(HttpStatus.CREATED).body(tenantProvisioningService.create(request));
     }
 
+    @GetMapping("/{tenantId}/owner")
+    public ResponseEntity<TenantOwnerResponse> getTenantOwner(@PathVariable String tenantId) {
+        return ResponseEntity.ok(tenantOwnerProvisioningService.findOwner(tenantId));
+    }
+
     @PostMapping("/{tenantId}/owner")
     public ResponseEntity<TenantOwnerResponse> createTenantOwner(@PathVariable String tenantId,
             @Valid @RequestBody TenantOwnerCreateRequest request) {
