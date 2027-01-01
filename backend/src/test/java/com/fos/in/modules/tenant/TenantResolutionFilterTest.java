@@ -25,7 +25,7 @@ class TenantResolutionFilterTest {
     }
 
     @Test
-    void rejectsApiRequestsWithoutTenantHeader() throws Exception {
+    void rejectsApiRequestsWithoutTenantIdentity() throws Exception {
         TenantRepository repository = org.mockito.Mockito.mock(TenantRepository.class);
         TenantResolutionFilter filter = new TenantResolutionFilter(repository);
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/orders");
@@ -40,14 +40,10 @@ class TenantResolutionFilterTest {
     }
 
     @Test
-    void resolvesTenantSlugBeforeCallingApplicationAndClearsContextAfterward() throws Exception {
+    void resolvesMobileTenantHeaderAndClearsContextAfterward() throws Exception {
         TenantRepository repository = org.mockito.Mockito.mock(TenantRepository.class);
-        Tenant tenant = new Tenant();
-        tenant.setId("restaurant-one");
-        tenant.setSlug("restaurant-one");
-        tenant.setActive(true);
-        when(repository.findByIdAndActiveTrue("restaurant-one")).thenReturn(Optional.empty());
-        when(repository.findBySlugAndActiveTrue("restaurant-one")).thenReturn(Optional.of(tenant));
+        Tenant tenant = tenant("restaurant-one");
+        when(repository.findByIdAndActiveTrue("restaurant-one")).thenReturn(Optional.of(tenant));
 
         TenantResolutionFilter filter = new TenantResolutionFilter(repository);
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/orders");
@@ -62,15 +58,50 @@ class TenantResolutionFilterTest {
         assertNull(TenantContext.getTenantId());
     }
 
+    @Test
+    void resolvesRestaurantFromLocalhostSubdomain() throws Exception {
+        TenantRepository repository = org.mockito.Mockito.mock(TenantRepository.class);
+        Tenant tenant = tenant("restaurant-one");
+        when(repository.findByIdAndActiveTrue("restaurant-one")).thenReturn(Optional.of(tenant));
+
+        TenantResolutionFilter filter = new TenantResolutionFilter(repository);
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/menu/items/available");
+        request.addHeader("Origin", "http://restaurant-one.localhost:3000");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        AtomicReference<String> tenantDuringRequest = new AtomicReference<>();
+
+        filter.doFilter(request, response,
+                (servletRequest, servletResponse) -> tenantDuringRequest.set(TenantContext.getTenantId()));
+
+        assertEquals("restaurant-one", tenantDuringRequest.get());
+        assertNull(TenantContext.getTenantId());
+    }
 
     @Test
-    void resolvesTenantFromTheConfiguredOriginWhenNoTenantHeaderIsPresent() throws Exception {
+    void rejectsHeaderThatAttemptsToSwitchAwayFromWebsiteTenant() throws Exception {
         TenantRepository repository = org.mockito.Mockito.mock(TenantRepository.class);
-        Tenant tenant = new Tenant();
-        tenant.setId("restaurant-one");
-        tenant.setSlug("restaurant-one");
+        Tenant tenant = tenant("restaurant-one");
+        when(repository.findByIdAndActiveTrue("restaurant-one")).thenReturn(Optional.of(tenant));
+
+        TenantResolutionFilter filter = new TenantResolutionFilter(repository);
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/orders");
+        request.addHeader("Origin", "http://restaurant-one.localhost:3000");
+        request.addHeader(TenantResolutionFilter.TENANT_HEADER, "restaurant-two");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        filter.doFilter(request, response, (servletRequest, servletResponse) -> {
+            throw new AssertionError("Mismatched tenant header must not reach the application");
+        });
+
+        assertEquals(404, response.getStatus());
+        assertNull(TenantContext.getTenantId());
+    }
+
+    @Test
+    void resolvesTenantFromConfiguredCustomDomain() throws Exception {
+        TenantRepository repository = org.mockito.Mockito.mock(TenantRepository.class);
+        Tenant tenant = tenant("restaurant-one");
         tenant.setPrimaryDomain("https://restaurant-one.example.com");
-        tenant.setActive(true);
         when(repository.findByPrimaryDomainAndActiveTrue("https://restaurant-one.example.com"))
                 .thenReturn(Optional.of(tenant));
 
@@ -100,5 +131,13 @@ class TenantResolutionFilterTest {
 
         assertEquals("__platform__", tenantDuringRequest.get());
         assertNull(TenantContext.getTenantId());
+    }
+
+    private Tenant tenant(String id) {
+        Tenant tenant = new Tenant();
+        tenant.setId(id);
+        tenant.setSlug(id);
+        tenant.setActive(true);
+        return tenant;
     }
 }
