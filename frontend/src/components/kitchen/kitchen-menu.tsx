@@ -52,14 +52,24 @@ export function KitchenMenu({ initialTab = "items" }: { initialTab?: "items" | "
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [categoryData, itemData] = await Promise.all([
+      // Load categories and items independently. A failed item request must not
+      // leave the category selector empty when categories were loaded correctly.
+      const [categoryResult, itemResult] = await Promise.allSettled([
         getApi<Category[]>("/menu/categories"),
         getApi<FoodItem[]>("/menu/items"),
       ]);
-      setCategories(categoryData || []);
-      setItems(itemData || []);
-    } catch (error) {
-      toast("error", "Could not load menu", apiError(error));
+
+      if (categoryResult.status === "fulfilled") {
+        setCategories(Array.isArray(categoryResult.value) ? categoryResult.value : []);
+      } else {
+        toast("error", "Could not load categories", apiError(categoryResult.reason));
+      }
+
+      if (itemResult.status === "fulfilled") {
+        setItems(Array.isArray(itemResult.value) ? itemResult.value : []);
+      } else {
+        toast("error", "Could not load food items", apiError(itemResult.reason));
+      }
     } finally { setLoading(false); }
   }, [toast]);
 
