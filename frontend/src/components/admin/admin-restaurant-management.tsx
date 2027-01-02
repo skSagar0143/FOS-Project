@@ -1,10 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Building2, LoaderCircle, Plus, RefreshCw, Store, Globe, Smartphone } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import {
+  Building2, Check, Globe, LoaderCircle, MoreHorizontal, Plus,
+  RefreshCw, Search, Smartphone, Store, X, Pencil, Trash2,
+} from "lucide-react";
 import { GlassCard } from "@/components/common/glass-card";
 import { SectionHeading } from "@/components/common/section-heading";
-import { getApi, postApi } from "@/services/api";
+import { deleteApi, getApi, postApi, putApi } from "@/services/api";
 import { useToast } from "@/providers/toast-provider";
 
 type Tenant = {
@@ -16,24 +19,43 @@ type Tenant = {
   logoUrl?: string | null;
   active: boolean;
 };
-type TenantCreatePayload = {
-  slug: string; displayName: string; appName: string;
-  primaryDomain: string | null; logoUrl: string | null;
+type TenantPayload = {
+  slug: string;
+  displayName: string;
+  appName: string;
+  primaryDomain: string | null;
+  logoUrl: string | null;
 };
 type OwnerResponse = {
-  userId: number; tenantId: string; fullName: string;
-  email: string | null; phone: string | null; role: string; status: string;
+  userId: number;
+  tenantId: string;
+  fullName: string;
+  email: string | null;
+  phone: string | null;
 };
-type KitchenPayload = {
-  kitchenName: string; ownerName: string; ownerUserId: number;
-  email: string; phone: string; addressLine1: string;
-  city: string; state: string; postalCode: string; country: string;
-  deliveryEnabled: boolean; maxDeliveryDistanceKm: number;
-  deliveryFeePerKm: number; minimumOrderAmount: number;
-  freeDeliveryEnabled: boolean;
+type FormState = {
+  displayName: string;
+  slug: string;
+  appName: string;
+  primaryDomain: string;
+  logoUrl: string;
+  ownerName: string;
+  ownerEmail: string;
+  ownerPhone: string;
+  ownerPassword: string;
+  kitchenEmail: string;
+  kitchenPhone: string;
+  addressLine1: string;
+  city: string;
+  state: string;
+  postalCode: string;
+  country: string;
+  maxDeliveryDistanceKm: string;
+  deliveryFeePerKm: string;
+  minimumOrderAmount: string;
 };
 
-const initialForm = {
+const emptyForm: FormState = {
   displayName: "", slug: "", appName: "", primaryDomain: "", logoUrl: "",
   ownerName: "", ownerEmail: "", ownerPhone: "", ownerPassword: "",
   kitchenEmail: "", kitchenPhone: "", addressLine1: "", city: "",
@@ -44,19 +66,25 @@ const initialForm = {
 function slugify(value: string) {
   return value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 64);
 }
-
 function localRestaurantUrl(slug: string) {
   return `http://${slug}.localhost:3000`;
+}
+function errorMessage(error: unknown) {
+  return error instanceof Error ? error.message : "Something went wrong. Please try again.";
 }
 
 export function AdminRestaurantManagement() {
   const { toast } = useToast();
   const [tenants, setTenants] = useState<Tenant[]>([]);
-  const [form, setForm] = useState(initialForm);
+  const [form, setForm] = useState<FormState>(emptyForm);
   const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
-  const [provisioningTenantId, setProvisioningTenantId] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"ALL" | "ACTIVE" | "INACTIVE">("ALL");
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [editing, setEditing] = useState<Tenant | null>(null);
+  const [menuTenantId, setMenuTenantId] = useState<string | null>(null);
 
   const loadTenants = useCallback(async () => {
     setLoading(true);
@@ -65,7 +93,7 @@ export function AdminRestaurantManagement() {
       const data = await getApi<Tenant[]>("/platform/tenants");
       setTenants(Array.isArray(data) ? data : []);
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : "Could not load restaurants.");
+      setError(errorMessage(requestError));
     } finally {
       setLoading(false);
     }
@@ -76,109 +104,118 @@ export function AdminRestaurantManagement() {
     void loadTenants();
   }, [loadTenants]);
 
-  function updateField(field: keyof typeof initialForm, value: string) {
+  const filteredTenants = useMemo(() => tenants.filter((tenant) => {
+    const term = search.trim().toLowerCase();
+    const matchesSearch = !term || [tenant.displayName, tenant.slug, tenant.appName, tenant.primaryDomain ?? ""]
+      .some((value) => value.toLowerCase().includes(term));
+    const matchesStatus = statusFilter === "ALL"
+      || (statusFilter === "ACTIVE" ? tenant.active : !tenant.active);
+    return matchesSearch && matchesStatus;
+  }), [tenants, search, statusFilter]);
+
+  function openCreate() {
+    setEditing(null);
+    setForm(emptyForm);
+    setError("");
+    setPanelOpen(true);
+  }
+
+  function openEdit(tenant: Tenant) {
+    setEditing(tenant);
+    setForm({
+      ...emptyForm,
+      displayName: tenant.displayName,
+      slug: tenant.slug,
+      appName: tenant.appName || tenant.displayName,
+      primaryDomain: tenant.primaryDomain || "",
+      logoUrl: tenant.logoUrl || "",
+    });
+    setError("");
+    setMenuTenantId(null);
+    setPanelOpen(true);
+  }
+
+  function updateField<K extends keyof FormState>(field: K, value: FormState[K]) {
     setForm((current) => ({ ...current, [field]: value }));
   }
 
-  async function createRestaurant(event: FormEvent<HTMLFormElement>) {
+  async function saveTenant(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!form.ownerEmail.trim() && !form.ownerPhone.trim()) {
-      setError("Enter an owner email address or phone number.");
-      return;
-    }
-    setSubmitting(true);
+    setSaving(true);
     setError("");
-    let tenant: Tenant | null = null;
-    let owner: OwnerResponse | null = null;
     try {
-      tenant = await postApi<Tenant, TenantCreatePayload>("/platform/tenants", {
+      const payload: TenantPayload = {
         slug: slugify(form.slug || form.displayName),
         displayName: form.displayName.trim(),
         appName: form.appName.trim() || form.displayName.trim(),
         primaryDomain: form.primaryDomain.trim() || null,
         logoUrl: form.logoUrl.trim() || null,
-      });
-
-      owner = await postApi<OwnerResponse, {
-        fullName: string; email: string | null; phone: string | null; password: string;
-      }>(`/platform/tenants/${encodeURIComponent(tenant.tenantId)}/owner`, {
-        fullName: form.ownerName.trim(),
-        email: form.ownerEmail.trim() || null,
-        phone: form.ownerPhone.trim() || null,
-        password: form.ownerPassword,
-      });
-
-      const kitchenPayload: KitchenPayload = {
-        kitchenName: tenant.displayName,
-        ownerName: owner.fullName,
-        ownerUserId: owner.userId,
-        email: form.kitchenEmail.trim(),
-        phone: form.kitchenPhone.trim(),
-        addressLine1: form.addressLine1.trim(),
-        city: form.city.trim(),
-        state: form.state.trim(),
-        postalCode: form.postalCode.trim(),
-        country: form.country.trim(),
-        deliveryEnabled: true,
-        maxDeliveryDistanceKm: Number(form.maxDeliveryDistanceKm),
-        deliveryFeePerKm: Number(form.deliveryFeePerKm),
-        minimumOrderAmount: Number(form.minimumOrderAmount),
-        freeDeliveryEnabled: false,
       };
-      await postApi(`/platform/tenants/${encodeURIComponent(tenant.tenantId)}/kitchen`, kitchenPayload);
 
-      toast("success", "Restaurant is ready", `${tenant.displayName}, its kitchen and owner account have been created.`);
-      setForm(initialForm);
+      if (editing) {
+        await putApi<Tenant, TenantPayload>(`/platform/tenants/${encodeURIComponent(editing.tenantId)}`, payload);
+        toast("success", "Restaurant updated", `${payload.displayName} has been updated.`);
+      } else {
+        if (!form.ownerEmail.trim() && !form.ownerPhone.trim()) {
+          throw new Error("Enter an owner email address or phone number.");
+        }
+        if (!form.ownerPassword || form.ownerPassword.length < 8) {
+          throw new Error("Enter an owner password with at least 8 characters.");
+        }
+        const tenant = await postApi<Tenant, TenantPayload>("/platform/tenants", payload);
+        try {
+          const owner = await postApi<OwnerResponse, {
+            fullName: string; email: string | null; phone: string | null; password: string;
+          }>(`/platform/tenants/${encodeURIComponent(tenant.tenantId)}/owner`, {
+            fullName: form.ownerName.trim(),
+            email: form.ownerEmail.trim() || null,
+            phone: form.ownerPhone.trim() || null,
+            password: form.ownerPassword,
+          });
+          await postApi(`/platform/tenants/${encodeURIComponent(tenant.tenantId)}/kitchen`, {
+            kitchenName: tenant.displayName,
+            ownerName: owner.fullName,
+            ownerUserId: owner.userId,
+            email: form.kitchenEmail.trim(),
+            phone: form.kitchenPhone.trim(),
+            addressLine1: form.addressLine1.trim(),
+            city: form.city.trim(),
+            state: form.state.trim(),
+            postalCode: form.postalCode.trim(),
+            country: form.country.trim(),
+            deliveryEnabled: true,
+            maxDeliveryDistanceKm: Number(form.maxDeliveryDistanceKm),
+            deliveryFeePerKm: Number(form.deliveryFeePerKm),
+            minimumOrderAmount: Number(form.minimumOrderAmount),
+            freeDeliveryEnabled: false,
+          });
+        } catch (provisionError) {
+          toast("error", "Restaurant created but setup is incomplete", errorMessage(provisionError));
+          await loadTenants();
+          setPanelOpen(false);
+          return;
+        }
+        toast("success", "Restaurant created", `${payload.displayName}, its owner and kitchen have been created.`);
+      }
+      setPanelOpen(false);
       await loadTenants();
     } catch (requestError) {
-      const message = requestError instanceof Error ? requestError.message : "Restaurant setup failed.";
-      const stage = !tenant ? "Tenant creation failed" : !owner
-        ? "The restaurant tenant was created, but owner provisioning failed"
-        : "The tenant and owner exist, but kitchen setup failed";
-      setError(`${stage} for "${tenant?.tenantId ?? form.slug}": ${message}`);
-      toast("error", "Restaurant setup incomplete", message);
-      await loadTenants();
+      setError(errorMessage(requestError));
+      toast("error", editing ? "Could not update restaurant" : "Could not create restaurant", errorMessage(requestError));
     } finally {
-      setSubmitting(false);
+      setSaving(false);
     }
   }
 
-  async function createKitchenForExistingTenant(tenant: Tenant) {
-    if (!form.kitchenEmail.trim() || !form.kitchenPhone.trim() || !form.addressLine1.trim()
-        || !form.city.trim() || !form.state.trim() || !form.postalCode.trim() || !form.country.trim()) {
-      setError("Fill the Kitchen details section in the registration form first, then use Create kitchen for the existing restaurant.");
-      return;
-    }
-    setProvisioningTenantId(tenant.tenantId);
-    setError("");
+  async function deactivateTenant(tenant: Tenant) {
+    setMenuTenantId(null);
+    if (!window.confirm(`Deactivate "${tenant.displayName}"? Its existing orders and records will be preserved, but its tenant website and app access will stop resolving.`)) return;
     try {
-      const owner = await getApi<OwnerResponse>(`/platform/tenants/${encodeURIComponent(tenant.tenantId)}/owner`);
-      const kitchenPayload: KitchenPayload = {
-        kitchenName: tenant.displayName,
-        ownerName: owner.fullName,
-        ownerUserId: owner.userId,
-        email: form.kitchenEmail.trim(),
-        phone: form.kitchenPhone.trim(),
-        addressLine1: form.addressLine1.trim(),
-        city: form.city.trim(),
-        state: form.state.trim(),
-        postalCode: form.postalCode.trim(),
-        country: form.country.trim(),
-        deliveryEnabled: true,
-        maxDeliveryDistanceKm: Number(form.maxDeliveryDistanceKm),
-        deliveryFeePerKm: Number(form.deliveryFeePerKm),
-        minimumOrderAmount: Number(form.minimumOrderAmount),
-        freeDeliveryEnabled: false,
-      };
-      await postApi(`/platform/tenants/${encodeURIComponent(tenant.tenantId)}/kitchen`, kitchenPayload);
-      toast("success", "Kitchen created", `${tenant.displayName} is now set up and assigned to its existing owner.`);
+      await deleteApi<Tenant>(`/platform/tenants/${encodeURIComponent(tenant.tenantId)}`);
+      toast("success", "Restaurant deactivated", `${tenant.displayName} is now inactive. Its data has been preserved.`);
       await loadTenants();
     } catch (requestError) {
-      const message = requestError instanceof Error ? requestError.message : "Kitchen setup failed.";
-      setError(`Could not create a kitchen for "${tenant.displayName}": ${message}`);
-      toast("error", "Kitchen was not created", message);
-    } finally {
-      setProvisioningTenantId(null);
+      toast("error", "Could not deactivate restaurant", errorMessage(requestError));
     }
   }
 
@@ -186,122 +223,112 @@ export function AdminRestaurantManagement() {
     <div className="space-y-6">
       <SectionHeading
         eyebrow="SaaS platform"
-        title="Restaurants & tenants"
-        description="Register a restaurant once. This creates its tenant, owner, and kitchen in the shared database, all isolated by tenant ID."
-        action={<button type="button" onClick={() => void loadTenants()} disabled={loading} className="inline-flex items-center gap-2 rounded-xl border border-border px-4 py-3 text-xs font-bold disabled:opacity-50"><RefreshCw size={15} className={loading ? "animate-spin" : ""} />Refresh</button>}
+        title="Restaurants"
+        description="Manage restaurant tenants, their website identity and mobile app branding."
+        action={<button type="button" onClick={openCreate} className="inline-flex items-center gap-2 rounded-xl bg-[#f05a43] px-4 py-3 text-xs font-extrabold text-white shadow-lg shadow-[#f05a43]/20 hover:bg-[#dc4b36]"><Plus size={16}/>Add restaurant</button>}
       />
 
-      {error && <div role="alert" className="rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-xs leading-5 text-destructive">{error}</div>}
+      {error && !panelOpen && <div role="alert" className="rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-xs text-destructive">{error}</div>}
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.15fr)_minmax(320px,0.85fr)]">
-        <GlassCard padding="lg">
-          <div className="mb-5 flex items-center gap-3">
-            <span className="rounded-xl bg-primary/10 p-2.5 text-primary"><Plus size={19} /></span>
-            <div><h2 className="text-sm font-extrabold text-foreground">Register restaurant</h2><p className="mt-1 text-xs text-muted-foreground">Restaurant, owner, kitchen and mobile identity.</p></div>
+      <GlassCard padding="lg">
+        <div className="flex flex-col gap-3 border-b border-border pb-4 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <h2 className="text-sm font-extrabold text-foreground">Restaurant directory</h2>
+            <p className="mt-1 text-xs text-muted-foreground">{filteredTenants.length} of {tenants.length} restaurants</p>
           </div>
-          <form onSubmit={(event) => void createRestaurant(event)} className="space-y-5">
-            <section className="space-y-3">
-              <h3 className="text-xs font-bold text-foreground">Restaurant / tenant</h3>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <label className="space-y-1.5 text-xs font-semibold text-foreground">Restaurant name *
-                  <input required maxLength={150} value={form.displayName} onChange={(e) => { updateField("displayName", e.target.value); if (!form.slug) updateField("slug", slugify(e.target.value)); if (!form.appName) updateField("appName", e.target.value); }} placeholder="TS Kitchen" className="w-full rounded-xl border border-border bg-background px-3 py-3 text-sm outline-none focus:border-primary" />
-                </label>
-                <label className="space-y-1.5 text-xs font-semibold text-foreground">Restaurant slug / tenant ID *
-                  <input required minLength={2} maxLength={64} pattern="[a-z0-9][a-z0-9-]{1,63}" value={form.slug} onChange={(e) => updateField("slug", slugify(e.target.value))} placeholder="ts-kitchen" className="w-full rounded-xl border border-border bg-background px-3 py-3 text-sm outline-none focus:border-primary" />
-                </label>
-                <label className="space-y-1.5 text-xs font-semibold text-foreground">Mobile app display name *
-                  <input required maxLength={100} value={form.appName} onChange={(e) => updateField("appName", e.target.value)} placeholder="TS Kitchen" className="w-full rounded-xl border border-border bg-background px-3 py-3 text-sm outline-none focus:border-primary" />
-                </label>
-                <label className="space-y-1.5 text-xs font-semibold text-foreground">Custom website domain (optional)
-                  <input maxLength={255} value={form.primaryDomain} onChange={(e) => updateField("primaryDomain", e.target.value)} placeholder="https://ts.example.com" className="w-full rounded-xl border border-border bg-background px-3 py-3 text-sm outline-none focus:border-primary" />
-                </label>
-              </div>
-              <p className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">Local URL: <strong className="text-foreground">{localRestaurantUrl(slugify(form.slug || form.displayName || "restaurant"))}</strong>. The tenant slug is also the mobile app tenant mapping key.</p>
-              <label className="block space-y-1.5 text-xs font-semibold text-foreground">Logo URL
-                <input maxLength={500} type="url" value={form.logoUrl} onChange={(e) => updateField("logoUrl", e.target.value)} placeholder="https://..." className="w-full rounded-xl border border-border bg-background px-3 py-3 text-sm outline-none focus:border-primary" />
-              </label>
-            </section>
-            <div className="border-t border-border" />
-            <section className="space-y-3">
-              <h3 className="text-xs font-bold text-foreground">Kitchen owner account</h3>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <label className="space-y-1.5 text-xs font-semibold text-foreground">Owner full name *
-                  <input required maxLength={150} value={form.ownerName} onChange={(e) => updateField("ownerName", e.target.value)} placeholder="Restaurant owner" className="w-full rounded-xl border border-border bg-background px-3 py-3 text-sm outline-none focus:border-primary" />
-                </label>
-                <label className="space-y-1.5 text-xs font-semibold text-foreground">Owner email
-                  <input type="email" maxLength={150} value={form.ownerEmail} onChange={(e) => updateField("ownerEmail", e.target.value)} placeholder="owner@example.com" className="w-full rounded-xl border border-border bg-background px-3 py-3 text-sm outline-none focus:border-primary" />
-                </label>
-                <label className="space-y-1.5 text-xs font-semibold text-foreground">Owner phone
-                  <input type="tel" maxLength={20} value={form.ownerPhone} onChange={(e) => updateField("ownerPhone", e.target.value)} placeholder="+91..." className="w-full rounded-xl border border-border bg-background px-3 py-3 text-sm outline-none focus:border-primary" />
-                </label>
-                <label className="space-y-1.5 text-xs font-semibold text-foreground">Temporary password *
-                  <input required type="password" minLength={8} maxLength={72} value={form.ownerPassword} onChange={(e) => updateField("ownerPassword", e.target.value)} autoComplete="new-password" placeholder="At least 8 characters" className="w-full rounded-xl border border-border bg-background px-3 py-3 text-sm outline-none focus:border-primary" />
-                </label>
-              </div>
-              <p className="text-[11px] leading-5 text-muted-foreground">Provide at least one owner contact method. The owner account is created inside this restaurant tenant.</p>
-            </section>
-            <div className="border-t border-border" />
-            <section className="space-y-3">
-              <h3 className="text-xs font-bold text-foreground">Kitchen details</h3>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <label className="space-y-1.5 text-xs font-semibold text-foreground">Kitchen email *
-                  <input required type="email" value={form.kitchenEmail} onChange={(e) => updateField("kitchenEmail", e.target.value)} placeholder="kitchen@example.com" className="w-full rounded-xl border border-border bg-background px-3 py-3 text-sm outline-none focus:border-primary" />
-                </label>
-                <label className="space-y-1.5 text-xs font-semibold text-foreground">Kitchen phone *
-                  <input required type="tel" value={form.kitchenPhone} onChange={(e) => updateField("kitchenPhone", e.target.value)} placeholder="+91..." className="w-full rounded-xl border border-border bg-background px-3 py-3 text-sm outline-none focus:border-primary" />
-                </label>
-                <label className="space-y-1.5 text-xs font-semibold text-foreground sm:col-span-2">Address *
-                  <input required value={form.addressLine1} onChange={(e) => updateField("addressLine1", e.target.value)} placeholder="Street, building, area" className="w-full rounded-xl border border-border bg-background px-3 py-3 text-sm outline-none focus:border-primary" />
-                </label>
-                <label className="space-y-1.5 text-xs font-semibold text-foreground">City *
-                  <input required value={form.city} onChange={(e) => updateField("city", e.target.value)} placeholder="Noida" className="w-full rounded-xl border border-border bg-background px-3 py-3 text-sm outline-none focus:border-primary" />
-                </label>
-                <label className="space-y-1.5 text-xs font-semibold text-foreground">State *
-                  <input required value={form.state} onChange={(e) => updateField("state", e.target.value)} placeholder="Uttar Pradesh" className="w-full rounded-xl border border-border bg-background px-3 py-3 text-sm outline-none focus:border-primary" />
-                </label>
-                <label className="space-y-1.5 text-xs font-semibold text-foreground">Postal code *
-                  <input required maxLength={15} value={form.postalCode} onChange={(e) => updateField("postalCode", e.target.value)} placeholder="201301" className="w-full rounded-xl border border-border bg-background px-3 py-3 text-sm outline-none focus:border-primary" />
-                </label>
-                <label className="space-y-1.5 text-xs font-semibold text-foreground">Country *
-                  <input required value={form.country} onChange={(e) => updateField("country", e.target.value)} className="w-full rounded-xl border border-border bg-background px-3 py-3 text-sm outline-none focus:border-primary" />
-                </label>
-                <label className="space-y-1.5 text-xs font-semibold text-foreground">Max delivery distance (km) *
-                  <input required type="number" min="0.1" step="0.1" value={form.maxDeliveryDistanceKm} onChange={(e) => updateField("maxDeliveryDistanceKm", e.target.value)} className="w-full rounded-xl border border-border bg-background px-3 py-3 text-sm outline-none focus:border-primary" />
-                </label>
-                <label className="space-y-1.5 text-xs font-semibold text-foreground">Delivery fee per km (₹) *
-                  <input required type="number" min="0" step="0.01" value={form.deliveryFeePerKm} onChange={(e) => updateField("deliveryFeePerKm", e.target.value)} className="w-full rounded-xl border border-border bg-background px-3 py-3 text-sm outline-none focus:border-primary" />
-                </label>
-                <label className="space-y-1.5 text-xs font-semibold text-foreground">Minimum order amount (₹) *
-                  <input required type="number" min="0" step="0.01" value={form.minimumOrderAmount} onChange={(e) => updateField("minimumOrderAmount", e.target.value)} className="w-full rounded-xl border border-border bg-background px-3 py-3 text-sm outline-none focus:border-primary" />
-                </label>
-              </div>
-            </section>
-            <button type="submit" disabled={submitting} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#f05a43] px-4 py-3 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-60">
-              {submitting ? <LoaderCircle size={17} className="animate-spin" /> : <Building2 size={17} />}
-              {submitting ? "Registering restaurant..." : "Create restaurant, owner and kitchen"}
-            </button>
-          </form>
-        </GlassCard>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <label className="relative">
+              <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"/>
+              <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search restaurants..." className="w-full rounded-xl border border-border bg-background py-2.5 pl-9 pr-3 text-xs text-foreground outline-none focus:border-primary sm:w-60"/>
+            </label>
+            <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as typeof statusFilter)} aria-label="Filter restaurant status" className="rounded-xl border border-border bg-background px-3 py-2.5 text-xs font-semibold text-foreground outline-none focus:border-primary">
+              <option value="ALL">All statuses</option><option value="ACTIVE">Active</option><option value="INACTIVE">Inactive</option>
+            </select>
+            <button type="button" onClick={() => void loadTenants()} disabled={loading} aria-label="Refresh restaurants" className="inline-flex items-center justify-center gap-2 rounded-xl border border-border px-3 py-2.5 text-xs font-bold text-foreground hover:bg-muted disabled:opacity-50"><RefreshCw size={14} className={loading ? "animate-spin" : ""}/>Refresh</button>
+          </div>
+        </div>
 
-        <GlassCard padding="lg">
-          <div className="mb-4 flex items-center justify-between gap-3"><div><h2 className="text-sm font-extrabold text-foreground">Registered restaurants</h2><p className="mt-1 text-xs text-muted-foreground">Tenant registry from the backend.</p></div><span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">{tenants.length}</span></div>
-          {loading ? <div className="py-12 text-center text-xs text-muted-foreground"><LoaderCircle size={20} className="mx-auto mb-2 animate-spin" />Loading tenants...</div> : tenants.length === 0 ? <div className="py-12 text-center"><Store size={24} className="mx-auto mb-2 text-muted-foreground" /><p className="text-sm font-bold text-foreground">No restaurants found</p></div> : <div className="space-y-3">
-            {tenants.map((tenant) => {
-              const url = tenant.primaryDomain || localRestaurantUrl(tenant.slug);
-              const buildCommand = `cd mobile; .\\scripts\\build-tenant.ps1 -TenantId ${tenant.slug} -AppName "${tenant.appName}" -EasProjectId "<your-eas-project-id>" -ApiBaseUrl "https://<your-api-domain>/api"`;
-              return <div key={tenant.tenantId} className="rounded-xl border border-border bg-background/60 p-4">
-                <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="truncate text-sm font-bold text-foreground">{tenant.displayName}</p><p className="mt-1 text-[11px] text-muted-foreground">Tenant: {tenant.tenantId}</p></div><span className={tenant.active ? "rounded-full bg-emerald-500/10 px-2.5 py-1 text-[10px] font-bold text-emerald-600" : "rounded-full bg-muted px-2.5 py-1 text-[10px] font-bold text-muted-foreground"}>{tenant.active ? "Active" : "Inactive"}</span></div>
-                <a href={url} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-2 text-xs font-bold text-primary"><Globe size={14} />{url}</a>
-                <button type="button" onClick={() => void createKitchenForExistingTenant(tenant)} disabled={provisioningTenantId === tenant.tenantId || submitting} className="mt-3 inline-flex items-center gap-2 rounded-lg border border-primary/30 px-3 py-2 text-xs font-bold text-primary disabled:opacity-50">
-                  {provisioningTenantId === tenant.tenantId ? <LoaderCircle size={13} className="animate-spin" /> : <Store size={13} />}
-                  Create kitchen for this existing restaurant
-                </button>
-                <div className="mt-3 rounded-lg bg-muted/60 p-3"><p className="mb-1 flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground"><Smartphone size={12} />Mobile app build command</p><code className="block break-all text-[10px] leading-5 text-foreground">{buildCommand}</code></div>
-              </div>;
-            })}
-          </div>}
-        </GlassCard>
-      </div>
+        {loading ? (
+          <div className="flex items-center justify-center gap-2 py-14 text-xs text-muted-foreground"><LoaderCircle size={18} className="animate-spin"/>Loading restaurants...</div>
+        ) : filteredTenants.length === 0 ? (
+          <div className="py-14 text-center">
+            <Store size={27} className="mx-auto text-muted-foreground"/>
+            <p className="mt-3 text-sm font-bold text-foreground">{tenants.length ? "No matching restaurants" : "No restaurants registered yet"}</p>
+            <p className="mt-1 text-xs text-muted-foreground">Add a restaurant to provision its tenant, owner account and kitchen.</p>
+            {!tenants.length && <button type="button" onClick={openCreate} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground"><Plus size={14}/>Add restaurant</button>}
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[760px] text-left">
+              <thead><tr className="border-b border-border text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                <th className="px-3 py-3">Restaurant</th><th className="px-3 py-3">Tenant / URL</th><th className="px-3 py-3">Mobile app</th><th className="px-3 py-3">Status</th><th className="px-3 py-3 text-right">Actions</th>
+              </tr></thead>
+              <tbody>
+                {filteredTenants.map((tenant) => {
+                  const url = tenant.primaryDomain || localRestaurantUrl(tenant.slug);
+                  const buildCommand = `cd mobile; .\\scripts\\build-tenant.ps1 -TenantId ${tenant.slug} -AppName "${tenant.appName}" -EasProjectId "<your-eas-project-id>" -ApiBaseUrl "https://<your-api-domain>/api"`;
+                  return (
+                    <tr key={tenant.tenantId} className="border-b border-border/70 last:border-0 hover:bg-muted/30">
+                      <td className="px-3 py-4"><div className="flex items-center gap-3">{tenant.logoUrl ? <img src={tenant.logoUrl} alt="" className="size-9 rounded-xl border border-border object-cover"/> : <span className="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary"><Store size={17}/></span>}<div><p className="text-xs font-extrabold text-foreground">{tenant.displayName}</p><p className="mt-1 text-[10px] text-muted-foreground">ID: {tenant.tenantId}</p></div></div></td>
+                      <td className="px-3 py-4"><a href={url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-primary hover:underline"><Globe size={13}/>{url}</a><p className="mt-1 text-[10px] text-muted-foreground">Slug: {tenant.slug}</p></td>
+                      <td className="px-3 py-4"><span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground"><Smartphone size={13}/>{tenant.appName || tenant.displayName}</span><p className="mt-1 max-w-[220px] truncate text-[10px] text-muted-foreground" title={buildCommand}>Build command available</p></td>
+                      <td className="px-3 py-4"><span className={tenant.active ? "rounded-full bg-emerald-500/10 px-2.5 py-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-300" : "rounded-full bg-muted px-2.5 py-1 text-[10px] font-bold text-muted-foreground"}>{tenant.active ? "Active" : "Inactive"}</span></td>
+                      <td className="px-3 py-4 text-right"><div className="relative inline-block"><button type="button" aria-label={`Actions for ${tenant.displayName}`} aria-expanded={menuTenantId === tenant.tenantId} onClick={() => setMenuTenantId(menuTenantId === tenant.tenantId ? null : tenant.tenantId)} className="rounded-lg border border-border p-2 text-muted-foreground hover:bg-muted hover:text-foreground"><MoreHorizontal size={17}/></button>{menuTenantId === tenant.tenantId && <div className="absolute right-0 z-20 mt-1 w-40 rounded-xl border border-border bg-popover p-1 text-left shadow-xl"><button type="button" onClick={() => openEdit(tenant)} className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-xs font-semibold text-foreground hover:bg-muted"><Pencil size={14}/>Edit restaurant</button>{tenant.active && <button type="button" onClick={() => void deactivateTenant(tenant)} className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-xs font-semibold text-destructive hover:bg-destructive/10"><Trash2 size={14}/>Delete / deactivate</button>}</div>}</div></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </GlassCard>
+
+      {panelOpen && (
+        <div className="fixed inset-0 z-[100] flex justify-end bg-black/45 backdrop-blur-[2px]" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) setPanelOpen(false); }}>
+          <aside role="dialog" aria-modal="true" aria-label={editing ? "Edit restaurant" : "Add restaurant"} className="flex h-full w-full max-w-2xl flex-col border-l border-border bg-background shadow-2xl">
+            <div className="flex items-center justify-between border-b border-border px-5 py-4 sm:px-7">
+              <div><p className="text-[10px] font-bold uppercase tracking-wider text-primary">Platform management</p><h2 className="mt-1 text-lg font-extrabold text-foreground">{editing ? "Edit restaurant" : "Add restaurant"}</h2><p className="mt-1 text-xs text-muted-foreground">{editing ? "Update restaurant branding and domain." : "Create the restaurant tenant, owner account and kitchen."}</p></div>
+              <button type="button" onClick={() => setPanelOpen(false)} disabled={saving} aria-label="Close panel" className="rounded-xl border border-border p-2 text-muted-foreground hover:bg-muted"><X size={17}/></button>
+            </div>
+            <form onSubmit={(event) => void saveTenant(event)} className="flex min-h-0 flex-1 flex-col">
+              <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5 sm:px-7">
+                <section className="space-y-3"><h3 className="text-xs font-extrabold text-foreground">Restaurant identity</h3>
+                  <label className="block space-y-1.5 text-xs font-semibold text-foreground">Restaurant name *<input required maxLength={150} value={form.displayName} onChange={(e) => { updateField("displayName", e.target.value); if (!editing && !form.slug) updateField("slug", slugify(e.target.value)); if (!form.appName) updateField("appName", e.target.value); }} className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"/></label>
+                  <label className="block space-y-1.5 text-xs font-semibold text-foreground">Tenant slug *<input required minLength={2} maxLength={64} pattern="[a-z0-9][a-z0-9-]{1,63}" disabled={!!editing} value={form.slug} onChange={(e) => updateField("slug", slugify(e.target.value))} placeholder="restaurant-slug" className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-primary disabled:opacity-60"/>{editing && <span className="text-[10px] font-normal text-muted-foreground">Tenant slug is fixed because it is the restaurant identity and mobile mapping key.</span>}</label>
+                  <label className="block space-y-1.5 text-xs font-semibold text-foreground">Mobile app display name *<input required maxLength={100} value={form.appName} onChange={(e) => updateField("appName", e.target.value)} className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"/></label>
+                  <label className="block space-y-1.5 text-xs font-semibold text-foreground">Custom website domain<input maxLength={255} value={form.primaryDomain} onChange={(e) => updateField("primaryDomain", e.target.value)} placeholder="https://restaurant.example.com" className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"/></label>
+                  <label className="block space-y-1.5 text-xs font-semibold text-foreground">Logo URL<input type="url" maxLength={500} value={form.logoUrl} onChange={(e) => updateField("logoUrl", e.target.value)} placeholder="https://..." className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"/></label>
+                  <p className="rounded-xl bg-muted/60 p-3 text-[11px] text-muted-foreground">Website: <strong className="text-foreground">{localRestaurantUrl(slugify(form.slug || form.displayName || "restaurant"))}</strong></p>
+                </section>
+                {!editing && <>
+                  <div className="border-t border-border"/>
+                  <section className="space-y-3"><h3 className="text-xs font-extrabold text-foreground">Kitchen owner account</h3>
+                    <label className="block space-y-1.5 text-xs font-semibold text-foreground">Owner full name *<input required maxLength={150} value={form.ownerName} onChange={(e) => updateField("ownerName", e.target.value)} className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"/></label>
+                    <div className="grid gap-3 sm:grid-cols-2"><label className="space-y-1.5 text-xs font-semibold text-foreground">Owner email<input type="email" value={form.ownerEmail} onChange={(e) => updateField("ownerEmail", e.target.value)} className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"/></label><label className="space-y-1.5 text-xs font-semibold text-foreground">Owner phone<input type="tel" value={form.ownerPhone} onChange={(e) => updateField("ownerPhone", e.target.value)} className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"/></label></div>
+                    <label className="block space-y-1.5 text-xs font-semibold text-foreground">Temporary password *<input required type="password" minLength={8} maxLength={72} autoComplete="new-password" value={form.ownerPassword} onChange={(e) => updateField("ownerPassword", e.target.value)} className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"/></label>
+                    <p className="text-[10px] text-muted-foreground">Provide at least one owner contact method.</p>
+                  </section>
+                  <div className="border-t border-border"/>
+                  <section className="space-y-3"><h3 className="text-xs font-extrabold text-foreground">Kitchen details</h3>
+                    {([
+                      ["kitchenEmail", "Kitchen email *", "email"], ["kitchenPhone", "Kitchen phone *", "tel"],
+                      ["addressLine1", "Address *", "text"], ["city", "City *", "text"],
+                      ["state", "State *", "text"], ["postalCode", "Postal code *", "text"],
+                      ["country", "Country *", "text"], ["maxDeliveryDistanceKm", "Max delivery distance (km)", "number"],
+                      ["deliveryFeePerKm", "Delivery fee per km (₹)", "number"], ["minimumOrderAmount", "Minimum order amount (₹)", "number"],
+                    ] as const).map(([field, label, type]) => <label key={field} className="block space-y-1.5 text-xs font-semibold text-foreground">{label}<input required type={type} min={type === "number" ? "0" : undefined} step={type === "number" ? "0.01" : undefined} value={form[field]} onChange={(e) => updateField(field, e.target.value)} className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"/></label>)}
+                  </section>
+                </>}
+                {error && <p role="alert" className="rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-xs text-destructive">{error}</p>}
+              </div>
+              <div className="flex items-center justify-end gap-2 border-t border-border px-5 py-4 sm:px-7">
+                <button type="button" onClick={() => setPanelOpen(false)} disabled={saving} className="rounded-xl border border-border px-4 py-2.5 text-xs font-bold text-foreground hover:bg-muted">Cancel</button>
+                <button type="submit" disabled={saving} className="inline-flex items-center gap-2 rounded-xl bg-[#f05a43] px-5 py-2.5 text-xs font-extrabold text-white disabled:opacity-60">{saving ? <LoaderCircle size={15} className="animate-spin"/> : editing ? <Check size={15}/> : <Building2 size={15}/>}{saving ? "Saving..." : editing ? "Save changes" : "Create restaurant"}</button>
+              </div>
+            </form>
+          </aside>
+        </div>
+      )}
     </div>
   );
 }

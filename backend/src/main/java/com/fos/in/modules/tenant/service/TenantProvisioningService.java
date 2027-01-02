@@ -1,22 +1,29 @@
 package com.fos.in.modules.tenant.service;
-import java.util.List;
+
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.util.List;
 import java.util.Locale;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
 import com.fos.in.modules.tenant.dto.TenantCreateRequest;
 import com.fos.in.modules.tenant.dto.TenantResponse;
 import com.fos.in.modules.tenant.entity.Tenant;
 import com.fos.in.modules.tenant.repository.TenantRepository;
+
 import lombok.RequiredArgsConstructor;
+
 @Service
 @RequiredArgsConstructor
 public class TenantProvisioningService {
+
     private final TenantRepository tenantRepository;
+
     @Transactional
     public TenantResponse create(TenantCreateRequest request) {
-        String tenantId = request.getSlug().trim().toLowerCase();
+        String tenantId = request.getSlug().trim().toLowerCase(Locale.ROOT);
         if (tenantRepository.existsById(tenantId) || tenantRepository.existsBySlug(tenantId)) {
             throw new IllegalArgumentException("Restaurant slug is already registered");
         }
@@ -29,6 +36,29 @@ public class TenantProvisioningService {
         tenant.setPrimaryDomain(normalizePrimaryDomain(request.getPrimaryDomain()));
         tenant.setLogoUrl(request.getLogoUrl());
         tenant.setActive(true);
+        return toResponse(tenantRepository.save(tenant));
+    }
+
+    @Transactional
+    public TenantResponse update(String tenantId, TenantCreateRequest request) {
+        Tenant tenant = tenantRepository.findById(tenantId)
+                .orElseThrow(() -> new IllegalArgumentException("Restaurant tenant was not found"));
+        if (!tenant.getSlug().equals(request.getSlug().trim().toLowerCase(Locale.ROOT))) {
+            throw new IllegalArgumentException("Restaurant slug cannot be changed because it is the tenant identity");
+        }
+        tenant.setDisplayName(request.getDisplayName().trim());
+        tenant.setAppName(request.getAppName() == null || request.getAppName().isBlank()
+                ? request.getDisplayName().trim() : request.getAppName().trim());
+        tenant.setPrimaryDomain(normalizePrimaryDomain(request.getPrimaryDomain()));
+        tenant.setLogoUrl(request.getLogoUrl());
+        return toResponse(tenantRepository.save(tenant));
+    }
+
+    @Transactional
+    public TenantResponse deactivate(String tenantId) {
+        Tenant tenant = tenantRepository.findById(tenantId)
+                .orElseThrow(() -> new IllegalArgumentException("Restaurant tenant was not found"));
+        tenant.setActive(false);
         return toResponse(tenantRepository.save(tenant));
     }
 
@@ -64,6 +94,7 @@ public class TenantProvisioningService {
     public List<TenantResponse> findAll() {
         return tenantRepository.findAll().stream().map(this::toResponse).toList();
     }
+
     private TenantResponse toResponse(Tenant tenant) {
         return TenantResponse.builder().tenantId(tenant.getId()).slug(tenant.getSlug())
                 .displayName(tenant.getDisplayName()).appName(tenant.getAppName())
